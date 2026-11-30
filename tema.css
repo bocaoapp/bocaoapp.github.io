@@ -1,63 +1,85 @@
-/* Bocao · sistema visual (tokens). PROVISIONAL hasta recibir la imagen corporativa: cambiar solo aquí. */
-@font-face { font-family: 'Fraunces'; src: url('fuentes/fraunces-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Fraunces'; src: url('fuentes/fraunces-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Inter'; src: url('fuentes/inter-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Inter'; src: url('fuentes/inter-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+/* ============================================================
+   TEMA · Bocao
+   Identidad: verde Bocao #2E4A34, crema #F6F3EB, terracota #CC6A4D
+   (guía de marca en Drive › Recursos). Estructura visual heredada de Fitclub:
+   tarjeta protagonista, barra inferior flotante, cabeceras grandes.
+   Todos los colores están aquí: los componentes solo usan los roles (--c-*).
+   ============================================================ */
+/* Fuente: Instrument Sans (licencia OFL), alojada en la propia web (sin Google Fonts).
+   Para cambiar de letra: sustituir estos archivos y las dos variables --f-texto / --f-receta. */
+@font-face { font-family: 'Instrument Sans'; font-weight: 400; font-display: swap; src: url('fuentes/instrument-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 500; font-display: swap; src: url('fuentes/instrument-sans-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 600; font-display: swap; src: url('fuentes/instrument-sans-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 700; font-display: swap; src: url('fuentes/instrument-sans-latin-700-normal.woff2') format('woff2'); }
 
 :root {
   /* Marca */
-  --oliva-700: #46532B; --oliva-600: #5B6B3A; --oliva-100: #E6E9D8;
-  --terracota-600: #C0623B; --terracota-100: #F6E1D6;
-  --crema-50: #FBF8F2; --crema-100: #F6F1E7; --crema-200: #ECE4D3;
-  --tinta-900: #2B2620; --piedra-500: #8A8174; --piedra-300: #C9C1B3;
+  --verde: #2E4A34; --verde-oscuro: #22382A; --verde-claro: #E3E9E1; --verde-medio: #5E7B63;
+  --crema: #F6F3EB; --crema-borde: #E5E0D3;
+  --terracota: #CC6A4D; --terracota-oscuro: #B5573B; --terracota-suave: #F6E3DC;
 
-  /* Roles (lo que usan los componentes) */
-  --c-fondo: var(--crema-100);
-  --c-superficie: var(--crema-50);
-  --c-superficie-2: var(--crema-200);
-  --c-texto: var(--tinta-900);
-  --c-texto-suave: var(--piedra-500);
-  --c-borde: var(--piedra-300);
-  --c-primario: var(--oliva-600);
-  --c-primario-hover: var(--oliva-700);
-  --c-sobre-primario: #FFFFFF;
-  --c-acento: var(--terracota-600);
-  --c-acento-suave: var(--terracota-100);
-  --c-ok: #4C7A3D; --c-aviso: #B7791F; --c-error: #B3412F;
+  /* Roles */
+  --c-fondo: #F6F3EB;            /* crema de la marca */
+  --c-superficie: #FFFFFF;       /* tarjetas */
+  --c-superficie-2: #EFEBE1;     /* campos, botones secundarios, chips */
+  --c-linea: #E5E0D3;
+  --c-texto: #1F2A22;
+  --c-texto-suave: #6B7268;
+  --c-primario: var(--verde);    /* marca, títulos, casillas, progreso */
+  --c-sobre-primario: #F6F3EB;
+  --c-accion: var(--terracota);  /* botón principal (Siguiente, Importar, ＋) */
+  --c-accion-hover: var(--terracota-oscuro);
+  --c-sobre-accion: #FFFFFF;
+  --c-accion-suave: var(--terracota-suave);
+  --c-consejo: #E8ECDF;          /* cajas de «Consejo» */
+  --c-heroe: var(--verde);       /* tarjeta protagonista del Inicio */
+  --c-sobre-heroe: #F6F3EB;
+  --c-ok: #3F7A4A; --c-ok-suave: #E1EEE2;
+  --c-aviso: #A86A12; --c-aviso-suave: #FBF0D9;
+  --c-error: #B3412F; --c-error-suave: #F8E1DC;
 
-  /* Tipografía */
-  --f-titulo: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --f-texto: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --t-xs: .78rem; --t-sm: .875rem; --t-md: 1rem; --t-lg: 1.25rem; --t-xl: 1.6rem; --t-2xl: 2.1rem;
+  /* Tipografía (opción H, elegida por Miguel el 30-11-2026): Instrument Sans en toda la app, clara y algo compacta.
+     --f-receta es la de nombres de recetas, ingredientes y pasos: se puede separar de la interfaz cambiando solo esta línea. */
+  --f-texto: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --f-receta: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --peso-receta: 700; --espaciado-receta: -0.6px;
+  --t-xs: 12px; --t-sm: 14px; --t-md: 16px; --t-lg: 19px; --t-xl: 24px; --t-2xl: 32px; --t-receta: 34px;
 
-  /* Espacios, radios, sombras, movimiento */
-  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px;
-  --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-full: 999px;
-  --sombra-1: 0 1px 2px rgba(43, 38, 32, .06), 0 2px 8px rgba(43, 38, 32, .05);
-  --sombra-2: 0 6px 24px rgba(43, 38, 32, .12);
-  --mov-rapido: 150ms; --mov-normal: 240ms; --curva: cubic-bezier(.2, .8, .2, 1);
-  --toque-min: 48px;
-
-  /* iPhone */
+  /* Medidas */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 28px; --e-7: 40px;
+  --r-sm: 10px; --r-md: 14px; --r-lg: 22px; --r-heroe: 28px; --r-full: 999px;
+  --sombra-1: 0 1px 2px rgba(31, 42, 34, .05), 0 4px 14px rgba(31, 42, 34, .05);
+  --sombra-barra: 0 10px 30px rgba(34, 56, 42, .18), 0 2px 6px rgba(34, 56, 42, .08);
+  --mov-rapido: 160ms; --mov-normal: 240ms; --curva: cubic-bezier(.2, .8, .2, 1);
+  --toque-min: 48px; --toque-cocina: 60px;
   --seguro-arriba: env(safe-area-inset-top, 0px);
   --seguro-abajo: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
 }
 
+/* Modo oscuro: automático salvo que la persona elija claro/oscuro (data-tema en <html>). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
-    --c-fondo: #1C1A17; --c-superficie: #262320; --c-superficie-2: #312D28;
-    --c-texto: #F2ECE1; --c-texto-suave: #B3AA9C; --c-borde: #4A443C;
-    --c-primario: #95A66A; --c-primario-hover: #A9B97E; --c-sobre-primario: #1C1A17;
-    --c-acento: #E08A62; --c-acento-suave: #3A2A22;
+    --c-fondo: #121714; --c-superficie: #1C231E; --c-superficie-2: #27302A; --c-linea: #2F3A32;
+    --c-texto: #F1EEE6; --c-texto-suave: #A3AAA0;
+    --c-primario: #9DBB9F; --c-sobre-primario: #121714;
+    --c-accion: #E0866A; --c-accion-hover: #EA977C; --c-sobre-accion: #1A120F; --c-accion-suave: #3A2620;
+    --c-consejo: #232D25; --c-heroe: #2E4A34; --c-sobre-heroe: #F6F3EB;
+    --c-ok: #7FC48A; --c-ok-suave: #1D3322; --c-aviso: #E9B55A; --c-aviso-suave: #3A2E16;
+    --c-error: #F08C7A; --c-error-suave: #3D1F1A;
+    --sombra-barra: 0 10px 30px rgba(0, 0, 0, .55);
     color-scheme: dark;
   }
 }
 :root[data-tema="oscuro"] {
-  --c-fondo: #1C1A17; --c-superficie: #262320; --c-superficie-2: #312D28;
-  --c-texto: #F2ECE1; --c-texto-suave: #B3AA9C; --c-borde: #4A443C;
-  --c-primario: #95A66A; --c-primario-hover: #A9B97E; --c-sobre-primario: #1C1A17;
-  --c-acento: #E08A62; --c-acento-suave: #3A2A22;
+  --c-fondo: #121714; --c-superficie: #1C231E; --c-superficie-2: #27302A; --c-linea: #2F3A32;
+  --c-texto: #F1EEE6; --c-texto-suave: #A3AAA0;
+  --c-primario: #9DBB9F; --c-sobre-primario: #121714;
+  --c-accion: #E0866A; --c-accion-hover: #EA977C; --c-sobre-accion: #1A120F; --c-accion-suave: #3A2620;
+  --c-consejo: #232D25; --c-heroe: #2E4A34; --c-sobre-heroe: #F6F3EB;
+  --c-ok: #7FC48A; --c-ok-suave: #1D3322; --c-aviso: #E9B55A; --c-aviso-suave: #3A2E16;
+  --c-error: #F08C7A; --c-error-suave: #3D1F1A;
+  --sombra-barra: 0 10px 30px rgba(0, 0, 0, .55);
   color-scheme: dark;
 }
 @media (prefers-reduced-motion: reduce) { :root { --mov-rapido: 0ms; --mov-normal: 0ms; } }

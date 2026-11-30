@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Bocao · propuesta visual</title>
+  <link rel="icon" href="../iconos/icono-192.png">
+  <link rel="stylesheet" href="../tema.css">
+  <link rel="stylesheet" href="../app.css">
+  <link rel="stylesheet" href="diseno.css">
+  <script type="module" src="iconos.js"></script>
+</head>
+<body class="lamina">
+  <header class="lamina-cab">
+    <img class="logo-grande logo-claro-tema" src="../marca/logo.svg" alt="Bocao" width="196" height="60">
+    <img class="logo-grande logo-oscuro" src="../marca/logo-claro.svg" alt="" width="196" height="60">
+    <p class="eslogan">RECETAS PARA COMPARTIR</p>
+    <p class="suave">Propuesta visual para aprobar antes de la Fase 1 · Datos de ejemplo · Los bloques de color sustituyen a las fotos de los platos.</p>
+  </header>
+
+  <div class="pantallas">
+    <!-- ============ 1. INICIO ============ -->
+    <figure class="movil">
+      <div class="pantalla">
+        <div class="p-cab">
+          <img class="logo logo-claro-tema" src="../marca/logo.svg" alt="Bocao" width="78" height="24">
+          <img class="logo logo-oscuro" src="../marca/logo-claro.svg" alt="" width="78" height="24">
+          <span class="avatar">M</span>
+        </div>
+        <p class="saludo">Buenas tardes, Miguel</p>
+        <div class="buscador"><i data-icono="buscar"></i><span>Plato, ingrediente o persona</span></div>
+
+        <section class="heroe">
+          <div class="fila-entre"><span class="etiqueta">Continuar cocinando</span><span class="chip chip-heroe">Paso 3 de 7</span></div>
+          <h2 class="heroe-receta">Croquetas de la abuela Carmen</h2>
+          <div class="progreso progreso-heroe"><span class="p43"></span></div>
+          <button class="boton boton-heroe boton-ancho"><i data-icono="cocinar"></i>Seguir cocinando</button>
+        </section>
+
+        <div class="importar">
+          <button class="atajo"><i data-icono="enlace"></i>Enlace</button>
+          <button class="atajo"><i data-icono="libro"></i>Foto</button>
+          <button class="atajo"><i data-icono="idea"></i>Asistente</button>
+        </div>
+
+        <h3 class="seccion">Últimas guardadas <a href="#">Ver todas</a></h3>
+        <div class="carrusel">
+          <article class="mini-receta"><div class="foto f-tomate"></div><h4>Salmorejo cordobés</h4><small><i data-icono="reloj"></i>15 min · 4</small></article>
+          <article class="mini-receta"><div class="foto f-arroz"></div><h4>El arroz de los domingos</h4><small><i data-icono="reloj"></i>50 min · 6</small></article>
+          <article class="mini-receta"><div class="foto f-pescado"></div><h4>Boquerones en vinagre</h4><small><i data-icono="reloj"></i>20 min · 4</small></article>
+        </div>
+
+        <h3 class="seccion">Recetas familiares</h3>
+        <article class="familiar">
+          <div class="foto f-torrija"></div>
+          <div><span class="chip chip-acento">Semana Santa</span><h4>Torrijas de mamá</h4><small>«Siempre con pan del día anterior y miel de caña.»</small></div>
+        </article>
+      </div>
+      <nav class="pestanas" aria-label="Navegación">
+        <button aria-current="page"><i data-icono="inicio"></i><span>Inicio</span></button>
+        <button><i data-icono="libro"></i></button>
+        <button class="pestana-mas" aria-label="Añadir"><i data-icono="mas"></i></button>
+        <button><i data-icono="personas"></i></button>
+        <button><i data-icono="perfil"></i></button>
+      </nav>
+      <figcaption>Inicio</figcaption>
+    </figure>
+
+    <!-- ============ 2. FICHA DE RECETA ============ -->
+    <figure class="movil">
+      <div class="pantalla sin-relleno">
+        <div class="ficha-foto foto f-tomate">
+          <button class="boton-icono flotante izq" aria-label="Atrás"><i data-icono="atras"></i></button>
+          <button class="boton-icono flotante der" aria-label="Guardar"><i data-icono="guardar"></i></button>
+        </div>
+        <div class="hoja">
+          <span class="asa"></span>
+          <p class="procedencia">Receta de <b>Pepa</b> · compartida con Familia</p>
+          <h2 class="titulo-receta">Salmorejo cordobés</h2>
+          <div class="chips">
+            <span class="chip"><i data-icono="reloj"></i>15 min</span>
+            <span class="chip"><i data-icono="nivel"></i>Fácil</span>
+            <span class="chip"><i data-icono="gota"></i>Sin horno</span>
+          </div>
+          <p class="entradilla">Fresquito, espeso y con su aceite bueno por encima. El de toda la vida, con tomate pera bien maduro.</p>
+
+          <div class="raciones">
+            <span>Raciones</span>
+            <div class="contador"><button aria-label="Menos">−</button><b>4</b><button aria-label="Más">+</button></div>
+          </div>
+
+          <h3 class="subtitulo-receta">Ingredientes</h3>
+          <ul class="ingredientes">
+            <li><span class="ing-icono"><i data-icono="gota"></i></span><div><b>Tomate pera</b><small>1 kg</small></div><span class="marca hecho"><i data-icono="check"></i></span></li>
+            <li><span class="ing-icono"><i data-icono="trigo"></i></span><div><b>Pan de telera</b><small>200 g</small></div><span class="marca hecho"><i data-icono="check"></i></span></li>
+            <li><span class="ing-icono"><i data-icono="hoja"></i></span><div><b>Aceite de oliva virgen extra</b><small>100 ml</small></div><span class="marca"></span></li>
+            <li><span class="ing-icono"><i data-icono="huevo"></i></span><div><b>Huevo duro y jamón</b><small>para servir · opcional</small></div><span class="marca"></span></li>
+          </ul>
+        </div>
+        <div class="barra-accion"><button class="boton boton-ancho"><i data-icono="cocinar"></i>Empezar a cocinar</button></div>
+      </div>
+      <figcaption>Ficha de receta</figcaption>
+    </figure>
+
+    <!-- ============ 3. MODO COCINA ============ -->
+    <figure class="movil">
+      <div class="pantalla sin-relleno cocina">
+        <div class="cocina-cab">
+          <button class="boton-icono plano" aria-label="Salir"><i data-icono="cerrar"></i></button>
+          <div class="cocina-paso"><b>Paso 3 de 7</b><div class="progreso"><span class="p43"></span></div></div>
+          <span class="hueco"></span>
+        </div>
+        <div class="paso-foto foto f-croqueta"></div>
+        <div class="paso">
+          <span class="numero">3</span>
+          <p class="instruccion">Añade la leche caliente poco a poco y remueve sin parar durante 15 minutos.</p>
+          <div class="usa"><span class="chip">1 l de leche entera</span><span class="chip">Nuez moscada</span></div>
+          <aside class="consejo"><i data-icono="idea"></i><div><b>Consejo de la abuela</b><p>Si salen grumos, pásale la batidora antes de añadir el jamón.</p></div></aside>
+          <div class="temporizador">
+            <i data-icono="temporizador"></i>
+            <div><b>15:00</b><small>Temporizador</small></div>
+            <span class="anillo"></span>
+          </div>
+        </div>
+        <div class="cocina-nav">
+          <button class="boton boton-contorno"><i data-icono="anterior"></i>Anterior</button>
+          <button class="boton">Siguiente<i data-icono="siguiente"></i></button>
+        </div>
+      </div>
+      <figcaption>Modo cocina</figcaption>
+    </figure>
+
+    <!-- ============ 4. LIBRO / PDF ============ -->
+    <figure class="libro">
+      <div class="pagina portada-libro">
+        <img src="../marca/logo-claro.svg" alt="" width="120" height="37">
+        <div>
+          <p class="libro-etiqueta">Recetario familiar</p>
+          <h2>Las recetas de la abuela Carmen</h2>
+          <p class="libro-dedicatoria">Para que nunca se pierda el sabor de los domingos.</p>
+        </div>
+        <small>Nuestra familia · 2026</small>
+      </div>
+      <div class="pagina interior">
+        <p class="libro-etiqueta">Entrantes · 04</p>
+        <h3>Croquetas de jamón</h3>
+        <p class="libro-meta">6 raciones · 1 h 30 min · Receta de Carmen, 1962</p>
+        <div class="dos-columnas">
+          <div><b>Ingredientes</b><ul><li>1 l de leche entera</li><li>100 g de mantequilla</li><li>100 g de harina</li><li>150 g de jamón serrano</li><li>Nuez moscada</li><li>2 huevos y pan rallado</li></ul></div>
+          <div><b>Elaboración</b><ol><li>Tuesta la harina en la mantequilla.</li><li>Añade la leche poco a poco.</li><li>Incorpora el jamón y cocina 15 min.</li><li>Enfría, forma y fríe a 180 °C.</li></ol></div>
+        </div>
+        <blockquote>«La masa tiene que despegarse sola de la sartén.»</blockquote>
+      </div>
+      <figcaption>Libro de recetas (PDF)</figcaption>
+    </figure>
+  </div>
+
+  <section class="paleta">
+    <div class="color c-verde"><b>Verde Bocao</b><small>#2E4A34 · marca, títulos</small></div>
+    <div class="color c-crema"><b>Crema</b><small>#F6F3EB · fondo</small></div>
+    <div class="color c-terracota"><b>Terracota</b><small>#CC6A4D · acción principal</small></div>
+    <div class="color c-tipos"><b class="t-serif">Instrument Sans</b><small>toda la app · clara y algo compacta</small></div>
+  </section>
+</body>
+</html>

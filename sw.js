@@ -1,8 +1,9 @@
 // Bocao · service worker. Guarda la carcasa de la app (abre sin conexión). Nunca guarda respuestas de la API.
-var CACHE = 'bocao-v1';
+var CACHE = 'bocao-v5';
 var CARCASA = ['./', 'index.html', 'tema.css', 'app.css', 'config.js', 'js/api.js', 'js/prueba.js', 'js/receta-json.js', 'manifest.webmanifest',
-  'iconos/icono-192.png', 'fuentes/fraunces-latin-600-normal.woff2', 'fuentes/fraunces-latin-700-normal.woff2',
-  'fuentes/inter-latin-400-normal.woff2', 'fuentes/inter-latin-600-normal.woff2'];
+  'iconos/icono-192.png', 'marca/logo.svg', 'marca/logo-claro.svg', 'marca/isotipo-b.svg',
+  'fuentes/instrument-sans-latin-400-normal.woff2', 'fuentes/instrument-sans-latin-500-normal.woff2',
+  'fuentes/instrument-sans-latin-600-normal.woff2', 'fuentes/instrument-sans-latin-700-normal.woff2'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CARCASA); }).then(function () { return self.skipWaiting(); }));
