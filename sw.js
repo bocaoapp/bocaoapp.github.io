@@ -1,0 +1,24 @@
+// Bocao · service worker. Guarda la carcasa de la app (abre sin conexión). Nunca guarda respuestas de la API.
+var CACHE = 'bocao-v1';
+var CARCASA = ['./', 'index.html', 'tema.css', 'app.css', 'config.js', 'js/api.js', 'js/prueba.js', 'js/receta-json.js', 'manifest.webmanifest',
+  'iconos/icono-192.png', 'fuentes/fraunces-latin-600-normal.woff2', 'fuentes/fraunces-latin-700-normal.woff2',
+  'fuentes/inter-latin-400-normal.woff2', 'fuentes/inter-latin-600-normal.woff2'];
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CARCASA); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (ks) {
+    return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function (e) {
+  var url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return; // la API va siempre a la red
+  // La navegación con parámetros (p. ej., compartir desde Android) se sirve con la carcasa.
+  var peticion = e.request.mode === 'navigate' ? new Request('./') : e.request;
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (r) {
+    if (r.ok) { var copia = r.clone(); caches.open(CACHE).then(function (c) { c.put(peticion, copia); }); }
+    return r;
+  }).catch(function () { return caches.match(peticion); }));
+});
