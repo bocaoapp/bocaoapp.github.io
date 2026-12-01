@@ -18,17 +18,15 @@
   <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="app.css">
   <script src="config.js"></script>
-  <script type="module" src="js/prueba.js"></script>
+  <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <header class="cabecera">
-    <h1><img class="logo logo-claro-tema" src="marca/logo.svg" alt="Bocao" width="98" height="30"><img class="logo logo-oscuro" src="marca/logo-claro.svg" alt="" width="98" height="30"></h1>
-    <span class="chip chip-acento">Prueba técnica · Fase 0</span>
-  </header>
-  <main id="app" class="contenido app" aria-live="polite">
-    <div class="esqueleto esqueleto-alto"></div>
-    <div class="esqueleto esqueleto-bajo"></div>
+  <main id="app" class="app" aria-live="polite">
+    <div class="contenido"><div class="esqueleto esqueleto-alto"></div><div class="esqueleto esqueleto-bajo"></div></div>
   </main>
+  <nav id="pestanas" class="pestanas" aria-label="Navegación principal" hidden></nav>
+  <div id="hoja" class="capa-hoja" hidden></div>
   <div id="aviso" class="aviso" role="status" hidden></div>
+  <noscript>Bocao necesita JavaScript.</noscript>
 </body>
 </html>

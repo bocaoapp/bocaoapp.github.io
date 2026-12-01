@@ -1,0 +1,90 @@
+// Bocao · arranque, navegación y enrutador (#/ruta).
+import { Api } from './api.js';
+import { Estado, aplicarTema } from './estado.js';
+import { icono } from './iconos.js';
+import { aviso, textoError } from './ui.js';
+import { pintarAcceso } from './vistas/acceso.js';
+import { pintarInicio } from './vistas/inicio.js';
+import { pintarRecetario } from './vistas/recetario.js';
+import { pintarReceta } from './vistas/receta.js';
+import { pintarCompartido } from './vistas/compartido.js';
+import { pintarPerfil } from './vistas/perfil.js';
+import { pintarAdmin } from './vistas/admin.js';
+import { abrirAnadir } from './vistas/anadir.js';
+
+const $app = document.getElementById('app');
+const $nav = document.getElementById('pestanas');
+
+const RUTAS = {
+  inicio: pintarInicio,
+  recetario: pintarRecetario,
+  receta: pintarReceta,
+  compartido: pintarCompartido,
+  perfil: pintarPerfil,
+  admin: pintarAdmin
+};
+const PESTANAS = [
+  { ruta: 'inicio', icono: 'inicio', texto: 'Inicio' },
+  { ruta: 'recetario', icono: 'libro', texto: 'Recetario' },
+  { ruta: '+', icono: 'mas', texto: 'Añadir' },
+  { ruta: 'compartido', icono: 'personas', texto: 'Compartido' },
+  { ruta: 'perfil', icono: 'perfil', texto: 'Perfil' }
+];
+
+function rutaActual() {
+  const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  return { nombre: partes[0] || 'inicio', params: partes.slice(1) };
+}
+
+function pintarNav(activa) {
+  const marcar = { receta: 'recetario', admin: 'perfil' }[activa] || activa;
+  $nav.innerHTML = PESTANAS.map((p) => p.ruta === '+'
+    ? `<button class="pestana-mas" data-anadir aria-label="Añadir receta">${icono('mas')}<span>Añadir</span></button>`
+    : `<a href="#/${p.ruta}" ${p.ruta === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');
+  $nav.querySelector('[data-anadir]').onclick = abrirAnadir;
+  $nav.hidden = false;
+}
+
+let generacion = 0;
+async function navegar() {
+  const { nombre, params } = rutaActual();
+  if (!Api.token()) { $nav.hidden = true; document.body.classList.remove('con-sesion'); return pintarAcceso($app, alEntrar); }
+  document.body.classList.add('con-sesion');
+  const vista = RUTAS[nombre] || pintarInicio;
+  pintarNav(nombre);
+  const mia = ++generacion;
+  window.scrollTo(0, 0);
+  try {
+    await vista($app, params, () => mia === generacion);
+  } catch (e) {
+    if (e && e.codigo === 'sin_sesion') return salir('Tu sesión ha caducado. Vuelve a entrar.');
+    $app.innerHTML = `<div class="contenido"><div class="tarjeta"><h3>No se ha podido cargar</h3><p class="suave">${textoError(e)}</p><button class="boton" id="reintentar">Reintentar</button></div></div>`;
+    document.getElementById('reintentar').onclick = navegar;
+  }
+}
+
+function alEntrar() {
+  location.hash = '#/inicio';
+  Estado.refrescar(true).catch(() => {});
+  navegar();
+}
+
+export function salir(mensaje) {
+  Api.olvidar();
+  Estado.olvidarTodo();
+  if (mensaje) aviso(mensaje);
+  location.hash = '#/';
+  navegar();
+}
+
+window.addEventListener('hashchange', navegar);
+window.addEventListener('bocao:salir', (e) => salir(e.detail));
+window.addEventListener('online', () => aviso('Vuelves a tener conexión'));
+window.addEventListener('offline', () => aviso('Sin conexión: verás lo último guardado'));
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+aplicarTema();
+// Android: lo compartido con Bocao llega en la 0.4 (bandeja). De momento se limpia la dirección.
+if (/compartido_/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+navegar();
+if (Api.token()) Estado.refrescar(true).catch((e) => { if (e && e.codigo === 'sin_sesion') salir('Tu sesión ha caducado. Vuelve a entrar.'); });

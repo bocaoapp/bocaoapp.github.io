@@ -1,0 +1,106 @@
+// Utilidades de interfaz: escape, avisos, formato de tiempos y cantidades, tarjetas de receta.
+import { icono } from './iconos.js';
+
+/** Escapa texto para meterlo en HTML. TODO lo que venga de datos pasa por aquí. */
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export function aviso(texto, tipo = '') {
+  const el = document.getElementById('aviso');
+  el.textContent = texto;
+  el.className = 'aviso ' + tipo;
+  el.hidden = false;
+  clearTimeout(aviso.t);
+  aviso.t = setTimeout(() => { el.hidden = true; }, 3400);
+}
+
+export const textoError = (e) => (e && e.mensaje) || (e && e.message) || 'Algo ha fallado.';
+
+/** Desactiva el botón mientras dura la tarea. */
+export async function ocupado(boton, fn) {
+  if (!boton || boton.disabled) return;
+  const html = boton.innerHTML;
+  boton.disabled = true;
+  boton.classList.add('cargando');
+  try { return await fn(); } finally { boton.disabled = false; boton.classList.remove('cargando'); boton.innerHTML = html; }
+}
+
+export function minutos(m) {
+  if (!m) return '';
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${h} h ${r} min` : `${h} h`;
+}
+
+export function hace(iso) {
+  if (!iso) return '';
+  const d = (Date.now() - new Date(iso)) / 1000;
+  if (d < 60) return 'ahora';
+  if (d < 3600) return `hace ${Math.round(d / 60)} min`;
+  if (d < 86400) return `hace ${Math.round(d / 3600)} h`;
+  if (d < 86400 * 30) return `hace ${Math.round(d / 86400)} d`;
+  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+const FRAC = [[0.125, '⅛'], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾']];
+const UNIDADES_FRACCION = ['', 'unidad', 'taza', 'cucharada', 'cucharadita', 'vaso', 'lata', 'sobre', 'diente', 'pizca', 'manojo', 'rama', 'hoja', 'kg', 'l'];
+
+/** Cantidad legible: fracciones para tazas, cucharadas y unidades; redondeo práctico para gramos y mililitros. */
+export function cantidad(n, unidad = '') {
+  if (n === null || n === undefined || n === '') return '';
+  if (UNIDADES_FRACCION.includes(unidad)) {
+    const ent = Math.floor(n + 1e-9), dec = n - ent;
+    if (dec < 0.06) return String(ent || '');
+    if (dec > 0.94) return String(ent + 1);
+    const [, s] = FRAC.reduce((m, f) => (Math.abs(f[0] - dec) < Math.abs(m[0] - dec) ? f : m));
+    return (ent ? ent + ' ' : '') + s;
+  }
+  if (n >= 100) return String(Math.round(n / 5) * 5);
+  if (n >= 10) return String(Math.round(n));
+  return String(Math.round(n * 10) / 10).replace('.', ',');
+}
+
+const PLURAL = { taza: 'tazas', cucharada: 'cucharadas', cucharadita: 'cucharaditas', vaso: 'vasos', lata: 'latas', sobre: 'sobres', diente: 'dientes', pizca: 'pizcas', manojo: 'manojos', rama: 'ramas', hoja: 'hojas', loncha: 'lonchas', rebanada: 'rebanadas', puñado: 'puñados', chorro: 'chorros' };
+export function unidad(u, n) {
+  if (!u || u === 'unidad') return '';
+  return n > 1.01 && PLURAL[u] ? PLURAL[u] : u;
+}
+
+/** Clase de «foto» provisional estable para cada receta (hasta que tenga foto real, 0.2). */
+export function claseFoto(id = '') {
+  let h = 0;
+  for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return 'f-' + ((h % 5) + 1);
+}
+
+export function tarjetaReceta(r, variante = '') {
+  const meta = [r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? icono('raciones') + r.raciones : ''].filter(Boolean).join('<span class="punto">·</span>');
+  return `<a class="tarjeta-receta ${variante}" href="#/receta/${encodeURIComponent(r.id)}">
+    <div class="foto ${claseFoto(r.id)}">${r.es_familiar ? '<span class="chip chip-sobre-foto">Familiar</span>' : ''}${r.es_demo ? '<span class="chip chip-sobre-foto chip-demo">Ejemplo</span>' : ''}</div>
+    <h4>${esc(r.nombre)}</h4><small>${meta}</small></a>`;
+}
+
+export function vacio(ico, titulo, texto, accion = '') {
+  return `<div class="vacio">${icono(ico)}<h3>${esc(titulo)}</h3><p class="suave">${esc(texto)}</p>${accion}</div>`;
+}
+
+export const instalada = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const plataforma = () => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Ordenador');
+
+/** Hoja inferior reutilizable. Devuelve el elemento para enlazar eventos. */
+export function abrirHoja(html) {
+  const capa = document.getElementById('hoja');
+  capa.innerHTML = `<div class="hoja-fondo" data-cerrar></div><div class="hoja-panel" role="dialog" aria-modal="true"><span class="asa"></span>${html}</div>`;
+  capa.hidden = false;
+  requestAnimationFrame(() => capa.classList.add('abierta'));
+  capa.querySelectorAll('[data-cerrar]').forEach((b) => { b.onclick = cerrarHoja; });
+  return capa.querySelector('.hoja-panel');
+}
+export function cerrarHoja() {
+  const capa = document.getElementById('hoja');
+  capa.classList.remove('abierta');
+  setTimeout(() => { capa.hidden = true; capa.innerHTML = ''; }, 200);
+}
+
+export function iniciales(nombre = '') {
+  return String(nombre).trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase() || '·';
+}

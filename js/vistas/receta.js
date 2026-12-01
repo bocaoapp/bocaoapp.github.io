@@ -1,0 +1,89 @@
+// Ficha de receta (solo lectura en la 0.1): foto, datos, raciones ajustables, ingredientes y pasos.
+import { Api } from '../api.js';
+import { Estado } from '../estado.js';
+import { icono } from '../iconos.js';
+import { esc, minutos, cantidad, unidad, claseFoto, aviso } from '../ui.js';
+
+const DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
+
+export async function pintarReceta($app, params, vigente) {
+  const id = params[0];
+  let r = Estado.receta(id);
+  let raciones = null;
+  const hechos = new Set();
+
+  const pintar = () => {
+    if (!vigente()) return;
+    if (!r) {
+      $app.innerHTML = `<div class="ficha"><div class="ficha-foto foto esqueleto"></div><div class="hoja-ficha"><div class="esqueleto esqueleto-bajo"></div><div class="esqueleto esqueleto-bajo"></div></div></div>`;
+      return;
+    }
+    const base = r.raciones || null;
+    raciones = raciones || base;
+    const factor = base && raciones ? raciones / base : 1;
+    const chips = [
+      r.t_total_min ? `<span class="chip">${icono('reloj')}${minutos(r.t_total_min)}</span>` : '',
+      r.dificultad ? `<span class="chip">${icono('nivel')}${DIFICULTAD[r.dificultad] || esc(r.dificultad)}</span>` : '',
+      r.t_reposo_min ? `<span class="chip">${icono('temporizador')}Reposo ${minutos(r.t_reposo_min)}</span>` : '',
+      r.es_familiar ? `<span class="chip chip-acento">${icono('corazon')}Familiar</span>` : '',
+      r.es_demo ? '<span class="chip chip-demo">Ejemplo</span>' : ''
+    ].join('');
+    let grupo = null;
+    const ingredientes = r.ingredientes.map((i) => {
+      let cab = '';
+      if (i.grupo && i.grupo !== grupo) { grupo = i.grupo; cab = `<li class="ing-grupo">${esc(i.grupo)}</li>`; }
+      const n = i.cantidad !== null ? i.cantidad * factor : null;
+      const cant = n !== null ? `${cantidad(n, i.unidad)} ${unidad(i.unidad, n)}`.trim() : (i.al_gusto ? 'al gusto' : '');
+      return `${cab}<li><button class="ing ${hechos.has(i.id) ? 'hecho' : ''}" data-ing="${esc(i.id)}" aria-pressed="${hechos.has(i.id)}">
+        <div><b>${esc(i.nombre)}</b><small>${esc([cant, i.nota, i.opcional ? 'opcional' : ''].filter(Boolean).join(' · '))}</small></div>
+        <span class="marca">${icono('check')}</span></button></li>`;
+    }).join('');
+    const pasos = r.pasos.map((p) => `<li class="paso-ficha">
+      ${p.seccion ? `<p class="paso-seccion">${esc(p.seccion)}</p>` : ''}
+      <span class="numero">${p.orden}</span><div><p>${esc(p.texto)}</p>
+      ${p.temporizador_seg || p.temperatura_c ? `<div class="chips">${p.temporizador_seg ? `<span class="chip">${icono('temporizador')}${minutos(Math.round(p.temporizador_seg / 60)) || p.temporizador_seg + ' s'}</span>` : ''}${p.temperatura_c ? `<span class="chip">${p.temperatura_c} °C</span>` : ''}</div>` : ''}
+      ${p.consejo ? `<aside class="consejo">${icono('idea')}<div><b>Consejo</b><p>${esc(p.consejo)}</p></div></aside>` : ''}</div></li>`).join('');
+
+    $app.innerHTML = `<article class="ficha">
+      <div class="ficha-foto foto ${claseFoto(r.id)}">
+        <a class="boton-icono flotante izq" href="#/recetario" aria-label="Volver">${icono('atras')}</a>
+        <button class="boton-icono flotante der" id="b-guardar" aria-label="Guardar">${icono('guardar')}</button>
+      </div>
+      <div class="hoja-ficha">
+        <span class="asa"></span>
+        <p class="procedencia">${r.autoria_original ? `Receta de <b>${esc(r.autoria_original)}</b> · ` : ''}añadida por ${esc(r.autor || 'ti')}</p>
+        <h1 class="titulo-receta">${esc(r.nombre)}</h1>
+        ${r.subtitulo ? `<p class="subtitulo-receta-txt">${esc(r.subtitulo)}</p>` : ''}
+        <div class="chips">${chips}</div>
+        ${r.descripcion ? `<p class="entradilla">${esc(r.descripcion)}</p>` : ''}
+        ${base ? `<div class="raciones"><span>Raciones${raciones !== base ? ` <small>(original: ${base})</small>` : ''}</span>
+          <div class="contador"><button id="menos" aria-label="Menos raciones">−</button><b>${raciones}</b><button id="mas" aria-label="Más raciones">+</button></div></div>` : ''}
+        <h2 class="subtitulo-receta">Ingredientes</h2>
+        <ul class="ingredientes">${ingredientes || '<li class="suave">Sin ingredientes.</li>'}</ul>
+        <h2 class="subtitulo-receta">Elaboración</h2>
+        <ol class="pasos-ficha">${pasos || '<li class="suave">Sin pasos.</li>'}</ol>
+        ${r.conservacion ? `<h2 class="subtitulo-receta">Conservación</h2><p>${esc(r.conservacion)}</p>` : ''}
+        <p class="nota">${icono('info')}<span>Editar, cocinar paso a paso y compartir llegan en las versiones 0.2 y 0.5.</span></p>
+      </div>
+    </article>`;
+    const $m = document.getElementById('menos'), $p = document.getElementById('mas');
+    if ($m) { $m.onclick = () => { if (raciones > 1) { raciones--; pintar(); } }; $p.onclick = () => { if (raciones < 99) { raciones++; pintar(); } }; }
+    $app.querySelectorAll('[data-ing]').forEach((b) => { b.onclick = () => { const k = b.dataset.ing; hechos.has(k) ? hechos.delete(k) : hechos.add(k); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', hechos.has(k)); }; });
+    document.getElementById('b-guardar').onclick = () => aviso('Favoritas y colecciones llegan en la 0.3');
+  };
+
+  pintar();
+  try {
+    const res = await Api.llamar('recetas.ver', { id });
+    r = res.datos;
+    Estado.guardarReceta(r);
+    pintar();
+  } catch (e) {
+    if (e.codigo === 'red' && r) { aviso('Sin conexión: ves la última copia guardada'); return; }
+    if (e.codigo === 'no_encontrada') {
+      if (vigente()) $app.innerHTML = `<div class="contenido"><div class="tarjeta"><h3>No disponible</h3><p class="suave">${esc(e.mensaje)}</p><a class="boton" href="#/recetario">Volver al recetario</a></div></div>`;
+      return;
+    }
+    throw e;
+  }
+}
