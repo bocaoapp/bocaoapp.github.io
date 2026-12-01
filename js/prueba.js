@@ -30,7 +30,7 @@ function chip(id) {
 function tarjeta(id, titulo, cuerpo) {
   return `<section class="tarjeta" id="t-${id}"><div class="tarjeta-cab"><h3>${esc(titulo)}</h3>${chip(id)}</div>${cuerpo}<div class="resultado" id="r-${id}"></div></section>`;
 }
-const salida = (id, html) => { document.getElementById('r-' + id).innerHTML = html; };
+const salida = (id, html) => { document.getElementById('r-' + id).innerHTML = String(html).replace(/>\s*\n\s*</g, '><').trim(); };
 const textoError = (e) => esc(e && e.mensaje ? e.mensaje : String(e));
 
 async function conBoton(boton, fn) {
@@ -71,6 +71,7 @@ function pintarAcceso() {
     try {
       const r = await Api.llamar('acceso.verificarCodigo', { email: email(), codigo: document.getElementById('codigo').value, dispositivo: plataforma() + (instalada() ? ' · app' : ' · navegador') });
       Api.guardarToken(r.datos.token);
+      try { sessionStorage.setItem('bocao_recien_entrado', '1'); } catch (e2) { /* nada */ }
       marcar('p1', true, `Entrada correcta (${r.ms_total} ms)`);
       pintarPruebas();
     } catch (e) { document.getElementById('r-acceso').innerHTML = textoError(e); }
@@ -103,7 +104,9 @@ function pintarPruebas() {
   ${tarjeta('p2', 'P0-2 · Foto privada', `<p class="suave">Se reduce en el móvil, se guarda en tu Drive privado y se vuelve a pedir por la API (sin enlace público).</p>
     <input type="file" id="f-foto" accept="image/*" hidden><button class="boton" id="b-p2">Elegir o hacer foto</button><img id="img-p2" class="foto-prueba" alt="" hidden>`)}
 
-  ${tarjeta('p4', 'P0-4 · PDF con foto', `<p class="suave">Genera una ficha en Google Docs (con la última foto subida, si hay) y la descarga en PDF.</p><button class="boton" id="b-p4">Generar PDF</button>`)}
+  ${tarjeta('p4', 'P0-4 · PDF con foto', `<p class="suave">Tres formas de hacer el mismo PDF (con la última foto subida, si hay). Prueba las tres para comparar tiempo y aspecto.</p>
+    <div class="fila"><button class="boton" id="b-p4">1 · Con Google Docs</button><button class="boton boton-sec" id="b-p4h">2 · Rápido (HTML)</button><button class="boton boton-sec" id="b-p4m">3 · En el móvil</button></div>
+    <p class="suave separado">La 3 abre la hoja de imprimir: en iPhone, pulsa Compartir/Opciones → «Guardar en Archivos» o compártelo por WhatsApp.</p>`)}
 
   ${tarjeta('p5', 'P0-5 · Importar desde una web', `<div class="campo"><label for="u-p5">Enlace de una receta</label><input id="u-p5" type="url" placeholder="https://…"></div><button class="boton" id="b-p5">Importar sin IA</button>`)}
 
@@ -114,13 +117,23 @@ function pintarPruebas() {
     <div class="campo separado"><label for="j-p7">Respuesta del asistente</label><textarea id="j-p7" rows="6" placeholder="Pega aquí el JSON"></textarea></div>
     <button class="boton" id="b-p7">Validar y ver</button>`)}
 
-  ${tarjeta('pb', 'Bandeja · Atajo de iPhone y compartir en Android', `<p class="suave">Crea tu token personal de bandeja para el Atajo (solo sirve para añadir enlaces y se puede revocar creando otro).</p>
-    <div class="fila"><button class="boton boton-sec" id="b-token">Crear token del Atajo</button><button class="boton boton-sec" id="b-bandeja">Ver mi bandeja</button></div>`)}
+  ${tarjeta('pb', 'Bandeja · Atajo de iPhone y compartir en Android', `<p class="suave">Crea la dirección personal para el Atajo de iPhone (guía, paso 5). En Android no hace falta: Bocao instalada aparece en Compartir.</p>
+    <div class="fila"><button class="boton boton-sec" id="b-token">Crear dirección del Atajo</button><button class="boton boton-sec" id="b-bandeja">Ver mi bandeja</button></div>`)}
 
   ${tarjeta('p8', 'P0-8 · Límites (solo propietario)', `<button class="boton boton-sec" id="b-p8">Ver cuotas y tiempos</button>`)}`;
   enlazarInstalacion();
   enlazarPruebas();
   recibirCompartido();
+  comprobarSesion();
+}
+
+/** P0-1b · Al abrir (sin pedir código), ¿sigue la sesión? Lo importante es probarlo con la app instalada y cerrada del todo. */
+async function comprobarSesion() {
+  if (sessionStorage.getItem('bocao_recien_entrado')) return; // justo después de entrar no cuenta
+  try {
+    const r = await Api.llamar('prueba.yo');
+    marcar('p1s', true, `Sesión conservada al abrir ${instalada() ? 'la app instalada' : 'en el navegador'} (${r.ms_total} ms)`);
+  } catch (e) { if (e.codigo === 'sin_sesion') pintarAcceso(); }
 }
 
 /* ---------------- Pruebas ---------------- */
@@ -155,20 +168,41 @@ function enlazarPruebas() {
       const ver = await Api.llamar('foto.ver', { ids: [sub.datos.id] });
       const img = document.getElementById('img-p2'); img.src = ver.datos[0].dataUrl; img.hidden = false;
       localStorage.setItem('bocao_ultima_foto', sub.datos.id);
-      const d = `Original ${Math.round(archivo.size / 1024)} KB → media ${kb(media)} KB, miniatura ${kb(mini)} KB · subir ${sub.ms_total} ms · leer miniatura ${ver.ms_total} ms · total ${Math.round(performance.now() - t0)} ms`;
+      const d = `Original ${Math.round(archivo.size / 1024)} KB → media ${kb(media)} KB, miniatura ${kb(mini)} KB · subir ${sub.ms_total} ms · leer miniatura ${ver.ms_total} ms (servidor ${ver.ms_servidor} ms) · total ${Math.round(performance.now() - t0)} ms`;
       salida('p2', esc(d)); marcar('p2', true, d);
     } catch (e) { salida('p2', textoError(e)); marcar('p2', false, e.mensaje || e); }
   });
 
-  on('b-p4', async () => {
+  const pdf = (boton, accion, clave) => on(boton, async () => {
     try {
-      const r = await Api.llamar('pdf.generar', { foto_id: localStorage.getItem('bocao_ultima_foto') || '' });
+      const r = await Api.llamar(accion, { foto_id: localStorage.getItem('bocao_ultima_foto') || '' });
       const bytes = Uint8Array.from(atob(r.datos.pdf), (c) => c.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      salida('p4', `PDF de ${Math.round(r.datos.bytes / 1024)} KB en ${r.ms_total} ms (Docs: ${r.datos.ms} ms). <a href="${url}" download="${esc(r.datos.nombre)}" target="_blank" rel="noopener">Abrir el PDF</a>`);
-      marcar('p4', true, `${Math.round(r.datos.bytes / 1024)} KB en ${r.ms_total} ms`);
-    } catch (e) { salida('p4', textoError(e)); marcar('p4', false, e.mensaje); }
+      const d = `${Math.round(r.datos.bytes / 1024)} KB · total ${r.ms_total} ms (crear ${r.datos.ms} ms, descargar ${r.ms_descarga} ms)`;
+      salida('p4', `${esc(d)}. <a href="${url}" download="${esc(r.datos.nombre)}" target="_blank" rel="noopener">Abrir el PDF</a>`);
+      marcar(clave, true, d);
+    } catch (e) { salida('p4', textoError(e)); marcar(clave, false, e.mensaje); }
   });
+  pdf('b-p4', 'pdf.generar', 'p4');
+  pdf('b-p4h', 'pdf.generarHtml', 'p4h');
+  document.getElementById('b-p4m').onclick = () => {
+    const t0 = performance.now();
+    const foto = document.getElementById('img-p2');
+    const hoja = document.createElement('div');
+    hoja.className = 'impresion';
+    hoja.innerHTML = `<p class="imp-et">Recetas familiares</p><h1>Croquetas de la abuela</h1><p class="imp-meta">4 raciones · Bocao</p>
+      ${foto && !foto.hidden ? `<img src="${foto.src}" alt="">` : ''}
+      <h2>Ingredientes</h2><ul>${['1 l de leche entera', '100 g de mantequilla', '100 g de harina', '150 g de jamón serrano picado', 'Nuez moscada al gusto', '2 huevos', 'Pan rallado'].map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
+      <h2>Elaboración</h2><ol>${['Derrite la mantequilla y tuesta la harina 3 minutos.', 'Añade la leche caliente poco a poco sin dejar de remover.', 'Incorpora el jamón y cocina 15 minutos a fuego suave.', 'Enfría la masa en una fuente tapada con film a piel.', 'Forma las croquetas, pásalas por huevo y pan rallado y fríe a 180 °C.'].map((i) => `<li>${esc(i)}</li>`).join('')}</ol>
+      <p class="imp-pie">Generado con Bocao · prueba técnica</p>`;
+    document.body.appendChild(hoja);
+    document.body.classList.add('imprimiendo');
+    const limpiar = () => { document.body.classList.remove('imprimiendo'); hoja.remove(); window.removeEventListener('afterprint', limpiar); };
+    window.addEventListener('afterprint', limpiar);
+    marcar('p4m', true, `Hoja de imprimir abierta en ${Math.round(performance.now() - t0)} ms (sin servidor)`);
+    window.print();
+    setTimeout(limpiar, 60000);
+  };
 
   on('b-p5', async () => {
     try {
@@ -200,8 +234,11 @@ function enlazarPruebas() {
   on('b-token', async () => {
     try {
       const r = await Api.llamar('bandeja.crearToken');
-      salida('pb', `<p><b>Tu token del Atajo</b> (cópialo en el Atajo; no lo compartas):</p><p class="partir"><code>${esc(r.datos.token)}</code></p><p class="suave">URL del servidor: <code>${esc(window.BOCAO_API)}</code></p><button class="boton boton-sec" id="b-copiar-token">Copiar token</button>`);
-      document.getElementById('b-copiar-token').onclick = () => navigator.clipboard.writeText(r.datos.token).then(() => aviso('Token copiado'));
+      const urlAtajo = `${window.BOCAO_API}?accion=bandeja&t=${r.datos.token}&u=`;
+      salida('pb', `<p><b>Dirección para tu Atajo</b> (cópiala entera; solo sirve para añadir enlaces a tu bandeja y deja de valer si creas otra):</p>
+        <p class="partir"><code>${esc(urlAtajo)}</code></p><button class="boton" id="b-copiar-token">Copiar dirección del Atajo</button>
+        <p class="suave separado">Al crear una dirección nueva, la anterior deja de funcionar.</p>`);
+      document.getElementById('b-copiar-token').onclick = () => navigator.clipboard.writeText(urlAtajo).then(() => aviso('Dirección copiada'));
     } catch (e) { salida('pb', textoError(e)); }
   });
   on('b-bandeja', async () => {

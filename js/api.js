@@ -16,7 +16,7 @@ export const Api = {
     const t0 = performance.now();
     const ctrl = new AbortController();
     const reloj = setTimeout(() => ctrl.abort(), 45000);
-    let res;
+    let res, tCabecera = 0;
     try {
       const r = await fetch(window.BOCAO_API, {
         method: 'POST', redirect: 'follow', signal: ctrl.signal,
@@ -24,6 +24,7 @@ export const Api = {
         body: JSON.stringify({ accion, token: Api.token(), datos })
       });
       if (!r.ok) throw { mensaje: `El servidor respondió ${r.status}.`, codigo: 'http' };
+      tCabecera = performance.now();
       res = await r.json();
     } catch (e) {
       if (e && e.mensaje) throw e;
@@ -33,6 +34,8 @@ export const Api = {
       if (res && res.codigo === 'sin_sesion') Api.olvidar();
       throw { mensaje: (res && res.error) || 'Error desconocido.', codigo: (res && res.codigo) || 'error' };
     }
-    return { datos: res.datos, ms_total: Math.round(performance.now() - t0), ms_servidor: res.ms };
+    const fin = performance.now();
+    // ms_descarga: tiempo en recibir el cuerpo (pesa en respuestas grandes como PDF o fotos)
+    return { datos: res.datos, ms_total: Math.round(fin - t0), ms_servidor: res.ms, ms_descarga: Math.round(fin - tCabecera) };
   }
 };
