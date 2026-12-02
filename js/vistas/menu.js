@@ -1,0 +1,270 @@
+// Menús: lista, vista de un menú (platos por apartados, comensales), lista de la compra unida y plan de preparación.
+import { Api } from '../api.js';
+import { Estado } from '../estado.js';
+import { icono } from '../iconos.js';
+import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, claseFoto, cantidad, unidad, minutos } from '../ui.js';
+import { catalogo, nombreApartado, apartadoDe } from '../clasificacion.js';
+import { normalizar, coincide } from './recetario.js';
+
+const CLAVE_MENU = (id) => 'bocao_menu_' + id;
+const CLAVE_COMPRA = (id) => 'bocao_compra_' + id;
+const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* lleno */ } };
+
+export function fechaBonita(f) {
+  if (!f) return '';
+  const d = new Date(f + 'T12:00:00');
+  return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+/** Tarjeta de un menú para listas. */
+export function tarjetaMenu(m) {
+  return `<a class="fila-menu" href="#/menu/${encodeURIComponent(m.id)}">
+    <span class="icono-menu">${icono('cocinar')}</span>
+    <div><b>${esc(m.nombre)}</b><small>${[m.fecha ? fechaBonita(m.fecha) : '', m.comensales ? m.comensales + ' comensales' : '', m.recetas.length + ' plato' + (m.recetas.length === 1 ? '' : 's'), m.mia ? '' : 'de ' + esc(m.propietario)].filter(Boolean).join(' · ')}</small></div>
+    ${icono('siguiente')}</a>`;
+}
+
+/** Lista de menús (pestaña del Recetario). */
+export function pintarListaMenus($c, vigente) {
+  const menus = Estado.menus;
+  $c.innerHTML = `${menus.length ? `<div class="lista-menus">${menus.map(tarjetaMenu).join('')}</div>`
+    : vacio('cocinar', 'Aún no hay menús', 'Crea uno para una ocasión (Navidad, un cumpleaños…): eliges los platos, cuántos seréis y Bocao te prepara la lista de la compra.')}
+    <button class="boton boton-ancho separado" id="b-nuevo-menu">${icono('mas')}Nuevo menú</button>`;
+  document.getElementById('b-nuevo-menu').onclick = () => editarMenu(null, (id) => { location.hash = '#/menu/' + encodeURIComponent(id); });
+}
+
+/** Crear o editar los datos de un menú. alTerminar(id) */
+export function editarMenu(m, alTerminar, recetaInicial) {
+  let vis = (m && m.visibilidad) || 'PRIVADA';
+  const panel = abrirHoja(`<h2 class="hoja-titulo">${m ? 'Editar menú' : 'Nuevo menú'}</h2>
+    <div class="campo"><label for="m-nombre">Nombre</label><input id="m-nombre" maxlength="80" value="${esc(m ? m.nombre : '')}" placeholder="Nochebuena 2026"></div>
+    <div class="rejilla-campos"><div class="campo"><label for="m-fecha">Fecha (opcional)</label><input id="m-fecha" type="date" value="${esc(m ? m.fecha || '' : '')}"></div>
+    <div class="campo"><label for="m-com">Comensales</label><input id="m-com" type="number" inputmode="numeric" min="1" max="200" value="${esc(m ? m.comensales || '' : '')}" placeholder="12"></div></div>
+    <div class="campo"><label for="m-notas">Notas (opcional)</label><textarea id="m-notas" rows="2" maxlength="1500" placeholder="Quién trae qué, horarios…">${esc(m ? m.notas || '' : '')}</textarea></div>
+    <div><label class="etiqueta-campo">¿Quién lo ve?</label>
+    <div class="segmentado" role="radiogroup"><button role="radio" data-v="PRIVADA" aria-checked="${vis === 'PRIVADA'}">${icono('candado')}Solo yo</button><button role="radio" data-v="TODOS" aria-checked="${vis === 'TODOS'}">${icono('usuarios')}Todos</button></div>
+    <p class="suave separado">Cada persona solo verá los platos cuyas recetas ya puede ver.</p></div>
+    <button class="boton boton-ancho" id="m-guardar">${m ? 'Guardar' : 'Crear menú'}</button>
+    ${m ? `<button class="boton boton-contorno boton-ancho peligro" id="m-borrar">${icono('papelera')}Borrar menú</button>` : ''}
+    <button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
+  panel.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { vis = b.dataset.v; panel.querySelectorAll('[data-v]').forEach((x) => x.setAttribute('aria-checked', x === b)); }; });
+  panel.querySelector('#m-guardar').onclick = (ev) => ocupado(ev.currentTarget, async () => {
+    const nombre = panel.querySelector('#m-nombre').value.trim();
+    if (!nombre) { aviso('Ponle un nombre', 'error'); return; }
+    try {
+      const res = await Api.llamar('menus.guardar', { id: m ? m.id : undefined, nombre, fecha: panel.querySelector('#m-fecha').value, comensales: panel.querySelector('#m-com').value,
+        notas: panel.querySelector('#m-notas').value, visibilidad: vis, receta_id: recetaInicial || undefined });
+      await Estado.refrescar(true);
+      cerrarHoja();
+      aviso(m ? 'Menú guardado' : 'Menú creado');
+      if (alTerminar) alTerminar(res.datos.menu.id);
+    } catch (e) { aviso(textoError(e), 'error'); }
+  });
+  const $b = panel.querySelector('#m-borrar');
+  if ($b) $b.onclick = (ev) => ocupado(ev.currentTarget, async () => {
+    if (!confirm('¿Borrar este menú? Las recetas no se tocan.')) return;
+    try { await Api.llamar('menus.borrar', { id: m.id }); await Estado.refrescar(true); cerrarHoja(); aviso('Menú borrado'); location.hash = '#/recetario/menus'; }
+    catch (e) { aviso(textoError(e), 'error'); }
+  });
+}
+
+/* ---------- Lista de la compra ---------- */
+
+/** Lo que se compra por unidades se redondea hacia arriba (no se compran 8 ½ huevos). */
+const POR_UNIDADES = ['', 'unidad', 'diente', 'lata', 'sobre', 'manojo', 'rama', 'hoja', 'loncha', 'rebanada', 'vaso', 'puñado'];
+const BASE = { kg: ['g', 1000], g: ['g', 1], l: ['ml', 1000], ml: ['ml', 1], cl: ['ml', 10], dl: ['ml', 100] };
+
+/** Une los ingredientes de todos los platos, ajustados a los comensales. */
+export function listaCompra(menu) {
+  const items = new Map();
+  menu.platos.forEach((p) => {
+    const r = p.receta;
+    const factor = menu.comensales && r.raciones ? menu.comensales / r.raciones : 1;
+    r.ingredientes.forEach((i) => {
+      const [u, mult] = BASE[i.unidad] || [i.unidad || '', 1];
+      const clave = normalizar(i.nombre).replace(/s\b/g, '') + '|' + (i.cantidad !== null ? u : '-');
+      const it = items.get(clave) || { nombre: i.nombre, unidad: u, total: 0, sinCantidad: i.cantidad === null, platos: [] };
+      if (i.cantidad !== null) it.total += i.cantidad * mult * factor;
+      if (!it.platos.includes(r.nombre)) it.platos.push(r.nombre);
+      items.set(clave, it);
+    });
+  });
+  return [...items.entries()].map(([clave, it]) => {
+    let n = it.total, u = it.unidad;
+    if (u === 'g' && n >= 1000) { n /= 1000; u = 'kg'; }
+    if (u === 'ml' && n >= 1000) { n /= 1000; u = 'l'; }
+    if (POR_UNIDADES.includes(u)) n = Math.ceil(n - 0.05);
+    const cant = it.sinCantidad ? '' : `${cantidad(n, u)} ${unidad(u, n)}`.trim();
+    return { clave, nombre: it.nombre, cant, platos: it.platos, sinCantidad: it.sinCantidad };
+  }).sort((a, b) => (a.sinCantidad - b.sinCantidad) || a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+/* ---------- Plan de preparación ---------- */
+
+const ETAPAS = [['dias', 'Uno o dos días antes'], ['antes', 'El día antes'], ['manana', 'Unas horas antes'], ['momento', 'Al momento']];
+
+/** Coloca cada plato según su reposo o su paso más largo. */
+export function planPreparacion(menu) {
+  const etapas = Object.fromEntries(ETAPAS.map(([k]) => [k, []]));
+  menu.platos.forEach((p) => {
+    const r = p.receta;
+    const largo = Math.max(r.t_reposo_min || 0, ...(r.pasos || []).map((s) => Math.round((s.temporizador_seg || 0) / 60)));
+    const k = largo >= 720 ? 'dias' : largo >= 180 ? 'antes' : largo >= 60 ? 'manana' : 'momento';
+    const motivo = largo >= 60 ? `necesita ${minutos(largo)} de reposo o espera` : (r.t_total_min ? `${minutos(r.t_total_min)} en total` : '');
+    etapas[k].push({ r, motivo });
+  });
+  return ETAPAS.map(([k, t]) => ({ clave: k, titulo: t, platos: etapas[k] })).filter((e) => e.platos.length);
+}
+
+/* ---------- Vista de un menú ---------- */
+
+export async function pintarMenu($app, params, vigente) {
+  const id = decodeURIComponent(params[0] || '');
+  let pestana = params[1] === 'compra' ? 'compra' : params[1] === 'plan' ? 'plan' : 'platos';
+  let menu = leer(CLAVE_MENU(id), null);
+  let tGuardar = null;
+  const marcados = new Set(leer(CLAVE_COMPRA(id), []));
+
+  const guardarComensales = () => {
+    clearTimeout(tGuardar);
+    tGuardar = setTimeout(async () => {
+      try { await Api.llamar('menus.guardar', { id: menu.id, nombre: menu.nombre, fecha: menu.fecha, comensales: menu.comensales, notas: menu.notas, visibilidad: menu.visibilidad }); Estado.refrescar(true).catch(() => {}); }
+      catch (e) { aviso(textoError(e), 'error'); }
+    }, 800);
+  };
+
+  const contenido = () => {
+    if (pestana === 'compra') {
+      const lista = listaCompra(menu);
+      if (!lista.length) return vacio('cocinar', 'Lista vacía', 'Añade platos al menú y aquí aparecerá todo lo que hay que comprar.');
+      return `<p class="suave">${menu.comensales ? `Cantidades para <b>${menu.comensales} comensales</b>.` : 'Cantidades de las recetas tal cual (pon los comensales arriba para ajustarlas).'} Marca lo que ya tienes.</p>
+        <ul class="lista-compra">${lista.map((it) => `<li><button class="ing ${marcados.has(it.clave) ? 'hecho' : ''}" data-compra="${esc(it.clave)}" aria-pressed="${marcados.has(it.clave)}">
+          <div><b>${esc(it.nombre)}</b><small>${esc([it.cant || (it.sinCantidad ? 'al gusto' : ''), it.platos.join(', ')].filter(Boolean).join(' · '))}</small></div>
+          <span class="marca">${icono('check')}</span></button></li>`).join('')}</ul>
+        <div class="fila"><button class="boton boton-sec" id="b-copiar">${icono('texto')}Copiar lista</button>${navigator.share ? `<button class="boton boton-sec" id="b-compartir">${icono('compartir')}Compartir</button>` : ''}${marcados.size ? '<button class="boton boton-contorno" id="b-desmarcar">Desmarcar todo</button>' : ''}</div>`;
+    }
+    if (pestana === 'plan') {
+      const plan = planPreparacion(menu);
+      if (!plan.length) return vacio('reloj', 'Sin plan todavía', 'Añade platos y Bocao te dirá qué conviene preparar antes.');
+      return `<p class="suave">Calculado con el reposo y los temporizadores de cada receta.</p>
+        ${plan.map((e) => `<h3 class="seccion">${e.titulo}</h3><div class="lista-recetas">${e.platos.map(({ r, motivo }) => `<a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}">
+          <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
+          <div><h4>${esc(r.nombre)}</h4><small>${esc(motivo)}</small></div></a>`).join('')}</div>`).join('')}`;
+    }
+    if (!menu.platos.length) return vacio('cocinar', 'Menú sin platos', menu.mia ? 'Añade platos con el botón de abajo o desde el botón Guardar de cualquier receta.' : 'Este menú aún no tiene platos que puedas ver.');
+    return catalogo().apartados.map(([k, t]) => {
+      const platos = menu.platos.filter((p) => p.apartado === k);
+      if (!platos.length) return '';
+      return `<h3 class="seccion">${t}</h3><div class="lista-recetas">${platos.map((p) => {
+        const r = p.receta, factor = menu.comensales && r.raciones ? menu.comensales / r.raciones : null;
+        return `<div class="fila-plato"><a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}">
+          <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
+          <div><h4>${esc(r.nombre)}</h4><small>${[r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? icono('raciones') + r.raciones + ' rac.' : '', factor && Math.abs(factor - 1) > 0.01 ? `×${String(Math.round(factor * 10) / 10).replace('.', ',')}` : ''].filter(Boolean).join('<span class="punto">·</span>')}</small></div></a>
+          ${menu.mia ? `<button class="boton-icono plano" data-plato="${esc(r.id)}" aria-label="Opciones del plato">${icono('ajustes')}</button>` : ''}</div>`;
+      }).join('')}</div>`;
+    }).join('');
+  };
+
+  const pintar = () => {
+    if (!vigente()) return;
+    if (!menu) { $app.innerHTML = '<div class="contenido"><div class="esqueleto esqueleto-alto"></div><div class="esqueleto esqueleto-bajo"></div></div>'; return; }
+    $app.innerHTML = `<div class="contenido">
+      <div class="barra-superior"><a class="boton-icono" href="#/recetario/menus" aria-label="Volver">${icono('atras')}</a>
+        ${menu.mia ? `<button class="boton-icono" id="b-editar-menu" aria-label="Editar menú">${icono('editar')}</button>` : ''}</div>
+      <section class="heroe heroe-menu">
+        <span class="etiqueta">${menu.fecha ? esc(fechaBonita(menu.fecha)) : 'Menú'}${menu.mia ? '' : ' · de ' + esc(menu.propietario)}</span>
+        <h1 class="heroe-titulo">${esc(menu.nombre)}</h1>
+        <div class="raciones raciones-heroe"><span>Comensales</span>
+          <div class="contador"><button id="c-menos" aria-label="Menos comensales" ${menu.mia ? '' : 'disabled'}>−</button><b>${menu.comensales || '—'}</b><button id="c-mas" aria-label="Más comensales" ${menu.mia ? '' : 'disabled'}>+</button></div></div>
+        ${menu.notas ? `<p class="notas-menu">${esc(menu.notas)}</p>` : ''}
+      </section>
+      <div class="segmentado segmentado-3" role="tablist">
+        ${[['platos', 'Platos', 'libro'], ['compra', 'Compra', 'check'], ['plan', 'Plan', 'reloj']].map(([k, t, i]) => `<button role="tab" data-pestana="${k}" aria-checked="${pestana === k}">${icono(i)}${t}</button>`).join('')}
+      </div>
+      <div id="contenido-menu">${contenido()}</div>
+      ${menu.platos_ocultos ? `<p class="nota">${icono('candado')}<span>${menu.platos_ocultos} plato(s) de este menú son recetas que no puedes ver.</span></p>` : ''}
+      ${menu.mia && pestana === 'platos' ? `<button class="boton boton-ancho" id="b-anadir-plato">${icono('mas')}Añadir plato</button>` : ''}
+    </div>`;
+    enlazar();
+  };
+
+  const enlazar = () => {
+    $app.querySelectorAll('[data-pestana]').forEach((b) => { b.onclick = () => { pestana = b.dataset.pestana; history.replaceState(null, '', `#/menu/${encodeURIComponent(id)}${pestana === 'platos' ? '' : '/' + pestana}`); pintar(); }; });
+    const cambiar = (d) => { menu.comensales = Math.max(1, Math.min(200, (menu.comensales || 0) + d)); escribir(CLAVE_MENU(id), menu); pintar(); guardarComensales(); };
+    const $m = document.getElementById('c-menos'), $p = document.getElementById('c-mas');
+    if (menu.mia) { $m.onclick = () => cambiar(-1); $p.onclick = () => cambiar(+1); }
+    const $e = document.getElementById('b-editar-menu');
+    if ($e) $e.onclick = () => editarMenu(menu, () => cargar());
+    const $a = document.getElementById('b-anadir-plato');
+    if ($a) $a.onclick = () => elegirPlato(menu, () => cargar());
+    $app.querySelectorAll('[data-plato]').forEach((b) => { b.onclick = () => opcionesPlato(menu, b.dataset.plato, () => cargar()); });
+    $app.querySelectorAll('[data-compra]').forEach((b) => {
+      b.onclick = () => { const k = b.dataset.compra; marcados.has(k) ? marcados.delete(k) : marcados.add(k); escribir(CLAVE_COMPRA(id), [...marcados]); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', marcados.has(k)); };
+    });
+    const texto = () => `${menu.nombre}${menu.comensales ? ` (${menu.comensales} comensales)` : ''}\n` + listaCompra(menu).filter((it) => !marcados.has(it.clave)).map((it) => `• ${it.nombre}${it.cant ? ': ' + it.cant : ''}`).join('\n');
+    const $c = document.getElementById('b-copiar');
+    if ($c) $c.onclick = async () => { try { await navigator.clipboard.writeText(texto()); aviso('Lista copiada: pégala en WhatsApp o en Notas'); } catch (e) { aviso('No se ha podido copiar', 'error'); } };
+    const $s = document.getElementById('b-compartir');
+    if ($s) $s.onclick = () => navigator.share({ title: menu.nombre, text: texto() }).catch(() => {});
+    const $d = document.getElementById('b-desmarcar');
+    if ($d) $d.onclick = () => { marcados.clear(); escribir(CLAVE_COMPRA(id), []); pintar(); };
+  };
+
+  const cargar = async () => {
+    try {
+      menu = (await Api.llamar('menus.ver', { id })).datos;
+      escribir(CLAVE_MENU(id), menu);
+      pintar();
+    } catch (e) {
+      if (e.codigo === 'red' && menu) { aviso('Sin conexión: ves la última copia guardada'); return; }
+      if (e.codigo === 'no_encontrado') { if (vigente()) $app.innerHTML = `<div class="contenido">${vacio('cocinar', 'Menú no disponible', esc(e.mensaje))}<a class="boton boton-sec boton-ancho" href="#/recetario/menus">Ver menús</a></div>`; return; }
+      throw e;
+    }
+  };
+  pintar();
+  await cargar();
+}
+
+/** Hoja para buscar una receta y añadirla al menú. */
+function elegirPlato(menu, alTerminar) {
+  const dentro = new Set(menu.platos.map((p) => p.receta.id));
+  const panel = abrirHoja(`<h2 class="hoja-titulo">Añadir plato</h2>
+    <label class="buscador"><span class="sr">Buscar</span>${icono('buscar')}<input id="p-q" type="search" placeholder="Plato, ingrediente, categoría…" autocomplete="off"></label>
+    <div class="lista-elegir" id="p-lista"></div>
+    <button class="boton boton-sec boton-ancho" data-cerrar>Listo</button>`);
+  const pintarLista = () => {
+    const q = panel.querySelector('#p-q').value;
+    const recetas = ((Estado.inicio && Estado.inicio.recetas) || []).filter((r) => coincide(r, q)).slice(0, 40);
+    panel.querySelector('#p-lista').innerHTML = recetas.map((r) => `<button class="fila-elegir" data-elegir="${esc(r.id)}" ${dentro.has(r.id) ? 'disabled' : ''}>
+      <span><b>${esc(r.nombre)}</b><small>${esc(nombreApartado(apartadoDe(r)))}${r.autor ? ' · ' + esc(r.autor) : ''}</small></span>${dentro.has(r.id) ? icono('check') : icono('mas')}</button>`).join('') || '<p class="suave">Sin resultados.</p>';
+    panel.querySelectorAll('[data-elegir]').forEach((b) => {
+      b.onclick = () => ocupado(b, async () => {
+        try { await Api.llamar('menus.plato', { menu_id: menu.id, receta_id: b.dataset.elegir }); dentro.add(b.dataset.elegir); aviso('Plato añadido'); pintarLista(); Estado.refrescar(true).catch(() => {}); alTerminar(); }
+        catch (e) { aviso(textoError(e), 'error'); }
+      });
+    });
+  };
+  panel.querySelector('#p-q').oninput = pintarLista;
+  pintarLista();
+}
+
+/** Mover un plato de apartado o quitarlo. */
+function opcionesPlato(menu, recetaId, alTerminar) {
+  const p = menu.platos.find((x) => x.receta.id === recetaId);
+  const panel = abrirHoja(`<h2 class="hoja-titulo">${esc(p.receta.nombre)}</h2>
+    <label class="etiqueta-campo">Apartado</label>
+    <div class="lista-casillas">${catalogo().apartados.map(([k, t]) => `<label class="casilla"><input type="radio" name="apartado" value="${k}" ${p.apartado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+    <button class="boton boton-contorno boton-ancho peligro" id="pl-quitar">${icono('cerrar')}Quitar del menú</button>
+    <button class="boton boton-sec boton-ancho" data-cerrar>Listo</button>`);
+  panel.querySelectorAll('[name=apartado]').forEach((r) => {
+    r.onchange = async () => {
+      try { await Api.llamar('menus.plato', { menu_id: menu.id, receta_id: recetaId, apartado: r.value }); cerrarHoja(); alTerminar(); }
+      catch (e) { aviso(textoError(e), 'error'); }
+    };
+  });
+  panel.querySelector('#pl-quitar').onclick = (ev) => ocupado(ev.currentTarget, async () => {
+    try { await Api.llamar('menus.plato', { menu_id: menu.id, receta_id: recetaId, quitar: true }); cerrarHoja(); aviso('Plato quitado'); Estado.refrescar(true).catch(() => {}); alTerminar(); }
+    catch (e) { aviso(textoError(e), 'error'); }
+  });
+}

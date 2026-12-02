@@ -7,6 +7,8 @@ import { pintarAcceso } from './vistas/acceso.js';
 import { pintarInicio } from './vistas/inicio.js';
 import { pintarRecetario } from './vistas/recetario.js';
 import { pintarReceta } from './vistas/receta.js';
+import { pintarColeccion } from './vistas/coleccion.js';
+import { pintarMenu } from './vistas/menu.js';
 import { pintarCompartido } from './vistas/compartido.js';
 import { pintarPerfil } from './vistas/perfil.js';
 import { pintarAdmin } from './vistas/admin.js';
@@ -21,6 +23,8 @@ const RUTAS = {
   inicio: pintarInicio,
   recetario: pintarRecetario,
   receta: pintarReceta,
+  coleccion: pintarColeccion,
+  menu: pintarMenu,
   compartido: pintarCompartido,
   perfil: pintarPerfil,
   admin: pintarAdmin,
@@ -41,7 +45,7 @@ function rutaActual() {
 }
 
 function pintarNav(activa) {
-  const marcar = { receta: 'recetario', admin: 'perfil', editar: 'recetario' }[activa] || activa;
+  const marcar = { receta: 'recetario', coleccion: 'recetario', menu: 'recetario', admin: 'perfil', editar: 'recetario' }[activa] || activa;
   $nav.innerHTML = PESTANAS.map((p) => p.ruta === '+'
     ? `<button class="pestana-mas" data-anadir aria-label="Añadir receta">${icono('mas')}<span>Añadir</span></button>`
     : `<a href="#/${p.ruta}" ${p.ruta === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');

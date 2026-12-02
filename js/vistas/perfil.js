@@ -1,16 +1,18 @@
 // Perfil: datos, tema, sesiones abiertas, instalar la app, cerrar sesión y acceso al panel del propietario.
 import { Api } from '../api.js';
 import { Estado } from '../estado.js';
+import { SECCIONES } from './inicio.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma } from '../ui.js';
 
-const VERSION_WEB = '0.2.0';
+const VERSION_WEB = '0.4.0';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();
   if (!vigente()) return;
   const u = Estado.usuario;
   const tema = (u.preferencias && u.preferencias.tema) || 'auto';
+  const ocultas = (u.preferencias && u.preferencias.ocultas) || [];
   $app.innerHTML = `<div class="contenido">
     <h1 class="titulo-pagina">Perfil</h1>
     <section class="tarjeta perfil-cab">
@@ -31,6 +33,9 @@ export async function pintarPerfil($app, params, vigente) {
     <div class="tarjeta"><div class="segmentado" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático', 'movil'], ['claro', 'Claro', 'sol'], ['oscuro', 'Oscuro', 'luna']].map(([k, t, i]) => `<button role="radio" data-tema="${k}" aria-checked="${k === tema}">${icono(i)}${t}</button>`).join('')}
     </div></div>
+
+    <h3 class="seccion">Qué ver en el inicio</h3>
+    <div class="tarjeta lista-casillas">${SECCIONES.map(([k, t]) => `<label class="casilla"><input type="checkbox" data-seccion="${k}" ${ocultas.includes(k) ? '' : 'checked'}> ${t}</label>`).join('')}</div>
 
     ${instalada() ? '' : `<h3 class="seccion">Instalar Bocao</h3><div class="tarjeta">${plataforma() === 'iPhone'
       ? `<p>En <b>Safari</b>: botón <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>. Después abre Bocao desde el icono.</p>`
@@ -60,6 +65,13 @@ export async function pintarPerfil($app, params, vigente) {
       const pref = { ...(Estado.usuario.preferencias || {}), tema: b.dataset.tema };
       Estado.actualizarUsuario({ ...Estado.usuario, preferencias: pref });
       try { await Api.llamar('perfil.actualizar', { preferencias: { tema: b.dataset.tema } }); } catch (e) { aviso('No se ha podido guardar en el servidor; se aplica en este móvil.'); }
+    };
+  });
+  $app.querySelectorAll('[data-seccion]').forEach((c) => {
+    c.onchange = async () => {
+      const lista = [...$app.querySelectorAll('[data-seccion]')].filter((x) => !x.checked).map((x) => x.dataset.seccion);
+      Estado.actualizarUsuario({ ...Estado.usuario, preferencias: { ...(Estado.usuario.preferencias || {}), ocultas: lista } });
+      try { await Api.llamar('perfil.actualizar', { preferencias: { ocultas: lista } }); } catch (e) { aviso('No se ha podido guardar en el servidor; se aplica en este móvil.'); }
     };
   });
   document.getElementById('b-salir').onclick = (ev) => ocupado(ev.currentTarget, async () => {

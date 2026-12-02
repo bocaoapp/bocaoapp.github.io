@@ -365,3 +365,110 @@ input:not([type]):focus { outline: none; border-color: var(--c-primario); backgr
 .fila-ing input:not([type]) { background: var(--c-superficie); }
 .fila-grupo input:not([type]) { background: var(--c-accion-suave); }
 .paso-editor > input:not([type]) { background: var(--c-fondo); font-size: var(--t-sm); min-height: 42px; }
+
+/* ---------- 0.3 · Recetario: favoritas, colecciones, etiquetas, filtros ---------- */
+.filtros button[aria-pressed=true] { background: var(--c-primario); color: var(--c-sobre-primario); }
+.filtros { padding: 2px 2px 6px; margin: 0 -2px; }
+.etiquetas-rapidas { display: flex; flex-wrap: wrap; gap: 6px; }
+.etiquetas-rapidas:empty { display: none; }
+.chip-etiqueta { border: 0; text-decoration: none; font-weight: 600; color: var(--c-primario); background: var(--c-consejo); cursor: pointer; }
+.chip-etiqueta[aria-pressed=true] { background: var(--c-primario); color: var(--c-sobre-primario); }
+.barra-lista { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); font-size: var(--t-sm); }
+.select-peq { width: auto; border: 0; border-radius: var(--r-full); background: var(--c-superficie); color: var(--c-texto); box-shadow: var(--sombra-1); min-height: 38px; padding: 0 12px; font-size: var(--t-sm); font-weight: 600; }
+.boton-icono.plano { box-shadow: none; background: transparent; }
+.boton-icono.activo { color: var(--c-accion); }
+.pestanas-seccion { grid-template-columns: 1fr 1fr; }
+.segmentado a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border-radius: 11px; font-weight: 700; font-size: var(--t-sm); color: var(--c-texto-suave); text-decoration: none; }
+.segmentado a .ico { width: 16px; height: 16px; }
+.segmentado a[aria-selected=true] { background: var(--c-superficie); color: var(--c-texto); box-shadow: var(--sombra-1); }
+.segmentado-4 { grid-template-columns: repeat(4, 1fr); }
+.segmentado-4 button { font-size: 12.5px; padding: 0 4px; }
+.segmentado:has(> [data-v]) { grid-template-columns: 1fr 1fr; }
+
+/* Corazón sobre la foto de una favorita */
+.corazon-foto { position: absolute; bottom: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--c-accion); z-index: 2; }
+.corazon-foto .ico { width: 15px; height: 15px; fill: currentColor; }
+
+/* Vista de lista */
+.lista-recetas { display: grid; gap: var(--e-2); }
+.fila-receta { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; padding: 8px; background: var(--c-superficie); border-radius: var(--r-lg); box-shadow: var(--sombra-1); color: var(--c-texto); text-decoration: none; font-weight: 400; }
+.fila-receta .foto { height: 64px; border-radius: 12px; }
+.fila-receta h4 { font-family: var(--f-receta); font-weight: var(--peso-receta); letter-spacing: var(--espaciado-receta); font-size: 16px; line-height: 1.15; margin: 0 0 2px; }
+.fila-receta small { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; color: var(--c-texto-suave); }
+.fila-receta small .ico { width: 13px; height: 13px; }
+.fila-receta .chips { margin-top: 4px; gap: 4px; }
+.fila-receta .chips:empty { display: none; }
+
+/* Colecciones */
+.tarjeta-coleccion { display: grid; gap: 4px; align-content: start; padding: 0; border: 0; background: none; text-align: left; color: var(--c-texto); text-decoration: none; font-weight: 400; font-family: inherit; cursor: pointer; }
+.tarjeta-coleccion b { font-size: 15px; font-weight: 700; line-height: 1.2; }
+.tarjeta-coleccion small { font-size: 12px; color: var(--c-texto-suave); }
+.mosaico-fotos { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: var(--color-col, var(--c-superficie-2)); box-shadow: var(--sombra-1); place-items: stretch; }
+.mosaico-fotos > .ico { grid-column: 1 / -1; grid-row: 1 / -1; place-self: center; width: 34px; height: 34px; color: rgba(255, 255, 255, .9); }
+.mosaico-fotos .foto { border-radius: 0; }
+.mosaico-fotos .foto:first-child { grid-row: 1 / -1; }
+.mosaico-fotos.n-1 .foto { grid-column: 1 / -1; }
+.mosaico-fotos.n-2 .foto:last-child { grid-row: 1 / -1; }
+.tarjeta-coleccion.nueva .mosaico-fotos { background: transparent; box-shadow: inset 0 0 0 2px var(--c-linea); }
+.tarjeta-coleccion.nueva .mosaico-fotos > .ico { color: var(--c-texto-suave); }
+.carrusel-colecciones .tarjeta-coleccion { flex: 0 0 160px; scroll-snap-align: start; }
+.color-verde { --color-col: #5E7D62; } .color-terracota { --color-col: #CC6A4D; } .color-mostaza { --color-col: #C9A23B; }
+.color-salvia { --color-col: #93A88E; } .color-ciruela { --color-col: #7D5370; } .color-arena { --color-col: #B8A27E; }
+.punto-color { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--color-col); border: 0; padding: 0; }
+.punto-color.grande { width: 34px; height: 34px; }
+button.punto-color { cursor: pointer; }
+button.punto-color[aria-pressed=true] { box-shadow: 0 0 0 3px var(--c-superficie), 0 0 0 5px var(--color-col); }
+.colores { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 2px; }
+.cab-coleccion { display: flex; align-items: center; gap: var(--e-3); }
+.cab-coleccion .titulo-pagina { margin: 0; }
+.cab-coleccion p { margin: 2px 0 0; font-size: var(--t-sm); }
+.barra-superior { display: flex; align-items: center; justify-content: space-between; }
+
+/* Hoja «Guardar» */
+.etiqueta-campo { display: block; font-size: var(--t-sm); font-weight: 700; margin-bottom: 8px; }
+.lista-colecciones, .lista-casillas { display: grid; gap: 4px; }
+.lista-colecciones .casilla, .lista-casillas .casilla { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.nueva-col { margin-top: 8px; flex-wrap: nowrap; }
+.nueva-col input { flex: 1; min-width: 0; }
+.boton-peligro { background: var(--c-error); color: #fff; }
+.nota-privada { background: var(--c-aviso-suave); }
+.nota-privada .ico { color: var(--c-aviso); }
+.mosaico-fotos .foto::before { inset: 18% 12%; }
+
+/* ---------- 0.4 · Clasificación y menús ---------- */
+.pestanas-seccion { grid-template-columns: repeat(3, 1fr); }
+.segmentado-3 { grid-template-columns: repeat(3, 1fr); }
+.chips-elegir { gap: 6px; }
+.chip-opcion { border: 0; cursor: pointer; font-weight: 600; min-height: 34px; padding: 0 13px; }
+.chip-opcion[aria-pressed=true] { background: var(--c-primario); color: var(--c-sobre-primario); }
+.chip-tipo, .chip-categoria { text-decoration: none; }
+.chip-categoria { background: var(--c-accion-suave); color: var(--c-accion); }
+.selectores { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
+.selectores .select-peq { width: 100%; }
+.select-peq.activo { background: var(--c-primario); color: var(--c-sobre-primario); }
+.carrusel-categorias .tarjeta-categoria { flex: 0 0 auto; scroll-snap-align: start; display: grid; gap: 2px; min-width: 112px; padding: 14px 16px; border-radius: var(--r-lg);
+  background: var(--c-superficie); box-shadow: var(--sombra-1); color: var(--c-texto); text-decoration: none; font-weight: 400; border-left: 5px solid var(--color-cat, var(--c-primario)); }
+.tarjeta-categoria b { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.tarjeta-categoria small { font-size: 12px; color: var(--c-texto-suave); }
+.cat-carnes { --color-cat: #B3412F; } .cat-aves { --color-cat: #C9A23B; } .cat-pescados { --color-cat: #3F7A9A; } .cat-potajes { --color-cat: #8A5A3B; }
+.cat-arroces { --color-cat: #D8A13A; } .cat-pastas { --color-cat: #E0B85C; } .cat-verduras { --color-cat: #5E7D62; } .cat-ensaladas { --color-cat: #93A88E; }
+.cat-sopas { --color-cat: #CC6A4D; } .cat-huevos { --color-cat: #E9C46A; } .cat-panes { --color-cat: #B8A27E; } .cat-dulces { --color-cat: #7D5370; }
+.lista-menus { display: grid; gap: var(--e-2); }
+.fila-menu { display: grid; grid-template-columns: 44px 1fr 20px; gap: 12px; align-items: center; padding: 12px; background: var(--c-superficie); border-radius: var(--r-lg);
+  box-shadow: var(--sombra-1); color: var(--c-texto); text-decoration: none; font-weight: 400; }
+.fila-menu b { display: block; font-size: 16px; font-weight: 700; }
+.fila-menu small { font-size: 12.5px; color: var(--c-texto-suave); }
+.fila-menu > .ico:last-child { color: var(--c-texto-suave); }
+.icono-menu { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--c-accion-suave); color: var(--c-accion); }
+.heroe-menu .heroe-titulo { margin: 4px 0 12px; }
+.raciones-heroe { background: rgba(246, 243, 235, .12); color: var(--c-sobre-heroe); }
+.raciones-heroe .contador button { background: rgba(246, 243, 235, .2); color: var(--c-sobre-heroe); }
+.raciones-heroe .contador button:disabled { opacity: .4; }
+.notas-menu { margin: 12px 0 0; font-size: var(--t-sm); opacity: .9; white-space: pre-wrap; }
+.fila-plato { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; }
+.lista-compra { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.lista-elegir { display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.fila-elegir { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 0; border-radius: var(--r-md); background: var(--c-superficie-2);
+  color: var(--c-texto); text-align: left; font-family: inherit; }
+.fila-elegir b { display: block; font-size: 15px; } .fila-elegir small { font-size: 12px; color: var(--c-texto-suave); }
+.fila-elegir:disabled { opacity: .55; } .fila-elegir .ico { color: var(--c-accion); }

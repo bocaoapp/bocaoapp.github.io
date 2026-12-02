@@ -1,5 +1,6 @@
 // Editor de recetas: rápido, con borrador automático, foto con recorte subida en segundo plano y aviso de conflictos.
 import { Api } from '../api.js';
+import { catalogo } from '../clasificacion.js';
 import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, abrirHoja, cerrarHoja, cantidad, unidad } from '../ui.js';
@@ -13,7 +14,7 @@ const borrarBorrador = (id) => { try { localStorage.removeItem(CLAVE_BORRADOR(id
 
 function vacia() {
   return { id: null, version: null, nombre: '', subtitulo: '', descripcion: '', autoria_original: '', raciones: 4, t_preparacion_min: '', t_coccion_min: '', t_reposo_min: '',
-    dificultad: '', es_familiar: false, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '', consejos: '', conservacion: '', fuente_url: '',
+    dificultad: '', es_familiar: false, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '', consejos: '', conservacion: '', fuente_url: '', etiquetas: '', tipos_plato: [], categorias: [],
     filas: [{ tipo: 'ing', texto: '' }], pasos: [{ texto: '', min: '', temp: '', consejo: '' }] };
 }
 
@@ -27,7 +28,7 @@ function desdeReceta(r) {
   return { id: r.id, version: r.version, nombre: r.nombre || '', subtitulo: r.subtitulo || '', descripcion: r.descripcion || '', autoria_original: r.autoria_original || '',
     raciones: r.raciones || '', t_preparacion_min: r.t_preparacion_min || '', t_coccion_min: r.t_coccion_min || '', t_reposo_min: r.t_reposo_min || '',
     dificultad: r.dificultad || '', es_familiar: !!r.es_familiar, visibilidad: r.visibilidad || 'PRIVADA', compartir_con: r.compartir_con || [],
-    foto_archivo_id: r.foto_archivo_id || '', consejos: r.consejos || '', conservacion: r.conservacion || '', fuente_url: r.fuente_url || '',
+    foto_archivo_id: r.foto_archivo_id || '', consejos: r.consejos || '', conservacion: r.conservacion || '', fuente_url: r.fuente_url || '', etiquetas: (r.etiquetas || []).join(', '), tipos_plato: r.tipos_plato || [], categorias: r.categorias || [],
     filas: filas.length ? filas : [{ tipo: 'ing', texto: '' }],
     pasos: r.pasos.length ? r.pasos.map((p) => ({ texto: p.texto, min: p.temporizador_seg ? Math.round(p.temporizador_seg / 60) : '', temp: p.temperatura_c || '', consejo: p.consejo || '' })) : [{ texto: '', min: '', temp: '', consejo: '' }] };
 }
@@ -48,6 +49,8 @@ function paraGuardar(f) {
     raciones: f.raciones, t_preparacion_min: f.t_preparacion_min, t_coccion_min: f.t_coccion_min, t_reposo_min: f.t_reposo_min, dificultad: f.dificultad,
     es_familiar: f.es_familiar, visibilidad: f.visibilidad, compartir_con: f.compartir_con, foto_archivo_id: f.foto_archivo_id,
     consejos: f.consejos, conservacion: f.conservacion, fuente_url: f.fuente_url, ingredientes,
+    tipos_plato: f.tipos_plato || [], categorias: f.categorias || [],
+    etiquetas: String(f.etiquetas || '').split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean),
     pasos: f.pasos.filter((p) => p.texto.trim()).map((p) => ({ texto: p.texto, temporizador_seg: p.min ? Math.round(Number(String(p.min).replace(',', '.')) * 60) : '', temperatura_c: p.temp, consejo: p.consejo }))
   };
 }
@@ -110,8 +113,14 @@ export async function pintarEditor($app, params, vigente) {
           </div>
           <label>Dificultad</label>
           <div class="segmentado" role="radiogroup">${[['facil', 'Fácil'], ['media', 'Media'], ['dificil', 'Difícil']].map(([k, t]) => `<button type="button" role="radio" data-dif="${k}" aria-checked="${f.dificultad === k}">${t}</button>`).join('')}</div>
+          <label class="separado">Tipo de plato <small class="suave">(puedes marcar varios)</small></label>
+          <div class="chips chips-elegir">${catalogo().tipos_plato.map(([k, t]) => `<button type="button" class="chip chip-opcion" data-tipo="${k}" aria-pressed="${(f.tipos_plato || []).includes(k)}">${t}</button>`).join('')}</div>
+          <label class="separado">Categoría</label>
+          <div class="chips chips-elegir">${catalogo().categorias.map(([k, t]) => `<button type="button" class="chip chip-opcion" data-cat="${k}" aria-pressed="${(f.categorias || []).includes(k)}">${t}</button>`).join('')}</div>
           <label class="casilla separado"><input type="checkbox" id="familiar" ${f.es_familiar ? 'checked' : ''}> Receta familiar</label>
           <div class="campo"><label for="autoria">Receta de (persona o web)</label><input id="autoria" maxlength="120" placeholder="La abuela Carmen" value="${esc(f.autoria_original)}"></div>
+          <div class="campo"><label for="etiquetas">Etiquetas (separadas por comas)</label><input id="etiquetas" maxlength="400" placeholder="verano, sin horno, para el táper" value="${esc(f.etiquetas)}" autocomplete="off"></div>
+          ${sugerencias().length ? `<div class="chips">${sugerencias().map((t) => `<button type="button" class="chip chip-etiqueta" data-sugerida="${esc(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
         </section>
 
         <h2 class="subtitulo-receta">Ingredientes</h2>
@@ -157,6 +166,12 @@ export async function pintarEditor($app, params, vigente) {
     if (f.visibilidad === 'PERSONAS' && !directorio) cargarDirectorio();
   };
 
+  /** Etiquetas que ya se usan en el recetario y que esta receta aún no tiene. */
+  const sugerencias = () => {
+    const cuenta = {}, puestas = String(f.etiquetas || '').toLowerCase().split(',').map((t) => t.trim());
+    ((Estado.inicio && Estado.inicio.recetas) || []).forEach((r) => (r.etiquetas || []).forEach((t) => { cuenta[t] = (cuenta[t] || 0) + 1; }));
+    return Object.keys(cuenta).filter((t) => !puestas.includes(t.toLowerCase())).sort((a, b) => cuenta[b] - cuenta[a]).slice(0, 8);
+  };
   const botonesFila = (k, n) => `<span class="mover"><button type="button" data-sube-fila="${k}" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" data-baja-fila="${k}" ${k === n - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button><button type="button" data-quita-fila="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
   const botonesPaso = (k, n) => `<span class="mover"><button type="button" data-sube-paso="${k}" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" data-baja-paso="${k}" ${k === n - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button><button type="button" data-quita-paso="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
 
@@ -170,7 +185,7 @@ export async function pintarEditor($app, params, vigente) {
     const v = (i) => { const el = document.getElementById(i); return el ? el.value : ''; };
     if (!document.getElementById('editor')) return;
     Object.assign(f, { nombre: v('nombre'), subtitulo: v('subtitulo'), raciones: v('raciones'), t_preparacion_min: v('prep'), t_coccion_min: v('coc'), t_reposo_min: v('rep'),
-      autoria_original: v('autoria'), descripcion: v('descripcion'), consejos: v('consejos'), conservacion: v('conservacion'), fuente_url: v('fuente'),
+      autoria_original: v('autoria'), descripcion: v('descripcion'), consejos: v('consejos'), conservacion: v('conservacion'), fuente_url: v('fuente'), etiquetas: v('etiquetas'),
       es_familiar: document.getElementById('familiar').checked });
     document.querySelectorAll('[data-fila]').forEach((el) => { f.filas[+el.dataset.fila].texto = el.value; });
     document.querySelectorAll('[data-paso]').forEach((el) => { f.pasos[+el.dataset.paso][el.dataset.c] = el.value; });
@@ -198,6 +213,10 @@ export async function pintarEditor($app, params, vigente) {
     });
     $f.onsubmit = (ev) => { ev.preventDefault(); guardar(); };
     const on = (sel, fn) => $f.querySelectorAll(sel).forEach((b) => { b.onclick = () => fn(b); });
+    on('[data-sugerida]', (b) => { leerFormulario(); const t = String(f.etiquetas || '').trim(); f.etiquetas = (t ? t.replace(/,\s*$/, '') + ', ' : '') + b.dataset.sugerida; repintar(); });
+    const alternar = (lista, k) => (lista.includes(k) ? lista.filter((x) => x !== k) : [...lista, k]);
+    on('[data-tipo]', (b) => { f.tipos_plato = alternar(f.tipos_plato || [], b.dataset.tipo); b.setAttribute('aria-pressed', f.tipos_plato.includes(b.dataset.tipo)); anotar(); });
+    on('[data-cat]', (b) => { f.categorias = alternar(f.categorias || [], b.dataset.cat); b.setAttribute('aria-pressed', f.categorias.includes(b.dataset.cat)); anotar(); });
     on('[data-dif]', (b) => { leerFormulario(); f.dificultad = f.dificultad === b.dataset.dif ? '' : b.dataset.dif; repintar(); });
     on('[data-vis]', (b) => { leerFormulario(); f.visibilidad = b.dataset.vis; repintar(); });
     on('[data-sube-fila]', (b) => { leerFormulario(); const k = +b.dataset.subeFila; [f.filas[k - 1], f.filas[k]] = [f.filas[k], f.filas[k - 1]]; repintar(); });

@@ -1,8 +1,10 @@
-// Ficha de receta (solo lectura en la 0.1): foto, datos, raciones ajustables, ingredientes y pasos.
+// Ficha de receta: foto, datos, raciones ajustables, ingredientes y pasos.
 import { Api } from '../api.js';
 import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, minutos, cantidad, unidad, claseFoto, aviso } from '../ui.js';
+import { abrirGuardar } from './guardar.js';
+import { nombreTipo, nombreCategoria } from '../clasificacion.js';
 
 const DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
 
@@ -50,7 +52,7 @@ export async function pintarReceta($app, params, vigente) {
         <a class="boton-icono flotante izq" href="#/recetario" aria-label="Volver">${icono('atras')}</a>
         <span class="flotante der fila">
           ${r.puede_editar ? `<a class="boton-icono" href="#/editar/${encodeURIComponent(r.id)}" aria-label="Editar">${icono('editar')}</a>` : ''}
-          <button class="boton-icono" id="b-guardar" aria-label="Guardar">${icono('guardar')}</button>
+          <button class="boton-icono ${r.favorita || (r.colecciones || []).length ? 'activo' : ''}" id="b-guardar" aria-label="Guardar">${icono(r.favorita ? 'corazon' : 'guardar')}</button>
         </span>
       </div>
       <div class="hoja-ficha">
@@ -58,7 +60,10 @@ export async function pintarReceta($app, params, vigente) {
         <p class="procedencia">${r.autoria_original ? `Receta de <b>${esc(r.autoria_original)}</b> · ` : ''}añadida por ${esc(r.autor || 'ti')} · ${{ PRIVADA: 'solo tú', PERSONAS: 'compartida con algunas personas', TODOS: 'visible para todos' }[r.visibilidad] || ''}</p>
         <h1 class="titulo-receta">${esc(r.nombre)}</h1>
         ${r.subtitulo ? `<p class="subtitulo-receta-txt">${esc(r.subtitulo)}</p>` : ''}
-        <div class="chips">${chips}</div>
+        <div class="chips">${chips}${r.estado_personal ? `<span class="chip chip-acento">${{ PENDIENTE: 'Por probar', PROBADA: 'Probada', HABITUAL: 'Habitual' }[r.estado_personal]}</span>` : ''}</div>
+        ${(r.tipos_plato || []).length || (r.categorias || []).length ? `<div class="chips">${(r.tipos_plato || []).map((k) => `<a class="chip chip-tipo" href="#/recetario/tipo/${k}">${esc(nombreTipo(k))}</a>`).join('')}${(r.categorias || []).map((k) => `<a class="chip chip-categoria" href="#/recetario/cat/${k}">${esc(nombreCategoria(k))}</a>`).join('')}</div>` : ''}
+        ${(r.etiquetas || []).length ? `<div class="chips">${r.etiquetas.map((t) => `<a class="chip chip-etiqueta" href="#/recetario/etiqueta/${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</div>` : ''}
+        ${r.notas_privadas ? `<aside class="consejo nota-privada">${icono('candado')}<div><b>Tus notas</b><p class="texto-largo">${esc(r.notas_privadas)}</p></div></aside>` : ''}
         ${r.descripcion ? `<p class="entradilla">${esc(r.descripcion)}</p>` : ''}
         ${base ? `<div class="raciones"><span>Raciones${raciones !== base ? ` <small>(original: ${base})</small>` : ''}</span>
           <div class="contador"><button id="menos" aria-label="Menos raciones">−</button><b>${raciones}</b><button id="mas" aria-label="Más raciones">+</button></div></div>` : ''}
@@ -76,7 +81,7 @@ export async function pintarReceta($app, params, vigente) {
     const $m = document.getElementById('menos'), $p = document.getElementById('mas');
     if ($m) { $m.onclick = () => { if (raciones > 1) { raciones--; pintar(); } }; $p.onclick = () => { if (raciones < 99) { raciones++; pintar(); } }; }
     $app.querySelectorAll('[data-ing]').forEach((b) => { b.onclick = () => { const k = b.dataset.ing; hechos.has(k) ? hechos.delete(k) : hechos.add(k); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', hechos.has(k)); }; });
-    document.getElementById('b-guardar').onclick = () => aviso('Favoritas y colecciones llegan en la 0.3');
+    document.getElementById('b-guardar').onclick = () => abrirGuardar(r, () => pintar());
   };
 
   pintar();

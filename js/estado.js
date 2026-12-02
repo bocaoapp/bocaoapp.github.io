@@ -40,6 +40,20 @@ export const Estado = {
     aplicarTema(u.preferencias && u.preferencias.tema);
   },
 
+  get colecciones() { return (this.inicio && this.inicio.colecciones) || []; },
+  get menus() { return (this.inicio && this.inicio.menus) || []; },
+
+  /** Cambio inmediato en el móvil (antes de que conteste el servidor). */
+  actualizarResumen(id, cambios) {
+    if (!this.inicio) return;
+    const r = this.inicio.recetas.find((x) => x.id === id);
+    if (r) Object.assign(r, cambios);
+    const c = this.receta(id);
+    if (c) this.guardarReceta({ ...c, ...cambios });
+    escribir(CLAVE_INICIO, this.inicio);
+    this.oyentes.forEach((f) => f());
+  },
+
   receta(id) { return leer(CLAVE_RECETAS, {})[id] || null; },
   guardarReceta(r) {
     const todas = leer(CLAVE_RECETAS, {});

@@ -72,10 +72,18 @@ export function claseFoto(id = '') {
   return 'f-' + ((h % 5) + 1);
 }
 
+const ESTADO_PERSONAL = { PENDIENTE: 'Por probar', PROBADA: 'Probada', HABITUAL: 'Habitual' };
+
 export function tarjetaReceta(r, variante = '') {
   const meta = [r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? icono('raciones') + r.raciones : ''].filter(Boolean).join('<span class="punto">·</span>');
+  if (variante === 'lista') {
+    return `<a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}">
+      <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
+      <div><h4>${esc(r.nombre)}</h4><small>${meta}${r.autor ? `<span class="punto">·</span>${esc(r.autor)}` : ''}</small>
+      <div class="chips">${r.favorita ? `<span class="chip chip-acento">${icono('corazon')}Favorita</span>` : ''}${r.estado_personal ? `<span class="chip">${ESTADO_PERSONAL[r.estado_personal]}</span>` : ''}${r.es_familiar ? '<span class="chip">Familiar</span>' : ''}${r.es_demo ? '<span class="chip chip-demo">Ejemplo</span>' : ''}</div></div></a>`;
+  }
   return `<a class="tarjeta-receta ${variante}" href="#/receta/${encodeURIComponent(r.id)}">
-    <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}${r.es_familiar ? '<span class="chip chip-sobre-foto">Familiar</span>' : ''}${r.es_demo ? '<span class="chip chip-sobre-foto chip-demo">Ejemplo</span>' : ''}</div>
+    <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}${r.es_familiar ? '<span class="chip chip-sobre-foto">Familiar</span>' : ''}${r.es_demo ? '<span class="chip chip-sobre-foto chip-demo">Ejemplo</span>' : ''}${r.favorita ? `<span class="corazon-foto" aria-label="Favorita">${icono('corazon')}</span>` : ''}</div>
     <h4>${esc(r.nombre)}</h4><small>${meta}</small></a>`;
 }
 
