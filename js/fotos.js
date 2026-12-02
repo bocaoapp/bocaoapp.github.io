@@ -110,9 +110,21 @@ export function recortar(fuente, zona) {
   return { media: hacer(1600, 0.82), mini: hacer(400, 0.78) };
 }
 
-/** Sube la foto y la deja en caché para verla al momento. */
-export async function subir({ media, mini }) {
-  const r = await Api.llamar('fotos.subir', { media, mini });
+/** Reduce sin recortar (galería y pasos): lado largo 1600 px (media) y 480 px (miniatura). */
+export function reducir(fuente) {
+  const W = fuente.width, H = fuente.height;
+  const hacer = (lado, calidad) => {
+    const k = Math.min(1, lado / Math.max(W, H));
+    const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(fuente, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', calidad);
+  };
+  return { media: hacer(1600, 0.82), mini: hacer(480, 0.78) };
+}
+
+/** Sube la foto y la deja en caché para verla al momento. tipo: FOTO_PRINCIPAL, GALERIA o PASO. */
+export async function subir({ media, mini }, tipo) {
+  const r = await Api.llamar('fotos.subir', { media, mini, tipo });
   const id = r.datos.id;
   for (const [tam, d] of [['mini', mini], ['media', media]]) {
     const blob = dataUrlABlob(d);

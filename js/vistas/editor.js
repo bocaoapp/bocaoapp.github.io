@@ -5,7 +5,7 @@ import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, abrirHoja, cerrarHoja, cantidad, unidad } from '../ui.js';
 import { leerIngrediente, textoIngrediente } from '../ingredientes.js';
-import { cargarImagen, recortar, subir, urlFoto } from '../fotos.js';
+import { cargarImagen, recortar, reducir, subir, urlFoto } from '../fotos.js';
 import { recogerImportada, dataUrlABlob } from '../importar.js';
 
 const CLAVE_BORRADOR = (id) => 'bocao_borrador_' + (id || 'nueva');
@@ -15,8 +15,8 @@ const borrarBorrador = (id) => { try { localStorage.removeItem(CLAVE_BORRADOR(id
 
 function vacia() {
   return { id: null, version: null, nombre: '', subtitulo: '', descripcion: '', autoria_original: '', raciones: 4, t_preparacion_min: '', t_coccion_min: '', t_reposo_min: '',
-    dificultad: '', es_familiar: false, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '', consejos: '', conservacion: '', fuente_url: '', etiquetas: '', tipos_plato: [], categorias: [],
-    filas: [{ tipo: 'ing', texto: '' }], pasos: [{ texto: '', min: '', temp: '', consejo: '' }] };
+    dificultad: '', es_familiar: false, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '', consejos: '', conservacion: '', fuente_url: '', etiquetas: '', tipos_plato: [], categorias: [], galeria: [],
+    filas: [{ tipo: 'ing', texto: '' }], pasos: [{ texto: '', min: '', temp: '', consejo: '', foto: '' }] };
 }
 
 function desdeReceta(r) {
@@ -29,9 +29,9 @@ function desdeReceta(r) {
   return { id: r.id, version: r.version, nombre: r.nombre || '', subtitulo: r.subtitulo || '', descripcion: r.descripcion || '', autoria_original: r.autoria_original || '',
     raciones: r.raciones || '', t_preparacion_min: r.t_preparacion_min || '', t_coccion_min: r.t_coccion_min || '', t_reposo_min: r.t_reposo_min || '',
     dificultad: r.dificultad || '', es_familiar: !!r.es_familiar, visibilidad: r.visibilidad || 'PRIVADA', compartir_con: r.compartir_con || [],
-    foto_archivo_id: r.foto_archivo_id || '', consejos: r.consejos || '', conservacion: r.conservacion || '', fuente_url: r.fuente_url || '', etiquetas: (r.etiquetas || []).join(', '), tipos_plato: r.tipos_plato || [], categorias: r.categorias || [],
+    foto_archivo_id: r.foto_archivo_id || '', consejos: r.consejos || '', conservacion: r.conservacion || '', fuente_url: r.fuente_url || '', etiquetas: (r.etiquetas || []).join(', '), tipos_plato: r.tipos_plato || [], categorias: r.categorias || [], galeria: r.galeria || [],
     filas: filas.length ? filas : [{ tipo: 'ing', texto: '' }],
-    pasos: r.pasos.length ? r.pasos.map((p) => ({ texto: p.texto, min: p.temporizador_seg ? Math.round(p.temporizador_seg / 60) : '', temp: p.temperatura_c || '', consejo: p.consejo || '' })) : [{ texto: '', min: '', temp: '', consejo: '' }] };
+    pasos: r.pasos.length ? r.pasos.map((p) => ({ texto: p.texto, min: p.temporizador_seg ? Math.round(p.temporizador_seg / 60) : '', temp: p.temperatura_c || '', consejo: p.consejo || '', foto: p.foto_archivo_id || '' })) : [{ texto: '', min: '', temp: '', consejo: '', foto: '' }] };
 }
 
 /** Lo que se envía al servidor. */
@@ -52,10 +52,14 @@ function paraGuardar(f) {
     consejos: f.consejos, conservacion: f.conservacion, fuente_url: f.fuente_url, ingredientes,
     fuente_metodo: f.fuente_metodo || undefined, fuente_plataforma: f.fuente_plataforma || undefined,
     tipos_plato: f.tipos_plato || [], categorias: f.categorias || [],
+    galeria: (f.galeria || []).filter(esIdReal),
     etiquetas: String(f.etiquetas || '').split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean),
-    pasos: f.pasos.filter((p) => p.texto.trim()).map((p) => ({ texto: p.texto, temporizador_seg: p.min ? Math.round(Number(String(p.min).replace(',', '.')) * 60) : '', temperatura_c: p.temp, consejo: p.consejo }))
+    pasos: f.pasos.filter((p) => p.texto.trim()).map((p) => ({ texto: p.texto, temporizador_seg: p.min ? Math.round(Number(String(p.min).replace(',', '.')) * 60) : '', temperatura_c: p.temp, consejo: p.consejo, foto_archivo_id: esIdReal(p.foto) ? p.foto : '' }))
   };
 }
+
+const esIdReal = (k) => !!k && !String(k).startsWith('local:');
+const MAX_GALERIA = 8;
 
 function pista(texto) {
   const i = leerIngrediente(texto);
@@ -111,6 +115,12 @@ export async function pintarEditor($app, params, vigente) {
           ${estadoFoto === 'subiendo' ? '<span class="chip chip-sobre-foto">Subiendo…</span>' : estadoFoto === 'error' ? '<span class="chip chip-sobre-foto chip-fallo">No se subió · toca para reintentar</span>' : ''}
         </button>
         <input type="file" id="f-foto" accept="image/*" hidden>
+        <input type="file" id="f-extra" accept="image/*" hidden>
+        <section class="galeria-editor" aria-label="Más fotos">
+          <div class="galeria-cab"><b>Más fotos</b><small class="suave">${(f.galeria || []).filter(vivo).length}/${MAX_GALERIA} · el resultado, el emplatado, la familia…</small></div>
+          <div class="galeria-tiras">${(f.galeria || []).filter(vivo).map((k) => miniatura(k, `data-quita-galeria="${esc(k)}"`)).join('')}
+            ${(f.galeria || []).filter(vivo).length < MAX_GALERIA ? `<button type="button" class="galeria-anadir" id="b-galeria">${icono('camara')}<span>Añadir</span></button>` : ''}</div>
+        </section>
 
         <input class="input-titulo" id="nombre" placeholder="Nombre de la receta" maxlength="150" value="${esc(f.nombre)}" autocomplete="off" required>
         <input class="input-subtitulo" id="subtitulo" placeholder="Una frase que la describa (opcional)" maxlength="150" value="${esc(f.subtitulo)}">
@@ -150,6 +160,8 @@ export async function pintarEditor($app, params, vigente) {
             <label>°C<input data-paso="${k}" data-c="temp" type="number" inputmode="numeric" min="0" max="400" placeholder="—" value="${esc(p.temp)}"></label>
           </div>
           <input data-paso="${k}" data-c="consejo" maxlength="1000" placeholder="Consejo para este paso (opcional)" value="${esc(p.consejo)}">
+          ${p.foto && vivo(p.foto) ? `<div class="paso-foto-editor">${miniatura(p.foto, `data-quita-foto-paso="${k}"`)}</div>`
+            : `<button type="button" class="boton boton-sec boton-peq paso-foto-btn" data-foto-paso="${k}">${icono('camara')}Foto de este paso</button>`}
         </li>`).join('')}</ol>
         <button type="button" class="boton boton-sec boton-peq" id="b-paso">${icono('mas')}Añadir paso</button>
 
@@ -184,6 +196,39 @@ export async function pintarEditor($app, params, vigente) {
     ((Estado.inicio && Estado.inicio.recetas) || []).forEach((r) => (r.etiquetas || []).forEach((t) => { cuenta[t] = (cuenta[t] || 0) + 1; }));
     return Object.keys(cuenta).filter((t) => !puestas.includes(t.toLowerCase())).sort((a, b) => cuenta[b] - cuenta[a]).slice(0, 8);
   };
+  /* ---------- Fotos extra (galería y pasos): se suben en segundo plano ---------- */
+  const locales = new Map(); // 'local:n' → { url, estado }
+  const subidasExtra = new Set();
+  let nLocal = 0, destinoExtra = null;
+  const vivo = (k) => esIdReal(k) || locales.has(k);
+  const miniatura = (k, quitar) => {
+    const l = locales.get(k);
+    return `<span class="mini-foto ${l && l.estado === 'subiendo' ? 'subiendo' : ''}" data-mini="${esc(k)}">${l ? `<img src="${l.url}" alt="">` : `<img data-foto="${esc(k)}" data-tam="mini" alt="">`}
+      <button type="button" ${quitar} aria-label="Quitar foto">${icono('cerrar')}</button></span>`;
+  };
+  const sustituir = (de, a) => {
+    f.galeria = (f.galeria || []).map((k) => (k === de ? a : k)).filter(Boolean);
+    f.pasos.forEach((p) => { if (p.foto === de) p.foto = a; });
+  };
+  const anadirExtra = async (archivos, destino) => {
+    for (const archivo of archivos) {
+      if (destino.tipo === 'galeria' && (f.galeria || []).filter(vivo).length >= MAX_GALERIA) { aviso(`Como mucho ${MAX_GALERIA} fotos más`); break; }
+      let fuente;
+      try { fuente = await cargarImagen(archivo); } catch (e) { aviso('No se puede abrir esa imagen', 'error'); continue; }
+      const datos = reducir(fuente);
+      const k = 'local:' + (++nLocal);
+      locales.set(k, { url: datos.mini, estado: 'subiendo' });
+      leerFormulario();
+      if (destino.tipo === 'galeria') f.galeria = [...(f.galeria || []), k]; else f.pasos[destino.k].foto = k;
+      pintar(); anotar();
+      const prom = subir(datos, destino.tipo === 'galeria' ? 'GALERIA' : 'PASO')
+        .then((nuevo) => { locales.delete(k); sustituir(k, nuevo); anotar(); const el = document.querySelector(`[data-mini="${k}"]`); if (el) el.classList.remove('subiendo'); })
+        .catch(() => { locales.delete(k); sustituir(k, ''); leerFormulario(); pintar(); aviso('Una foto no se ha podido subir. Vuelve a añadirla.', 'error'); })
+        .finally(() => subidasExtra.delete(prom));
+      subidasExtra.add(prom);
+    }
+  };
+
   const botonesFila = (k, n) => `<span class="mover"><button type="button" data-sube-fila="${k}" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" data-baja-fila="${k}" ${k === n - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button><button type="button" data-quita-fila="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
   const botonesPaso = (k, n) => `<span class="mover"><button type="button" data-sube-paso="${k}" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" data-baja-paso="${k}" ${k === n - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button><button type="button" data-quita-paso="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
 
@@ -236,14 +281,20 @@ export async function pintarEditor($app, params, vigente) {
     on('[data-quita-fila]', (b) => { leerFormulario(); f.filas.splice(+b.dataset.quitaFila, 1); if (!f.filas.length) f.filas.push({ tipo: 'ing', texto: '' }); repintar(); });
     on('[data-sube-paso]', (b) => { leerFormulario(); const k = +b.dataset.subePaso; [f.pasos[k - 1], f.pasos[k]] = [f.pasos[k], f.pasos[k - 1]]; repintar(); });
     on('[data-baja-paso]', (b) => { leerFormulario(); const k = +b.dataset.bajaPaso; [f.pasos[k + 1], f.pasos[k]] = [f.pasos[k], f.pasos[k + 1]]; repintar(); });
-    on('[data-quita-paso]', (b) => { leerFormulario(); f.pasos.splice(+b.dataset.quitaPaso, 1); if (!f.pasos.length) f.pasos.push({ texto: '', min: '', temp: '', consejo: '' }); repintar(); });
+    on('[data-quita-paso]', (b) => { leerFormulario(); f.pasos.splice(+b.dataset.quitaPaso, 1); if (!f.pasos.length) f.pasos.push({ texto: '', min: '', temp: '', consejo: '', foto: '' }); repintar(); });
     on('#b-ing', () => { leerFormulario(); f.filas.push({ tipo: 'ing', texto: '' }); repintar(`[data-fila="${f.filas.length - 1}"]`); });
     on('#b-grupo', () => { leerFormulario(); f.filas.push({ tipo: 'grupo', texto: '' }, { tipo: 'ing', texto: '' }); repintar(`[data-fila="${f.filas.length - 2}"]`); });
-    on('#b-paso', () => { leerFormulario(); f.pasos.push({ texto: '', min: '', temp: '', consejo: '' }); repintar(`[data-paso="${f.pasos.length - 1}"][data-c="texto"]`); });
+    on('#b-paso', () => { leerFormulario(); f.pasos.push({ texto: '', min: '', temp: '', consejo: '', foto: '' }); repintar(`[data-paso="${f.pasos.length - 1}"][data-c="texto"]`); });
     on('#b-pegar', () => pegarLista());
     on('#b-foto', () => document.getElementById('f-foto').click());
     on('#b-foto-web', () => elegirFoto(dataUrlABlob(importada.foto)));
     document.getElementById('f-foto').onchange = (ev) => { const a = ev.target.files[0]; ev.target.value = ''; if (a) elegirFoto(a); };
+    const $extra = document.getElementById('f-extra');
+    $extra.onchange = (ev) => { const a = [...ev.target.files]; ev.target.value = ''; if (a.length && destinoExtra) anadirExtra(a, destinoExtra); };
+    on('#b-galeria', () => { destinoExtra = { tipo: 'galeria' }; $extra.multiple = true; $extra.click(); });
+    on('[data-foto-paso]', (b) => { destinoExtra = { tipo: 'paso', k: +b.dataset.fotoPaso }; $extra.multiple = false; $extra.click(); });
+    on('[data-quita-galeria]', (b) => { leerFormulario(); f.galeria = (f.galeria || []).filter((k) => k !== b.dataset.quitaGaleria); repintar(); });
+    on('[data-quita-foto-paso]', (b) => { leerFormulario(); f.pasos[+b.dataset.quitaFotoPaso].foto = ''; repintar(); });
     on('#b-recuperar', () => { f = borrador.f; borrador = null; pintar(); anotar(); aviso('Cambios recuperados'); });
     on('#b-descartar', () => { borrador = null; borrarBorrador(id); pintar(); });
     on('#b-borrar', (b) => borrarReceta(b));
@@ -322,6 +373,7 @@ export async function pintarEditor($app, params, vigente) {
     await ocupado(b, async () => {
       try {
         if (subida && estadoFoto === 'subiendo') { b.textContent = 'Subiendo la foto…'; await subida; }
+        if (subidasExtra.size) { b.textContent = 'Subiendo las fotos…'; await Promise.allSettled([...subidasExtra]); }
         b.textContent = 'Guardando…';
         const r = await Api.llamar('recetas.guardar', { ...paraGuardar(f), forzar });
         clearTimeout(tGuardar);

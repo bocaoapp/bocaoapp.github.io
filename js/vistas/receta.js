@@ -4,6 +4,7 @@ import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, minutos, cantidad, unidad, claseFoto, aviso } from '../ui.js';
 import { abrirGuardar } from './guardar.js';
+import { urlFoto } from '../fotos.js';
 import { nombreTipo, nombreCategoria } from '../clasificacion.js';
 
 const DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
@@ -44,11 +45,15 @@ export async function pintarReceta($app, params, vigente) {
       ${p.seccion ? `<p class="paso-seccion">${esc(p.seccion)}</p>` : ''}
       <span class="numero">${p.orden}</span><div><p>${esc(p.texto)}</p>
       ${p.temporizador_seg || p.temperatura_c ? `<div class="chips">${p.temporizador_seg ? `<span class="chip">${icono('temporizador')}${minutos(Math.round(p.temporizador_seg / 60)) || p.temporizador_seg + ' s'}</span>` : ''}${p.temperatura_c ? `<span class="chip">${p.temperatura_c} °C</span>` : ''}</div>` : ''}
-      ${p.consejo ? `<aside class="consejo">${icono('idea')}<div><b>Consejo</b><p>${esc(p.consejo)}</p></div></aside>` : ''}</div></li>`).join('');
+      ${p.consejo ? `<aside class="consejo">${icono('idea')}<div><b>Consejo</b><p>${esc(p.consejo)}</p></div></aside>` : ''}
+      ${p.foto_archivo_id ? `<button class="paso-foto" data-visor="${esc(p.foto_archivo_id)}" aria-label="Ver la foto del paso ${p.orden}"><img data-foto="${esc(p.foto_archivo_id)}" data-tam="mini" alt=""></button>` : ''}</div></li>`).join('');
+    const galeria = r.galeria || [];
+    const portada = r.foto_archivo_id || galeria[0] || ''; // sin portada, la primera de la galería
 
     $app.innerHTML = `<article class="ficha">
       <div class="ficha-foto foto ${claseFoto(r.id)}">
-        ${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" data-tam="media" alt="">` : ''}
+        ${portada ? `<img data-foto="${esc(portada)}" data-tam="media" alt="" data-visor="${esc(portada)}">` : ''}
+        ${galeria.length ? `<button class="chip chip-sobre-foto contador-fotos" data-visor="${esc(portada)}">${icono('camara')}${galeria.length + (r.foto_archivo_id ? 1 : 0)} fotos</button>` : ''}
         <a class="boton-icono flotante izq" href="#/recetario" aria-label="Volver">${icono('atras')}</a>
         <span class="flotante der fila">
           ${r.puede_editar ? `<a class="boton-icono" href="#/editar/${encodeURIComponent(r.id)}" aria-label="Editar">${icono('editar')}</a>` : ''}
@@ -65,6 +70,7 @@ export async function pintarReceta($app, params, vigente) {
         ${(r.etiquetas || []).length ? `<div class="chips">${r.etiquetas.map((t) => `<a class="chip chip-etiqueta" href="#/recetario/etiqueta/${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</div>` : ''}
         ${r.notas_privadas ? `<aside class="consejo nota-privada">${icono('candado')}<div><b>Tus notas</b><p class="texto-largo">${esc(r.notas_privadas)}</p></div></aside>` : ''}
         ${r.descripcion ? `<p class="entradilla">${esc(r.descripcion)}</p>` : ''}
+        ${galeria.length ? `<div class="galeria-ficha" aria-label="Fotos">${galeria.map((g) => `<button data-visor="${esc(g)}" aria-label="Ver foto"><img data-foto="${esc(g)}" data-tam="mini" alt=""></button>`).join('')}</div>` : ''}
         ${base ? `<div class="raciones"><span>Raciones${raciones !== base ? ` <small>(original: ${base})</small>` : ''}</span>
           <div class="contador"><button id="menos" aria-label="Menos raciones">−</button><b>${raciones}</b><button id="mas" aria-label="Más raciones">+</button></div></div>` : ''}
         <h2 class="subtitulo-receta">Ingredientes</h2>
@@ -82,6 +88,8 @@ export async function pintarReceta($app, params, vigente) {
     if ($m) { $m.onclick = () => { if (raciones > 1) { raciones--; pintar(); } }; $p.onclick = () => { if (raciones < 99) { raciones++; pintar(); } }; }
     $app.querySelectorAll('[data-ing]').forEach((b) => { b.onclick = () => { const k = b.dataset.ing; hechos.has(k) ? hechos.delete(k) : hechos.add(k); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', hechos.has(k)); }; });
     document.getElementById('b-guardar').onclick = () => abrirGuardar(r, () => pintar());
+    const todas = [r.foto_archivo_id, ...galeria, ...r.pasos.map((p) => p.foto_archivo_id)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
+    $app.querySelectorAll('[data-visor]').forEach((el) => { el.onclick = () => abrirVisor(todas, Math.max(0, todas.indexOf(el.dataset.visor))); });
   };
 
   pintar();
@@ -108,4 +116,35 @@ function enlaceOrigen(url) {
   const red = redes.find(([re]) => re.test(host));
   const texto = red ? `Ver en ${red[1]}` : 'Ver la receta original';
   return `<a class="boton boton-sec boton-ancho enlace-origen" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icono('enlace')}${texto}<small>${esc(host)}</small></a>`;
+}
+
+/** Visor a pantalla completa: se pasa deslizando; carga la foto grande solo de la que se ve y sus vecinas. */
+function abrirVisor(ids, inicio) {
+  if (!ids.length) return;
+  const v = document.createElement('div');
+  v.className = 'visor';
+  v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Fotos de la receta');
+  v.innerHTML = `<div class="visor-tira">${ids.map((id) => `<figure><img data-id="${esc(id)}" alt=""></figure>`).join('')}</div>
+    <button class="boton-icono visor-cerrar" aria-label="Cerrar">${icono('cerrar')}</button>
+    ${ids.length > 1 ? `<button class="boton-icono visor-ant" aria-label="Anterior">${icono('anterior')}</button><button class="boton-icono visor-sig" aria-label="Siguiente">${icono('siguiente')}</button><span class="visor-cuenta"></span>` : ''}`;
+  document.body.appendChild(v);
+  document.body.classList.add('sin-scroll');
+  const tira = v.querySelector('.visor-tira'), imgs = [...v.querySelectorAll('img')], cuenta = v.querySelector('.visor-cuenta');
+  const cargar = (i) => {
+    const img = imgs[i]; if (!img || img.dataset.grande) return;
+    img.dataset.grande = '1';
+    urlFoto(img.dataset.id, 'mini').then((u) => { if (!img.dataset.lista) img.src = u; }).catch(() => {});
+    urlFoto(img.dataset.id, 'media').then((u) => { img.src = u; img.dataset.lista = '1'; }).catch(() => {});
+  };
+  const actual = () => Math.round(tira.scrollLeft / Math.max(1, tira.clientWidth));
+  const alMover = () => { const i = actual(); [i, i - 1, i + 1].forEach(cargar); if (cuenta) cuenta.textContent = `${i + 1} / ${ids.length}`; };
+  const ir = (i) => tira.scrollTo({ left: Math.max(0, Math.min(ids.length - 1, i)) * tira.clientWidth, behavior: 'smooth' });
+  tira.addEventListener('scroll', () => { clearTimeout(tira._t); tira._t = setTimeout(alMover, 80); });
+  const cerrar = () => { v.remove(); document.body.classList.remove('sin-scroll'); document.removeEventListener('keydown', teclas); window.removeEventListener('hashchange', cerrar); };
+  const teclas = (e) => { if (e.key === 'Escape') cerrar(); if (e.key === 'ArrowRight') ir(actual() + 1); if (e.key === 'ArrowLeft') ir(actual() - 1); };
+  document.addEventListener('keydown', teclas);
+  window.addEventListener('hashchange', cerrar);
+  v.querySelector('.visor-cerrar').onclick = cerrar;
+  if (ids.length > 1) { v.querySelector('.visor-ant').onclick = () => ir(actual() - 1); v.querySelector('.visor-sig').onclick = () => ir(actual() + 1); }
+  requestAnimationFrame(() => { tira.scrollLeft = inicio * tira.clientWidth; alMover(); });
 }
