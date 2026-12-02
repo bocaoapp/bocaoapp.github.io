@@ -153,12 +153,13 @@ export async function pintarEditor($app, params, vigente) {
         </li>`).join('')}</ol>
         <button type="button" class="boton boton-sec boton-peq" id="b-paso">${icono('mas')}Añadir paso</button>
 
-        <details class="tarjeta mas-detalles" ${f.descripcion || f.consejos || f.conservacion || f.fuente_url ? 'open' : ''}>
+        <div class="campo separado"><label for="fuente">Enlace a un vídeo o a la página de la receta (opcional)</label><input id="fuente" type="text" inputmode="url" autocomplete="off" placeholder="https://… (YouTube, Instagram, Facebook, un blog…)" value="${esc(f.fuente_url)}"></div>
+
+        <details class="tarjeta mas-detalles" ${f.descripcion || f.consejos || f.conservacion ? 'open' : ''}>
           <summary>Más detalles (opcional)</summary>
           <div class="campo separado"><label for="descripcion">Presentación</label><textarea id="descripcion" rows="3" maxlength="3000">${esc(f.descripcion)}</textarea></div>
           <div class="campo"><label for="consejos">Consejos y variantes</label><textarea id="consejos" rows="3" maxlength="3000">${esc(f.consejos)}</textarea></div>
           <div class="campo"><label for="conservacion">Conservación</label><textarea id="conservacion" rows="2" maxlength="1500">${esc(f.conservacion)}</textarea></div>
-          <div class="campo"><label for="fuente">Enlace de origen</label><input id="fuente" type="url" inputmode="url" placeholder="https://…" value="${esc(f.fuente_url)}"></div>
         </details>
 
         <h2 class="subtitulo-receta">¿Quién puede verla?</h2>
@@ -196,7 +197,7 @@ export async function pintarEditor($app, params, vigente) {
     const v = (i) => { const el = document.getElementById(i); return el ? el.value : ''; };
     if (!document.getElementById('editor')) return;
     Object.assign(f, { nombre: v('nombre'), subtitulo: v('subtitulo'), raciones: v('raciones'), t_preparacion_min: v('prep'), t_coccion_min: v('coc'), t_reposo_min: v('rep'),
-      autoria_original: v('autoria'), descripcion: v('descripcion'), consejos: v('consejos'), conservacion: v('conservacion'), fuente_url: v('fuente'), etiquetas: v('etiquetas'),
+      autoria_original: v('autoria'), descripcion: v('descripcion'), consejos: v('consejos'), conservacion: v('conservacion'), fuente_url: normalizarEnlace(v('fuente')), etiquetas: v('etiquetas'),
       es_familiar: document.getElementById('familiar').checked });
     document.querySelectorAll('[data-fila]').forEach((el) => { f.filas[+el.dataset.fila].texto = el.value; });
     document.querySelectorAll('[data-paso]').forEach((el) => { f.pasos[+el.dataset.paso][el.dataset.c] = el.value; });
@@ -362,4 +363,13 @@ export async function pintarEditor($app, params, vigente) {
 
   pintar();
   if (!id) setTimeout(() => { const n = document.getElementById('nombre'); if (n && !n.value) n.focus(); }, 50);
+}
+
+/** Acepta «www.youtube.com/…» o «http://…» y lo guarda como https://. */
+function normalizarEnlace(t) {
+  t = String(t || '').trim();
+  if (!t) return '';
+  if (/^http:\/\//i.test(t)) return 'https://' + t.slice(7);
+  if (!/^[a-z]+:\/\//i.test(t)) return 'https://' + t;
+  return t;
 }

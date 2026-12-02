@@ -73,9 +73,9 @@ export async function pintarReceta($app, params, vigente) {
         <ol class="pasos-ficha">${pasos || '<li class="suave">Sin pasos.</li>'}</ol>
         ${r.conservacion ? `<h2 class="subtitulo-receta">Conservación</h2><p>${esc(r.conservacion)}</p>` : ''}
         ${r.consejos ? `<h2 class="subtitulo-receta">Consejos</h2><p class="texto-largo">${esc(r.consejos)}</p>` : ''}
-        ${r.fuente_url ? `<p class="suave">Origen: <a href="${esc(r.fuente_url)}" target="_blank" rel="noopener noreferrer">${esc(r.fuente_url.replace(/^https:\/\/(www\.)?/, '').slice(0, 50))}</a></p>` : ''}
+        ${r.fuente_url ? enlaceOrigen(r.fuente_url) : ''}
         ${r.puede_editar ? `<a class="boton boton-sec boton-ancho" href="#/editar/${encodeURIComponent(r.id)}">${icono('editar')}Editar receta</a>` : ''}
-        <p class="nota">${icono('info')}<span>El modo cocina paso a paso y compartir por PDF o WhatsApp llegan en la 0.5.</span></p>
+        <p class="nota">${icono('info')}<span>El modo cocina paso a paso y compartir por PDF o WhatsApp llegan en la 0.6.</span></p>
       </div>
     </article>`;
     const $m = document.getElementById('menos'), $p = document.getElementById('mas');
@@ -98,4 +98,14 @@ export async function pintarReceta($app, params, vigente) {
     }
     throw e;
   }
+}
+
+/** Botón al vídeo o a la página original de la receta. */
+function enlaceOrigen(url) {
+  let host = '';
+  try { host = new URL(url).hostname.replace(/^www\.|^m\./, ''); } catch (e) { return ''; }
+  const redes = [[/youtube\.com$|youtu\.be$/, 'YouTube'], [/instagram\.com$/, 'Instagram'], [/tiktok\.com$/, 'TikTok'], [/facebook\.com$|fb\.watch$/, 'Facebook'], [/pinterest\./, 'Pinterest'], [/vimeo\.com$/, 'Vimeo']];
+  const red = redes.find(([re]) => re.test(host));
+  const texto = red ? `Ver en ${red[1]}` : 'Ver la receta original';
+  return `<a class="boton boton-sec boton-ancho enlace-origen" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icono('enlace')}${texto}<small>${esc(host)}</small></a>`;
 }

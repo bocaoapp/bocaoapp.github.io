@@ -84,8 +84,13 @@ function pintarAsistente($app, entrada) {
     <ol class="pasos-guia">
       <li><b>Copia las instrucciones</b>${entrada.texto ? ' (ya llevan el texto de la página)' : ''}.
         <button class="boton boton-ancho separado" id="b-copiar-prompt">${icono('texto')}Copiar instrucciones</button></li>
-      <li><b>Pégalas en tu asistente</b>${entrada.texto ? '' : ' y, debajo, añade la receta: el texto, una captura o la foto'}. Te devolverá un bloque de datos.</li>
-      <li><b>Copia su respuesta entera</b> y pégala aquí:
+      <li><b>Abre tu asistente y pégalas allí</b>${entrada.texto ? '' : '; debajo, añade la receta: el texto, una captura o la foto'}. Te devolverá un bloque de datos que empieza por <code>{</code>.
+        <div class="fila-botones separado">
+          <a class="boton boton-sec" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>
+          <a class="boton boton-sec" href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>
+          <a class="boton boton-sec" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a>
+        </div></li>
+      <li><b>Copia la respuesta del asistente</b> (no las instrucciones) y pégala aquí:
         <textarea id="respuesta" rows="8" placeholder='{"formato": "bocao.receta.v1", …}'></textarea>
         <button class="boton boton-ancho" id="b-revisar">${icono('check')}Revisar la receta</button></li>
     </ol>
@@ -97,9 +102,14 @@ function pintarAsistente($app, entrada) {
   };
   document.getElementById('b-revisar').onclick = (ev) => ocupado(ev.currentTarget, async () => {
     const $e = document.getElementById('errores');
+    const texto = document.getElementById('respuesta').value;
+    if (!texto.trim()) { $e.innerHTML = `<div class="tarjeta aviso-error"><b>El recuadro está vacío</b><p>Pega aquí la respuesta de tu asistente.</p></div>`; return; }
+    if (texto.includes('Reglas obligatorias') || texto.includes('Eres un asistente que convierte recetas')) {
+      $e.innerHTML = `<div class="tarjeta aviso-error"><b>Has pegado las instrucciones, no la respuesta</b><p>Las instrucciones van en ChatGPT, Claude o Gemini (paso 2). Pégalas allí con la receta debajo, espera su respuesta y copia <b>lo que te conteste</b>: un bloque que empieza por <code>{</code>. Eso es lo que va aquí.</p></div>`; return;
+    }
     let res;
-    try { res = validarReceta(extraerJson(document.getElementById('respuesta').value)); }
-    catch (e) { $e.innerHTML = `<div class="tarjeta aviso-error"><b>No se puede leer</b><p>${esc(e.message)}</p></div>`; return; }
+    try { res = validarReceta(extraerJson(texto)); }
+    catch (e) { $e.innerHTML = `<div class="tarjeta aviso-error"><b>No se puede leer</b><p>Esto no parece la respuesta del asistente. Copia su respuesta entera: un bloque que empieza por <code>{</code> y termina por <code>}</code>. Si el asistente la cortó, pídele «Repite el JSON completo».</p><p class="suave">Detalle: ${esc(e.message)}</p></div>`; return; }
     if (!res.receta) { $e.innerHTML = `<div class="tarjeta aviso-error"><b>Hay que corregir algo</b><ul>${res.errores.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="suave">Pide a tu asistente que lo arregle y vuelve a pegar la respuesta.</p></div>`; return; }
     let duplicados = [];
     try { duplicados = (await Api.llamar('recetas.duplicados', { nombre: res.receta.nombre, fuente_url: entrada.url || '' })).datos.duplicados; } catch (e) { /* sin conexión: se sigue */ }

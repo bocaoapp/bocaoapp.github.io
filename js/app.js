@@ -95,7 +95,20 @@ window.addEventListener('bocao:salir', (e) => salir(e.detail));
 window.addEventListener('online', () => aviso('Vuelves a tener conexión'));
 window.addEventListener('offline', () => aviso('Sin conexión: verás lo último guardado'));
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // Actualización automática: si se publica una versión nueva, la app se recarga sola (sin cerrarla).
+  const habiaVersion = !!navigator.serviceWorker.controller;
+  let recargando = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaVersion || recargando) return;
+    const editando = /^#\/(editar|nueva|importar)/.test(location.hash);
+    if (editando) return; // no perder lo que se está escribiendo: se actualizará al volver a abrir
+    recargando = true; location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 aplicarTema();
 // Android: lo que se comparte con Bocao (menú Compartir) llega como ?compartido_url=…&compartido_texto=…
 if (/compartido_/.test(location.search)) {
