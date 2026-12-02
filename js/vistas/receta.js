@@ -46,12 +46,16 @@ export async function pintarReceta($app, params, vigente) {
 
     $app.innerHTML = `<article class="ficha">
       <div class="ficha-foto foto ${claseFoto(r.id)}">
+        ${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" data-tam="media" alt="">` : ''}
         <a class="boton-icono flotante izq" href="#/recetario" aria-label="Volver">${icono('atras')}</a>
-        <button class="boton-icono flotante der" id="b-guardar" aria-label="Guardar">${icono('guardar')}</button>
+        <span class="flotante der fila">
+          ${r.puede_editar ? `<a class="boton-icono" href="#/editar/${encodeURIComponent(r.id)}" aria-label="Editar">${icono('editar')}</a>` : ''}
+          <button class="boton-icono" id="b-guardar" aria-label="Guardar">${icono('guardar')}</button>
+        </span>
       </div>
       <div class="hoja-ficha">
         <span class="asa"></span>
-        <p class="procedencia">${r.autoria_original ? `Receta de <b>${esc(r.autoria_original)}</b> · ` : ''}añadida por ${esc(r.autor || 'ti')}</p>
+        <p class="procedencia">${r.autoria_original ? `Receta de <b>${esc(r.autoria_original)}</b> · ` : ''}añadida por ${esc(r.autor || 'ti')} · ${{ PRIVADA: 'solo tú', PERSONAS: 'compartida con algunas personas', TODOS: 'visible para todos' }[r.visibilidad] || ''}</p>
         <h1 class="titulo-receta">${esc(r.nombre)}</h1>
         ${r.subtitulo ? `<p class="subtitulo-receta-txt">${esc(r.subtitulo)}</p>` : ''}
         <div class="chips">${chips}</div>
@@ -63,7 +67,10 @@ export async function pintarReceta($app, params, vigente) {
         <h2 class="subtitulo-receta">Elaboración</h2>
         <ol class="pasos-ficha">${pasos || '<li class="suave">Sin pasos.</li>'}</ol>
         ${r.conservacion ? `<h2 class="subtitulo-receta">Conservación</h2><p>${esc(r.conservacion)}</p>` : ''}
-        <p class="nota">${icono('info')}<span>Editar, cocinar paso a paso y compartir llegan en las versiones 0.2 y 0.5.</span></p>
+        ${r.consejos ? `<h2 class="subtitulo-receta">Consejos</h2><p class="texto-largo">${esc(r.consejos)}</p>` : ''}
+        ${r.fuente_url ? `<p class="suave">Origen: <a href="${esc(r.fuente_url)}" target="_blank" rel="noopener noreferrer">${esc(r.fuente_url.replace(/^https:\/\/(www\.)?/, '').slice(0, 50))}</a></p>` : ''}
+        ${r.puede_editar ? `<a class="boton boton-sec boton-ancho" href="#/editar/${encodeURIComponent(r.id)}">${icono('editar')}Editar receta</a>` : ''}
+        <p class="nota">${icono('info')}<span>El modo cocina paso a paso y compartir por PDF o WhatsApp llegan en la 0.5.</span></p>
       </div>
     </article>`;
     const $m = document.getElementById('menos'), $p = document.getElementById('mas');

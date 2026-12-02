@@ -50,7 +50,7 @@ export async function pintarInicio($app, params, vigente) {
 
       ${familiares.length ? `<h3 class="seccion">Recetas familiares</h3>
         <div class="lista-familiar">${familiares.map((r) => `<a class="familiar" href="#/receta/${encodeURIComponent(r.id)}">
-          <div class="foto ${claseFoto(r.id)}"></div>
+          <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
           <div><span class="chip chip-acento">${esc(r.autoria_original || r.autor || 'Familia')}</span><h4>${esc(r.nombre)}</h4>
           <small>${esc(r.subtitulo || minutos(r.t_total_min))}</small></div></a>`).join('')}</div>` : ''}
 

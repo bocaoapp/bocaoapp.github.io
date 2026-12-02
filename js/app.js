@@ -11,6 +11,8 @@ import { pintarCompartido } from './vistas/compartido.js';
 import { pintarPerfil } from './vistas/perfil.js';
 import { pintarAdmin } from './vistas/admin.js';
 import { abrirAnadir } from './vistas/anadir.js';
+import { pintarEditor } from './vistas/editor.js';
+import { rellenar } from './fotos.js';
 
 const $app = document.getElementById('app');
 const $nav = document.getElementById('pestanas');
@@ -21,7 +23,9 @@ const RUTAS = {
   receta: pintarReceta,
   compartido: pintarCompartido,
   perfil: pintarPerfil,
-  admin: pintarAdmin
+  admin: pintarAdmin,
+  nueva: pintarEditor,
+  editar: pintarEditor
 };
 const PESTANAS = [
   { ruta: 'inicio', icono: 'inicio', texto: 'Inicio' },
@@ -37,7 +41,7 @@ function rutaActual() {
 }
 
 function pintarNav(activa) {
-  const marcar = { receta: 'recetario', admin: 'perfil' }[activa] || activa;
+  const marcar = { receta: 'recetario', admin: 'perfil', editar: 'recetario' }[activa] || activa;
   $nav.innerHTML = PESTANAS.map((p) => p.ruta === '+'
     ? `<button class="pestana-mas" data-anadir aria-label="Añadir receta">${icono('mas')}<span>Añadir</span></button>`
     : `<a href="#/${p.ruta}" ${p.ruta === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');
@@ -54,7 +58,9 @@ async function navegar() {
   pintarNav(nombre);
   const mia = ++generacion;
   window.scrollTo(0, 0);
+  document.body.classList.toggle('en-editor', nombre === 'nueva' || nombre === 'editar');
   try {
+    // Las fotos de las tarjetas se rellenan solas cada vez que cambia el contenido
     await vista($app, params, () => mia === generacion);
   } catch (e) {
     if (e && e.codigo === 'sin_sesion') return salir('Tu sesión ha caducado. Vuelve a entrar.');
@@ -78,6 +84,7 @@ export function salir(mensaje) {
 }
 
 window.addEventListener('hashchange', navegar);
+new MutationObserver(() => rellenar($app)).observe($app, { childList: true, subtree: true });
 window.addEventListener('bocao:salir', (e) => salir(e.detail));
 window.addEventListener('online', () => aviso('Vuelves a tener conexión'));
 window.addEventListener('offline', () => aviso('Sin conexión: verás lo último guardado'));

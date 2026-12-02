@@ -75,7 +75,7 @@ export function claseFoto(id = '') {
 export function tarjetaReceta(r, variante = '') {
   const meta = [r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? icono('raciones') + r.raciones : ''].filter(Boolean).join('<span class="punto">·</span>');
   return `<a class="tarjeta-receta ${variante}" href="#/receta/${encodeURIComponent(r.id)}">
-    <div class="foto ${claseFoto(r.id)}">${r.es_familiar ? '<span class="chip chip-sobre-foto">Familiar</span>' : ''}${r.es_demo ? '<span class="chip chip-sobre-foto chip-demo">Ejemplo</span>' : ''}</div>
+    <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}${r.es_familiar ? '<span class="chip chip-sobre-foto">Familiar</span>' : ''}${r.es_demo ? '<span class="chip chip-sobre-foto chip-demo">Ejemplo</span>' : ''}</div>
     <h4>${esc(r.nombre)}</h4><small>${meta}</small></a>`;
 }
 

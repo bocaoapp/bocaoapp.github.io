@@ -1,0 +1,333 @@
+// Editor de recetas: rápido, con borrador automático, foto con recorte subida en segundo plano y aviso de conflictos.
+import { Api } from '../api.js';
+import { Estado } from '../estado.js';
+import { icono } from '../iconos.js';
+import { esc, aviso, ocupado, textoError, hace, abrirHoja, cerrarHoja, cantidad, unidad } from '../ui.js';
+import { leerIngrediente, textoIngrediente } from '../ingredientes.js';
+import { cargarImagen, recortar, subir, urlFoto } from '../fotos.js';
+
+const CLAVE_BORRADOR = (id) => 'bocao_borrador_' + (id || 'nueva');
+const leerBorrador = (id) => { try { return JSON.parse(localStorage.getItem(CLAVE_BORRADOR(id)) || 'null'); } catch (e) { return null; } };
+const guardarBorrador = (id, b) => { try { localStorage.setItem(CLAVE_BORRADOR(id), JSON.stringify(b)); } catch (e) { /* lleno */ } };
+const borrarBorrador = (id) => { try { localStorage.removeItem(CLAVE_BORRADOR(id)); } catch (e) { /* nada */ } };
+
+function vacia() {
+  return { id: null, version: null, nombre: '', subtitulo: '', descripcion: '', autoria_original: '', raciones: 4, t_preparacion_min: '', t_coccion_min: '', t_reposo_min: '',
+    dificultad: '', es_familiar: false, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '', consejos: '', conservacion: '', fuente_url: '',
+    filas: [{ tipo: 'ing', texto: '' }], pasos: [{ texto: '', min: '', temp: '', consejo: '' }] };
+}
+
+function desdeReceta(r) {
+  const filas = [];
+  let grupo = '';
+  r.ingredientes.forEach((i) => {
+    if ((i.grupo || '') !== grupo) { grupo = i.grupo || ''; if (grupo) filas.push({ tipo: 'grupo', texto: grupo }); }
+    filas.push({ tipo: 'ing', texto: textoIngrediente(i) });
+  });
+  return { id: r.id, version: r.version, nombre: r.nombre || '', subtitulo: r.subtitulo || '', descripcion: r.descripcion || '', autoria_original: r.autoria_original || '',
+    raciones: r.raciones || '', t_preparacion_min: r.t_preparacion_min || '', t_coccion_min: r.t_coccion_min || '', t_reposo_min: r.t_reposo_min || '',
+    dificultad: r.dificultad || '', es_familiar: !!r.es_familiar, visibilidad: r.visibilidad || 'PRIVADA', compartir_con: r.compartir_con || [],
+    foto_archivo_id: r.foto_archivo_id || '', consejos: r.consejos || '', conservacion: r.conservacion || '', fuente_url: r.fuente_url || '',
+    filas: filas.length ? filas : [{ tipo: 'ing', texto: '' }],
+    pasos: r.pasos.length ? r.pasos.map((p) => ({ texto: p.texto, min: p.temporizador_seg ? Math.round(p.temporizador_seg / 60) : '', temp: p.temperatura_c || '', consejo: p.consejo || '' })) : [{ texto: '', min: '', temp: '', consejo: '' }] };
+}
+
+/** Lo que se envía al servidor. */
+function paraGuardar(f) {
+  let grupo = '';
+  const ingredientes = [];
+  f.filas.forEach((x) => {
+    const t = x.texto.trim();
+    if (!t) return;
+    if (x.tipo === 'grupo') { grupo = t.replace(/:$/, ''); return; }
+    const i = leerIngrediente(t);
+    ingredientes.push({ ...i, grupo });
+  });
+  return {
+    id: f.id || undefined, version: f.version || undefined, nombre: f.nombre, subtitulo: f.subtitulo, descripcion: f.descripcion, autoria_original: f.autoria_original,
+    raciones: f.raciones, t_preparacion_min: f.t_preparacion_min, t_coccion_min: f.t_coccion_min, t_reposo_min: f.t_reposo_min, dificultad: f.dificultad,
+    es_familiar: f.es_familiar, visibilidad: f.visibilidad, compartir_con: f.compartir_con, foto_archivo_id: f.foto_archivo_id,
+    consejos: f.consejos, conservacion: f.conservacion, fuente_url: f.fuente_url, ingredientes,
+    pasos: f.pasos.filter((p) => p.texto.trim()).map((p) => ({ texto: p.texto, temporizador_seg: p.min ? Math.round(Number(String(p.min).replace(',', '.')) * 60) : '', temperatura_c: p.temp, consejo: p.consejo }))
+  };
+}
+
+function pista(texto) {
+  const i = leerIngrediente(texto);
+  if (!texto.trim()) return '';
+  const cant = i.cantidad !== null ? `${cantidad(i.cantidad, i.unidad)}${i.cantidad_max ? '–' + i.cantidad_max : ''} ${unidad(i.unidad, i.cantidad)}`.trim() : (i.al_gusto ? 'al gusto' : '');
+  return [cant && `<b>${esc(cant)}</b>`, esc(i.nombre), i.nota && `<i>${esc(i.nota)}</i>`, i.opcional && 'opcional'].filter(Boolean).join(' · ');
+}
+
+export async function pintarEditor($app, params, vigente) {
+  const id = params[0] || null;
+  let f;
+  if (id) {
+    let r = Estado.receta(id);
+    try { r = (await Api.llamar('recetas.ver', { id })).datos; Estado.guardarReceta(r); } catch (e) { if (!r) throw e; }
+    if (!vigente()) return;
+    if (!r.puede_editar) { aviso('Solo quien creó la receta puede editarla'); location.hash = '#/receta/' + encodeURIComponent(id); return; }
+    f = desdeReceta(r);
+  } else f = vacia();
+
+  let subida = null;          // promesa de la foto que se está subiendo
+  let estadoFoto = '';        // '', 'subiendo', 'lista', 'error'
+  let fotoLocal = null;       // objectURL de la foto recién elegida
+  let directorio = null;
+  let guardando = false;
+  let borrador = leerBorrador(id);
+  let tGuardar = 0;
+  const anotar = () => { clearTimeout(tGuardar); tGuardar = setTimeout(() => guardarBorrador(id, { f, fecha: Date.now(), base: f.version }), 500); };
+
+  const pintar = () => {
+    if (!vigente()) return;
+    $app.innerHTML = `<form class="editor" id="editor" novalidate>
+      <header class="editor-cab">
+        <a class="boton-icono" href="${id ? '#/receta/' + encodeURIComponent(id) : '#/inicio'}" aria-label="Cancelar">${icono('cerrar')}</a>
+        <b>${id ? 'Editar receta' : 'Nueva receta'}</b>
+        <span class="hueco"></span>
+      </header>
+      <div class="contenido editor-cuerpo">
+        ${borrador && borrador.f && JSON.stringify(borrador.f) !== JSON.stringify(f) ? `<div class="tarjeta aviso-borrador">${icono('info')}<div><b>Tienes cambios sin guardar</b><small>De ${esc(hace(new Date(borrador.fecha).toISOString()))}</small></div>
+          <div class="fila"><button type="button" class="boton boton-peq" id="b-recuperar">Recuperar</button><button type="button" class="boton boton-sec boton-peq" id="b-descartar">Descartar</button></div></div>` : ''}
+
+        <button type="button" class="foto editor-foto ${f.foto_archivo_id || fotoLocal ? 'con-foto' : ''}" id="b-foto">
+          ${fotoLocal ? `<img src="${fotoLocal}" alt="">` : f.foto_archivo_id ? `<img id="img-foto" alt="">` : ''}
+          <span class="editor-foto-txt">${icono('camara')}${f.foto_archivo_id || fotoLocal ? 'Cambiar foto' : 'Añadir foto'}</span>
+          ${estadoFoto === 'subiendo' ? '<span class="chip chip-sobre-foto">Subiendo…</span>' : estadoFoto === 'error' ? '<span class="chip chip-sobre-foto chip-fallo">No se subió · toca para reintentar</span>' : ''}
+        </button>
+        <input type="file" id="f-foto" accept="image/*" hidden>
+
+        <input class="input-titulo" id="nombre" placeholder="Nombre de la receta" maxlength="150" value="${esc(f.nombre)}" autocomplete="off" required>
+        <input class="input-subtitulo" id="subtitulo" placeholder="Una frase que la describa (opcional)" maxlength="150" value="${esc(f.subtitulo)}">
+
+        <section class="tarjeta">
+          <div class="rejilla-campos">
+            <div class="campo"><label for="raciones">Raciones</label><input id="raciones" type="number" inputmode="numeric" min="1" max="200" value="${esc(f.raciones)}"></div>
+            <div class="campo"><label for="prep">Preparación (min)</label><input id="prep" type="number" inputmode="numeric" min="0" value="${esc(f.t_preparacion_min)}"></div>
+            <div class="campo"><label for="coc">Cocción (min)</label><input id="coc" type="number" inputmode="numeric" min="0" value="${esc(f.t_coccion_min)}"></div>
+            <div class="campo"><label for="rep">Reposo (min)</label><input id="rep" type="number" inputmode="numeric" min="0" value="${esc(f.t_reposo_min)}"></div>
+          </div>
+          <label>Dificultad</label>
+          <div class="segmentado" role="radiogroup">${[['facil', 'Fácil'], ['media', 'Media'], ['dificil', 'Difícil']].map(([k, t]) => `<button type="button" role="radio" data-dif="${k}" aria-checked="${f.dificultad === k}">${t}</button>`).join('')}</div>
+          <label class="casilla separado"><input type="checkbox" id="familiar" ${f.es_familiar ? 'checked' : ''}> Receta familiar</label>
+          <div class="campo"><label for="autoria">Receta de (persona o web)</label><input id="autoria" maxlength="120" placeholder="La abuela Carmen" value="${esc(f.autoria_original)}"></div>
+        </section>
+
+        <h2 class="subtitulo-receta">Ingredientes</h2>
+        <p class="suave ayuda">Escribe cada ingrediente como lo dirías: «200 g de harina», «2 huevos», «sal al gusto». Pulsa Intro para añadir otro.</p>
+        <ul class="filas-ing" id="filas">${f.filas.map((x, k) => x.tipo === 'grupo'
+          ? `<li class="fila-grupo"><input data-fila="${k}" value="${esc(x.texto)}" placeholder="Nombre del grupo (p. ej. Para la masa)" maxlength="80">${botonesFila(k, f.filas.length)}</li>`
+          : `<li class="fila-ing"><div><input data-fila="${k}" value="${esc(x.texto)}" placeholder="Ej.: 200 g de harina" maxlength="300" enterkeyhint="next"><small class="pista" id="pista-${k}">${pista(x.texto)}</small></div>${botonesFila(k, f.filas.length)}</li>`).join('')}</ul>
+        <div class="fila"><button type="button" class="boton boton-sec boton-peq" id="b-ing">${icono('mas')}Ingrediente</button><button type="button" class="boton boton-sec boton-peq" id="b-grupo">${icono('mas')}Grupo</button><button type="button" class="boton boton-sec boton-peq" id="b-pegar">${icono('texto')}Pegar lista</button></div>
+
+        <h2 class="subtitulo-receta">Elaboración</h2>
+        <ol class="pasos-editor" id="pasos">${f.pasos.map((p, k) => `<li class="tarjeta paso-editor">
+          <div class="paso-cab"><span class="numero">${k + 1}</span>${botonesPaso(k, f.pasos.length)}</div>
+          <textarea data-paso="${k}" data-c="texto" rows="3" maxlength="3000" placeholder="Describe el paso">${esc(p.texto)}</textarea>
+          <div class="paso-extra">
+            <label>${icono('temporizador')}<input data-paso="${k}" data-c="min" type="number" inputmode="decimal" min="0" placeholder="min" value="${esc(p.min)}"></label>
+            <label>°C<input data-paso="${k}" data-c="temp" type="number" inputmode="numeric" min="0" max="400" placeholder="—" value="${esc(p.temp)}"></label>
+          </div>
+          <input data-paso="${k}" data-c="consejo" maxlength="1000" placeholder="Consejo para este paso (opcional)" value="${esc(p.consejo)}">
+        </li>`).join('')}</ol>
+        <button type="button" class="boton boton-sec boton-peq" id="b-paso">${icono('mas')}Añadir paso</button>
+
+        <details class="tarjeta mas-detalles" ${f.descripcion || f.consejos || f.conservacion || f.fuente_url ? 'open' : ''}>
+          <summary>Más detalles (opcional)</summary>
+          <div class="campo separado"><label for="descripcion">Presentación</label><textarea id="descripcion" rows="3" maxlength="3000">${esc(f.descripcion)}</textarea></div>
+          <div class="campo"><label for="consejos">Consejos y variantes</label><textarea id="consejos" rows="3" maxlength="3000">${esc(f.consejos)}</textarea></div>
+          <div class="campo"><label for="conservacion">Conservación</label><textarea id="conservacion" rows="2" maxlength="1500">${esc(f.conservacion)}</textarea></div>
+          <div class="campo"><label for="fuente">Enlace de origen</label><input id="fuente" type="url" inputmode="url" placeholder="https://…" value="${esc(f.fuente_url)}"></div>
+        </details>
+
+        <h2 class="subtitulo-receta">¿Quién puede verla?</h2>
+        <section class="tarjeta">
+          <div class="segmentado" role="radiogroup">${[['PRIVADA', 'Solo yo', 'candado'], ['PERSONAS', 'Algunas', 'personas'], ['TODOS', 'Todos', 'usuarios']].map(([k, t, i]) => `<button type="button" role="radio" data-vis="${k}" aria-checked="${f.visibilidad === k}">${icono(i)}${t}</button>`).join('')}</div>
+          <p class="suave separado">${f.visibilidad === 'PRIVADA' ? 'Nadie más puede verla, ni siquiera el propietario de la app.' : f.visibilidad === 'TODOS' ? 'La verán todas las personas invitadas a Bocao.' : 'Elige con quién compartirla:'}</p>
+          ${f.visibilidad === 'PERSONAS' ? `<div id="directorio" class="directorio">${directorio ? directorio.map((p) => `<label class="casilla"><input type="checkbox" data-persona="${esc(p.id)}" ${f.compartir_con.includes(p.id) ? 'checked' : ''}> ${esc(p.nombre)}</label>`).join('') || '<p class="suave">Todavía no hay más personas en Bocao.</p>' : '<div class="esqueleto esqueleto-bajo"></div>'}</div>` : ''}
+        </section>
+
+        ${id ? `<button type="button" class="boton boton-contorno boton-ancho peligro" id="b-borrar">${icono('papelera')}Borrar receta</button>` : ''}
+      </div>
+      <div class="barra-guardar"><button class="boton boton-ancho" id="b-guardar">${icono('check')}Guardar receta</button></div>
+    </form>`;
+    enlazar();
+    if (f.foto_archivo_id && !fotoLocal) urlFoto(f.foto_archivo_id, 'media').then((u) => { const i = document.getElementById('img-foto'); if (i) i.src = u; }).catch(() => {});
+    if (f.visibilidad === 'PERSONAS' && !directorio) cargarDirectorio();
+  };
+
+  const botonesFila = (k, n) => `<span class="mover"><button type="button" data-sube-fila="${k}" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" data-baja-fila="${k}" ${k === n - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button><button type="button" data-quita-fila="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
+  const botonesPaso = (k, n) => `<span class="mover"><button type="button" data-sube-paso="${k}" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" data-baja-paso="${k}" ${k === n - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button><button type="button" data-quita-paso="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
+
+  const cargarDirectorio = async () => {
+    try { directorio = (await Api.llamar('personas.directorio')).datos; } catch (e) { directorio = []; aviso(textoError(e), 'error'); }
+    if (f.visibilidad === 'PERSONAS') { leerFormulario(); pintar(); }
+  };
+
+  /** Copia lo escrito al estado (antes de repintar). */
+  const leerFormulario = () => {
+    const v = (i) => { const el = document.getElementById(i); return el ? el.value : ''; };
+    if (!document.getElementById('editor')) return;
+    Object.assign(f, { nombre: v('nombre'), subtitulo: v('subtitulo'), raciones: v('raciones'), t_preparacion_min: v('prep'), t_coccion_min: v('coc'), t_reposo_min: v('rep'),
+      autoria_original: v('autoria'), descripcion: v('descripcion'), consejos: v('consejos'), conservacion: v('conservacion'), fuente_url: v('fuente'),
+      es_familiar: document.getElementById('familiar').checked });
+    document.querySelectorAll('[data-fila]').forEach((el) => { f.filas[+el.dataset.fila].texto = el.value; });
+    document.querySelectorAll('[data-paso]').forEach((el) => { f.pasos[+el.dataset.paso][el.dataset.c] = el.value; });
+    const sel = document.querySelectorAll('[data-persona]');
+    if (sel.length) f.compartir_con = [...sel].filter((c) => c.checked).map((c) => c.dataset.persona);
+  };
+  const repintar = (enfocar) => { leerFormulario(); pintar(); anotar(); if (enfocar) { const el = document.querySelector(enfocar); if (el) el.focus(); } };
+
+  const enlazar = () => {
+    const $f = document.getElementById('editor');
+    $f.addEventListener('input', (ev) => {
+      leerFormulario();
+      anotar();
+      const k = ev.target.dataset && ev.target.dataset.fila;
+      if (k !== undefined && f.filas[+k].tipo === 'ing') { const p = document.getElementById('pista-' + k); if (p) p.innerHTML = pista(ev.target.value); }
+    });
+    $f.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && ev.target.dataset.fila !== undefined) {
+        ev.preventDefault();
+        const k = +ev.target.dataset.fila;
+        leerFormulario();
+        f.filas.splice(k + 1, 0, { tipo: 'ing', texto: '' });
+        repintar(`[data-fila="${k + 1}"]`);
+      }
+    });
+    $f.onsubmit = (ev) => { ev.preventDefault(); guardar(); };
+    const on = (sel, fn) => $f.querySelectorAll(sel).forEach((b) => { b.onclick = () => fn(b); });
+    on('[data-dif]', (b) => { leerFormulario(); f.dificultad = f.dificultad === b.dataset.dif ? '' : b.dataset.dif; repintar(); });
+    on('[data-vis]', (b) => { leerFormulario(); f.visibilidad = b.dataset.vis; repintar(); });
+    on('[data-sube-fila]', (b) => { leerFormulario(); const k = +b.dataset.subeFila; [f.filas[k - 1], f.filas[k]] = [f.filas[k], f.filas[k - 1]]; repintar(); });
+    on('[data-baja-fila]', (b) => { leerFormulario(); const k = +b.dataset.bajaFila; [f.filas[k + 1], f.filas[k]] = [f.filas[k], f.filas[k + 1]]; repintar(); });
+    on('[data-quita-fila]', (b) => { leerFormulario(); f.filas.splice(+b.dataset.quitaFila, 1); if (!f.filas.length) f.filas.push({ tipo: 'ing', texto: '' }); repintar(); });
+    on('[data-sube-paso]', (b) => { leerFormulario(); const k = +b.dataset.subePaso; [f.pasos[k - 1], f.pasos[k]] = [f.pasos[k], f.pasos[k - 1]]; repintar(); });
+    on('[data-baja-paso]', (b) => { leerFormulario(); const k = +b.dataset.bajaPaso; [f.pasos[k + 1], f.pasos[k]] = [f.pasos[k], f.pasos[k + 1]]; repintar(); });
+    on('[data-quita-paso]', (b) => { leerFormulario(); f.pasos.splice(+b.dataset.quitaPaso, 1); if (!f.pasos.length) f.pasos.push({ texto: '', min: '', temp: '', consejo: '' }); repintar(); });
+    on('#b-ing', () => { leerFormulario(); f.filas.push({ tipo: 'ing', texto: '' }); repintar(`[data-fila="${f.filas.length - 1}"]`); });
+    on('#b-grupo', () => { leerFormulario(); f.filas.push({ tipo: 'grupo', texto: '' }, { tipo: 'ing', texto: '' }); repintar(`[data-fila="${f.filas.length - 2}"]`); });
+    on('#b-paso', () => { leerFormulario(); f.pasos.push({ texto: '', min: '', temp: '', consejo: '' }); repintar(`[data-paso="${f.pasos.length - 1}"][data-c="texto"]`); });
+    on('#b-pegar', () => pegarLista());
+    on('#b-foto', () => document.getElementById('f-foto').click());
+    document.getElementById('f-foto').onchange = (ev) => { const a = ev.target.files[0]; ev.target.value = ''; if (a) elegirFoto(a); };
+    on('#b-recuperar', () => { f = borrador.f; borrador = null; pintar(); anotar(); aviso('Cambios recuperados'); });
+    on('#b-descartar', () => { borrador = null; borrarBorrador(id); pintar(); });
+    on('#b-borrar', (b) => borrarReceta(b));
+  };
+
+  const pegarLista = () => {
+    const panel = abrirHoja(`<h2 class="hoja-titulo">Pegar ingredientes</h2>
+      <p class="suave">Una línea por ingrediente. Las líneas que terminan en «:» se convierten en grupos («Para la salsa:»).</p>
+      <textarea id="lista-pegada" rows="9" placeholder="1 kg de tomates&#10;200 g de pan&#10;Para servir:&#10;2 huevos duros"></textarea>
+      <button class="boton boton-ancho" id="b-anadir-lista">Añadir a la receta</button><button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
+    panel.querySelector('#b-anadir-lista').onclick = () => {
+      leerFormulario();
+      const nuevas = panel.querySelector('#lista-pegada').value.split(/\n+/).map((l) => l.replace(/^\s*[-•*·]\s*/, '').trim()).filter(Boolean)
+        .map((l) => (/:$/.test(l) ? { tipo: 'grupo', texto: l.replace(/:$/, '') } : { tipo: 'ing', texto: l }));
+      f.filas = f.filas.filter((x) => x.texto.trim()).concat(nuevas);
+      if (!f.filas.length) f.filas.push({ tipo: 'ing', texto: '' });
+      cerrarHoja();
+      repintar();
+      aviso(`${nuevas.length} línea(s) añadida(s)`);
+    };
+  };
+
+  const elegirFoto = async (archivo) => {
+    let fuente;
+    try { fuente = await cargarImagen(archivo); } catch (e) { aviso('No se puede abrir esa imagen', 'error'); return; }
+    const W = fuente.width, H = fuente.height;
+    const panel = abrirHoja(`<h2 class="hoja-titulo">Encuadra la foto</h2>
+      <div class="recorte" id="recorte"><canvas id="lienzo"></canvas></div>
+      <label class="zoom">${icono('buscar')}<input type="range" id="zoom" min="1" max="3" step="0.01" value="1" aria-label="Acercar"></label>
+      <p class="suave centrado">Arrastra para mover y usa la barra para acercar.</p>
+      <button class="boton boton-ancho" id="b-usar">Usar esta foto</button><button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
+    const marco = panel.querySelector('#recorte'), lienzo = panel.querySelector('#lienzo');
+    const anchoMarco = marco.clientWidth || 320, altoMarco = Math.round(anchoMarco * 3 / 4);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    lienzo.width = anchoMarco * dpr; lienzo.height = altoMarco * dpr;
+    const g = lienzo.getContext('2d');
+    const escalaBase = Math.max(anchoMarco / W, altoMarco / H);
+    let zoom = 1, ox = (anchoMarco - W * escalaBase) / 2, oy = (altoMarco - H * escalaBase) / 2;
+    const limitar = () => { const s = escalaBase * zoom; ox = Math.min(0, Math.max(anchoMarco - W * s, ox)); oy = Math.min(0, Math.max(altoMarco - H * s, oy)); };
+    const dibujar = () => { limitar(); const s = escalaBase * zoom; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, anchoMarco, altoMarco); g.drawImage(fuente, ox, oy, W * s, H * s); };
+    dibujar();
+    let arrastre = null;
+    lienzo.onpointerdown = (e) => { arrastre = { x: e.clientX, y: e.clientY, ox, oy }; lienzo.setPointerCapture(e.pointerId); };
+    lienzo.onpointermove = (e) => { if (!arrastre) return; ox = arrastre.ox + e.clientX - arrastre.x; oy = arrastre.oy + e.clientY - arrastre.y; dibujar(); };
+    lienzo.onpointerup = lienzo.onpointercancel = () => { arrastre = null; };
+    panel.querySelector('#zoom').oninput = (e) => {
+      const cx = anchoMarco / 2, cy = altoMarco / 2, s0 = escalaBase * zoom;
+      zoom = Number(e.target.value);
+      const s1 = escalaBase * zoom;
+      ox = cx - (cx - ox) * s1 / s0; oy = cy - (cy - oy) * s1 / s0;
+      dibujar();
+    };
+    panel.querySelector('#b-usar').onclick = () => {
+      const s = escalaBase * zoom;
+      const zona = { x: -ox / s, y: -oy / s, w: anchoMarco / s, h: altoMarco / s };
+      const datos = recortar(fuente, zona);
+      cerrarHoja();
+      leerFormulario();
+      fotoLocal = datos.media;
+      estadoFoto = 'subiendo';
+      pintar();
+      const intento = () => subir(datos).then((nuevo) => { f.foto_archivo_id = nuevo; estadoFoto = 'lista'; anotar(); const c = document.querySelector('.editor-foto .chip'); if (c) c.remove(); return nuevo; })
+        .catch((e) => { estadoFoto = 'error'; leerFormulario(); pintar(); document.getElementById('b-foto').onclick = () => { estadoFoto = 'subiendo'; leerFormulario(); pintar(); subida = intento(); }; throw e; });
+      subida = intento();
+      subida.catch(() => {});
+    };
+  };
+
+  const guardar = async (forzar = false) => {
+    if (guardando) return;
+    leerFormulario();
+    if (!f.nombre.trim()) { aviso('Ponle un nombre a la receta', 'error'); document.getElementById('nombre').focus(); return; }
+    if (f.visibilidad === 'PERSONAS' && !f.compartir_con.length) { aviso('Elige al menos una persona', 'error'); return; }
+    const b = document.getElementById('b-guardar');
+    guardando = true;
+    await ocupado(b, async () => {
+      try {
+        if (subida && estadoFoto === 'subiendo') { b.textContent = 'Subiendo la foto…'; await subida; }
+        b.textContent = 'Guardando…';
+        const r = await Api.llamar('recetas.guardar', { ...paraGuardar(f), forzar });
+        clearTimeout(tGuardar);
+        borrarBorrador(id);
+        Estado.guardarReceta(r.datos);
+        Estado.refrescar(true).catch(() => {});
+        aviso(id ? 'Cambios guardados' : 'Receta creada');
+        location.hash = '#/receta/' + encodeURIComponent(r.datos.id);
+      } catch (e) {
+        if (e.codigo === 'conflicto') return conflicto();
+        if (estadoFoto === 'error') aviso('La foto no se ha subido. Tócala para reintentar o guarda sin foto.', 'error');
+        else aviso(textoError(e) + (e.codigo === 'red' ? ' Tus cambios siguen guardados en este móvil.' : ''), 'error');
+      }
+    });
+    guardando = false;
+  };
+
+  const conflicto = () => {
+    const panel = abrirHoja(`<h2 class="hoja-titulo">Se cambió en otro dispositivo</h2>
+      <p>Mientras editabas, esta receta se guardó desde otro móvil u ordenador. ¿Qué quieres hacer?</p>
+      <button class="boton boton-ancho" id="b-sobrescribir">Guardar mi versión</button>
+      <button class="boton boton-sec boton-ancho" id="b-ver">Ver la otra y descartar mis cambios</button>`);
+    panel.querySelector('#b-sobrescribir').onclick = () => { cerrarHoja(); guardar(true); };
+    panel.querySelector('#b-ver').onclick = () => { cerrarHoja(); clearTimeout(tGuardar); borrarBorrador(id); location.hash = '#/receta/' + encodeURIComponent(id); };
+  };
+
+  const borrarReceta = (b) => ocupado(b, async () => {
+    if (!confirm('¿Borrar esta receta? Dejará de verse para todos.')) return;
+    try {
+      await Api.llamar('recetas.borrar', { id });
+      clearTimeout(tGuardar);
+      borrarBorrador(id);
+      Estado.refrescar(true).catch(() => {});
+      aviso('Receta borrada');
+      location.hash = '#/recetario';
+    } catch (e) { aviso(textoError(e), 'error'); }
+  });
+
+  pintar();
+  if (!id) setTimeout(() => { const n = document.getElementById('nombre'); if (n && !n.value) n.focus(); }, 50);
+}

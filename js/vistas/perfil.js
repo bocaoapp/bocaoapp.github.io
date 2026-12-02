@@ -4,7 +4,7 @@ import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma } from '../ui.js';
 
-const VERSION_WEB = '0.1.0';
+const VERSION_WEB = '0.2.0';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();
