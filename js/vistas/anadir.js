@@ -4,10 +4,10 @@ import { abrirHoja } from '../ui.js';
 
 const OPCIONES = [
   ['editar', 'Escribirla a mano', 'Ingredientes y pasos, con foto', ''],
-  ['enlace', 'Desde un enlace', 'Blogs y webs de recetas, sin IA', '0.4'],
-  ['idea', 'Con mi asistente de IA', 'ChatGPT, Claude o Gemini: foto, texto o enlace', '0.4'],
-  ['bandeja', 'Bandeja de entrada', 'Lo que guardas desde Instagram con el Atajo', '0.4'],
-  ['codigo', 'Archivo JSON', 'Recetas en el formato de Bocao', '0.4']
+  ['enlace', 'Desde un enlace', 'Blogs y webs de recetas, sin IA', '0.5'],
+  ['idea', 'Con mi asistente de IA', 'ChatGPT, Claude o Gemini: foto, texto o enlace', '0.5'],
+  ['bandeja', 'Bandeja de entrada', 'Lo que guardas desde Instagram con el Atajo', '0.5'],
+  ['codigo', 'Archivo JSON', 'Recetas en el formato de Bocao', '0.5']
 ];
 
 export function abrirAnadir() {

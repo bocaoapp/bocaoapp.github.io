@@ -6,7 +6,7 @@ export function pintarAcceso($app, alEntrar) {
   let email = '';
   try { email = localStorage.getItem('bocao_ultimo_email') || ''; } catch (e) { /* nada */ }
   $app.innerHTML = `<div class="acceso">
-    <img class="acceso-logo logo-claro-tema" src="marca/logo.svg" alt="Bocao" width="160" height="49">
+    <img class="acceso-logo logo-claro-tema" src="marca/logo-tomate.svg" alt="Bocao" width="160" height="49">
     <img class="acceso-logo logo-oscuro" src="marca/logo-claro.svg" alt="" width="160" height="49">
     <p class="eslogan">RECETAS PARA COMPARTIR</p>
     <section class="tarjeta">

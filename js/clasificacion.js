@@ -23,3 +23,7 @@ export function apartadoDe(r) {
   const t = (r.tipos_plato || []).find((x) => m[x]);
   return t ? m[t] : 'otros';
 }
+
+/** Nombre corto para las píldoras (una sola línea). */
+const CORTOS = { pescados: 'Pescados', potajes: 'Potajes', verduras: 'Verduras', sopas: 'Sopas', panes: 'Panes', dulces: 'Dulces', desayuno: 'Desayunos' };
+export const nombreCorto = (k) => CORTOS[k] || nombreCategoria(k);

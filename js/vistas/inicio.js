@@ -4,8 +4,8 @@ import { icono } from '../iconos.js';
 import { esc, tarjetaReceta, vacio, iniciales, claseFoto, minutos } from '../ui.js';
 import { abrirAnadir } from './anadir.js';
 import { tarjetaColeccion } from './recetario.js';
-import { tarjetaMenu } from './menu.js';
-import { catalogo } from '../clasificacion.js';
+import { fechaBonita } from './menu.js';
+import { catalogo, nombreCorto } from '../clasificacion.js';
 
 /** Secciones del inicio (cada persona puede ocultarlas en Perfil). */
 export const SECCIONES = [['categorias', 'Categorías'], ['menus', 'Próximos menús'], ['favoritas', 'Tus favoritas'], ['pendientes', 'Por probar'], ['ultimas', 'Últimas recetas'], ['colecciones', 'Colecciones'], ['familiares', 'Recetas familiares'], ['familia', 'De la familia']];
@@ -41,36 +41,22 @@ export async function pintarInicio($app, params, vigente) {
     const categorias = catalogo().categorias.filter(([k]) => cuentaCat[k]);
     const hayDemo = recetas.some((r) => r.es_demo);
     $app.innerHTML = `<div class="contenido">
-      <header class="cab-inicio">
-        <img class="logo logo-claro-tema" src="marca/logo.svg" alt="${esc(d.app.nombre)}" width="98" height="30">
-        <img class="logo logo-oscuro" src="marca/logo-claro.svg" alt="" width="98" height="30">
-        <a class="avatar" href="#/perfil" aria-label="Perfil">${esc(iniciales(u.nombre))}</a>
-      </header>
-      <h1 class="saludo">${saludo()}, ${esc(u.nombre)}</h1>
-      <a class="buscador" href="#/recetario/buscar">${icono('buscar')}<span>Plato, ingrediente o persona</span></a>
-
-      <section class="heroe">
-        <span class="etiqueta">Tu recetario</span>
-        <h2 class="heroe-titulo">${recetas.length ? `${recetas.length} receta${recetas.length === 1 ? '' : 's'} a mano` : 'Empieza tu recetario'}</h2>
-        <div class="chips">
-          <span class="chip chip-heroe">${icono('editar')}${d.estadisticas.mias} tuyas</span>
-          <span class="chip chip-heroe">${icono('corazon')}${d.estadisticas.favoritas || 0} favorita${d.estadisticas.favoritas === 1 ? '' : 's'}</span>
-          ${d.estadisticas.pendientes ? `<span class="chip chip-heroe">${icono('reloj')}${d.estadisticas.pendientes} por probar</span>` : ''}
-        </div>
-        <button class="boton boton-heroe boton-ancho" id="b-anadir">${icono('mas')}Añadir una receta</button>
+      <section class="portada-inicio">
+        <div class="portada-arriba"><span>${saludo()}, ${esc(u.nombre)}</span><a class="avatar avatar-portada" href="#/perfil" aria-label="Perfil">${esc(iniciales(u.nombre))}</a></div>
+        <h1 class="portada-logo"><img src="marca/logo-blanco.svg" alt="${esc(d.app.nombre)}" width="196" height="60"></h1>
+        <p class="portada-resumen">${[`${recetas.length} receta${recetas.length === 1 ? '' : 's'}`, (d.menus || []).length ? `${d.menus.length} menú${d.menus.length === 1 ? '' : 's'}` : '', d.estadisticas.favoritas ? `${d.estadisticas.favoritas} favorita${d.estadisticas.favoritas === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}</p>
+        <button class="boton boton-heroe" id="b-anadir">${icono('mas')}Añadir receta</button>
       </section>
-
-      <div class="atajos">
-        <button class="atajo" data-anadir>${icono('enlace')}Enlace</button>
-        <button class="atajo" data-anadir>${icono('camara')}Foto</button>
-        <button class="atajo" data-anadir>${icono('idea')}Asistente</button>
-      </div>
+      <a class="buscador buscador-campo" href="#/recetario/buscar">${icono('buscar')}<span>Plato, ingrediente o persona</span></a>
 
       ${ver('categorias') && categorias.length ? `<h3 class="seccion">Categorías</h3>
-        <div class="carrusel carrusel-categorias">${categorias.map(([k, t]) => `<a class="tarjeta-categoria cat-${k}" href="#/recetario/cat/${k}"><b>${t}</b><small>${cuentaCat[k]}</small></a>`).join('')}</div>` : ''}
-      ${ver('menus') && menus.length ? `<h3 class="seccion">Próximos menús <a href="#/recetario/menus">Ver todos</a></h3>
-        <div class="lista-menus">${menus.map(tarjetaMenu).join('')}</div>` : ''}
-      ${ver('favoritas') ? carrusel('Tus favoritas', '#/recetario/favoritas', favoritas) : ''}
+        <div class="pildoras">${categorias.map(([k]) => `<a class="pildora" href="#/recetario/cat/${k}">${esc(nombreCorto(k))} <span>${cuentaCat[k]}</span></a>`).join('')}</div>` : ''}
+      ${ver('menus') && menus.length ? `<a class="proximo-menu" href="#/menu/${encodeURIComponent(menus[0].id)}">
+          <span class="icono-menu">${icono('calendario')}</span>
+          <span><small>Próximo menú${menus[0].fecha ? ' · ' + esc(fechaBonita(menus[0].fecha)) : ''}</small><b>${esc(menus[0].nombre)}${menus[0].comensales ? ' · ' + menus[0].comensales : ''}</b></span>
+          <span class="enlace-accion">Compra</span></a>` : ''}
+      ${ver('favoritas') && favoritas.length ? `<h3 class="seccion">Tus favoritas <a href="#/recetario/favoritas">Ver todas</a></h3>
+        <div class="lista-recetas lista-agrupada">${favoritas.slice(0, 5).map((r) => tarjetaReceta(r, 'lista')).join('')}</div>` : ''}
       ${ver('pendientes') ? carrusel('Por probar', '#/recetario/PENDIENTE', pendientes) : ''}
       ${!recetas.length ? vacio('libro', 'Aún no hay recetas', 'Cuando añadas o te compartan recetas, aparecerán aquí.') : ver('ultimas') ? carrusel('Últimas recetas', '#/recetario', ultimas) : ''}
       ${ver('colecciones') && colecciones.length ? `<h3 class="seccion">Colecciones <a href="#/recetario/colecciones">Ver todas</a></h3>

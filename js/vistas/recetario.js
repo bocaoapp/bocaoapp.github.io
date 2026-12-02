@@ -6,6 +6,7 @@ import { icono } from '../iconos.js';
 import { esc, tarjetaReceta, vacio, abrirHoja, cerrarHoja, aviso, textoError, ocupado, claseFoto } from '../ui.js';
 import { COLORES } from './guardar.js';
 import { pintarListaMenus } from './menu.js';
+import { abrirAnadir } from './anadir.js';
 import { catalogo, nombreTipo, nombreCategoria } from '../clasificacion.js';
 
 const FILTROS = [
@@ -72,7 +73,7 @@ export async function pintarRecetario($app, params, vigente) {
   };
 
   $app.innerHTML = `<div class="contenido">
-    <h1 class="titulo-pagina">Recetario</h1>
+    <div class="fila-titulo"><h1 class="titulo-pagina">Recetario</h1><button class="boton boton-peq" id="b-nueva-receta">${icono('mas')}Añadir</button></div>
     <div class="segmentado pestanas-seccion" role="tablist">
       <a role="tab" href="#/recetario" aria-selected="${seccion === 'recetas'}">${icono('libro')}Recetas</a>
       <a role="tab" href="#/recetario/colecciones" aria-selected="${seccion === 'colecciones'}">${icono('estrella')}Colecciones</a>
@@ -92,6 +93,7 @@ export async function pintarRecetario($app, params, vigente) {
     <div id="lista"></div>
   </div>`;
 
+  document.getElementById('b-nueva-receta').onclick = abrirAnadir;
   if (seccion === 'colecciones') {
     pintarColecciones();
   } else if (seccion === 'menus') {

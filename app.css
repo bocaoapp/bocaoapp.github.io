@@ -472,3 +472,47 @@ button.punto-color[aria-pressed=true] { box-shadow: 0 0 0 3px var(--c-superficie
   color: var(--c-texto); text-align: left; font-family: inherit; }
 .fila-elegir b { display: block; font-size: 15px; } .fila-elegir small { font-size: 12px; color: var(--c-texto-suave); }
 .fila-elegir:disabled { opacity: .55; } .fila-elegir .ico { color: var(--c-accion); }
+
+/* ---------- 0.4.1 · Tomate: portada con logo, píldoras y listas agrupadas (estilo Fitclub) ---------- */
+.heroe::after, .portada::after { display: none; }
+.heroe .suave, .portada .suave { color: rgba(255, 255, 255, .85); }
+.heroe .etiqueta { color: rgba(255, 255, 255, .8); }
+.chip-heroe { background: rgba(255, 255, 255, .2); color: var(--c-sobre-heroe); }
+.boton-heroe { background: var(--carbon); color: #fff; }
+.boton-heroe:hover { background: #000; }
+.raciones-heroe { background: rgba(255, 255, 255, .18); }
+.raciones-heroe .contador button { background: rgba(255, 255, 255, .25); }
+.portada-inicio { margin: calc(-1 * (var(--seguro-arriba) + var(--e-4))) calc(-1 * var(--e-4)) 0; padding: calc(var(--seguro-arriba) + var(--e-5)) var(--e-5) var(--e-5);
+  min-height: 33vh; box-sizing: border-box; display: flex; flex-direction: column; background: var(--c-heroe); color: var(--c-sobre-heroe); }
+.portada-arriba { display: flex; justify-content: space-between; align-items: center; font-size: 15px; opacity: .95; }
+.avatar-portada { background: var(--carbon); color: #fff; }
+.portada-logo { margin: 26px 0 0; line-height: 0; }
+.portada-logo img { width: 196px; height: auto; display: block; }
+.portada-resumen { margin: 8px 0 0; font-size: 15px; opacity: .9; }
+.portada-inicio .boton-heroe { margin-top: auto; align-self: flex-start; min-height: 46px; padding: 0 20px; }
+.portada-inicio .portada-resumen + .boton-heroe { margin-top: 18px; }
+.buscador-campo { background: var(--c-superficie-2); border-radius: 12px; min-height: 46px; box-shadow: none; }
+.pildoras { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--e-4)); padding: 0 var(--e-4) 2px; }
+.pildoras::-webkit-scrollbar { display: none; }
+.pildora { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: var(--r-full);
+  background: var(--c-superficie); color: var(--c-texto); text-decoration: none; font-size: 15px; font-weight: 500; }
+.pildora span { color: var(--c-texto-suave); }
+.proximo-menu { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: var(--r-md);
+  background: var(--c-superficie); color: var(--c-texto); text-decoration: none; font-weight: 400; }
+.proximo-menu small { display: block; font-size: 13px; color: var(--c-texto-suave); }
+.proximo-menu b { display: block; font-size: 17px; font-weight: 600; }
+.enlace-accion { font-size: 14px; font-weight: 600; color: var(--c-accion); }
+.lista-agrupada { gap: 0; background: var(--c-superficie); border-radius: var(--r-md); overflow: hidden; }
+.lista-agrupada .fila-receta { border-radius: 0; box-shadow: none; }
+.lista-agrupada .fila-receta + .fila-receta { border-top: .5px solid var(--c-linea); }
+.fila-titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
+.fila-titulo .titulo-pagina { margin-bottom: 0; }
+.seccion { letter-spacing: .6px; }
+.pestanas a[aria-current=page] { background: var(--c-primario); color: var(--c-sobre-primario); }
+@media (min-width: 900px) { .portada-inicio { margin: 0; border-radius: var(--r-heroe); min-height: 260px; } }
+/* 0.4.1: huecos de foto lisos (sin plato dibujado) y filas agrupadas más limpias */
+.foto::before { display: none; }
+.f-1 { background: #F3D9CF; } .f-2 { background: #E9E0D2; } .f-3 { background: #E3E6DC; } .f-4 { background: #F1E3CF; } .f-5 { background: #E6DCE3; }
+.lista-agrupada .fila-receta .chips { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .f-1, :root:not([data-tema="claro"]) .f-2, :root:not([data-tema="claro"]) .f-3, :root:not([data-tema="claro"]) .f-4, :root:not([data-tema="claro"]) .f-5 { background: #2E2926; } }
+:root[data-tema="oscuro"] .f-1, :root[data-tema="oscuro"] .f-2, :root[data-tema="oscuro"] .f-3, :root[data-tema="oscuro"] .f-4, :root[data-tema="oscuro"] .f-5 { background: #2E2926; }

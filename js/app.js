@@ -34,8 +34,8 @@ const RUTAS = {
 const PESTANAS = [
   { ruta: 'inicio', icono: 'inicio', texto: 'Inicio' },
   { ruta: 'recetario', icono: 'libro', texto: 'Recetario' },
-  { ruta: '+', icono: 'mas', texto: 'Añadir' },
-  { ruta: 'compartido', icono: 'personas', texto: 'Compartido' },
+  { ruta: 'recetario/menus', clave: 'menus', icono: 'calendario', texto: 'Menús' },
+  { ruta: 'compartido', icono: 'personas', texto: 'Familia' },
   { ruta: 'perfil', icono: 'perfil', texto: 'Perfil' }
 ];
 
@@ -45,11 +45,9 @@ function rutaActual() {
 }
 
 function pintarNav(activa) {
-  const marcar = { receta: 'recetario', coleccion: 'recetario', menu: 'recetario', admin: 'perfil', editar: 'recetario' }[activa] || activa;
-  $nav.innerHTML = PESTANAS.map((p) => p.ruta === '+'
-    ? `<button class="pestana-mas" data-anadir aria-label="Añadir receta">${icono('mas')}<span>Añadir</span></button>`
-    : `<a href="#/${p.ruta}" ${p.ruta === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');
-  $nav.querySelector('[data-anadir]').onclick = abrirAnadir;
+  const enMenus = activa === 'menu' || (activa === 'recetario' && /^#\/recetario\/menus/.test(location.hash));
+  const marcar = enMenus ? 'menus' : ({ receta: 'recetario', coleccion: 'recetario', admin: 'perfil', editar: 'recetario' }[activa] || activa);
+  $nav.innerHTML = PESTANAS.map((p) => `<a href="#/${p.ruta}" ${(p.clave || p.ruta) === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');
   $nav.hidden = false;
 }
 

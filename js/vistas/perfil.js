@@ -5,7 +5,7 @@ import { SECCIONES } from './inicio.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma } from '../ui.js';
 
-const VERSION_WEB = '0.4.0';
+const VERSION_WEB = '0.4.1';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();

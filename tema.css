@@ -13,43 +13,42 @@
 @font-face { font-family: 'Instrument Sans'; font-weight: 700; font-display: swap; src: url('fuentes/instrument-sans-latin-700-normal.woff2') format('woff2'); }
 
 :root {
-  /* Marca */
-  --verde: #2E4A34; --verde-oscuro: #22382A; --verde-claro: #E3E9E1; --verde-medio: #5E7B63;
-  --crema: #F6F3EB; --crema-borde: #E5E0D3;
-  --terracota: #CC6A4D; --terracota-oscuro: #B5573B; --terracota-suave: #F6E3DC;
+  /* Marca 0.4.1 · «Tomate» (elegida por Miguel el 02-12-2026): degradado tomate arriba, interfaz sobria tipo Fitclub. */
+  --tomate: #E0452F; --tomate-naranja: #F2793B; --tomate-oscuro: #C93A27;
+  --carbon: #1E1E1C;
 
   /* Roles */
-  --c-fondo: #F6F3EB;            /* crema de la marca */
+  --c-fondo: #F4F2F1;
   --c-superficie: #FFFFFF;       /* tarjetas */
-  --c-superficie-2: #EFEBE1;     /* campos, botones secundarios, chips */
-  --c-linea: #E5E0D3;
-  --c-texto: #1F2A22;
-  --c-texto-suave: #6B7268;
-  --c-primario: var(--verde);    /* marca, títulos, casillas, progreso */
-  --c-sobre-primario: #F6F3EB;
-  --c-accion: var(--terracota);  /* botón principal (Siguiente, Importar, ＋) */
-  --c-accion-hover: var(--terracota-oscuro);
+  --c-superficie-2: #ECE9E7;     /* campos, botones secundarios, chips */
+  --c-linea: #E7E3E0;
+  --c-texto: #1E1E1C;
+  --c-texto-suave: #6E6A66;
+  --c-primario: var(--carbon);   /* títulos, pestaña activa, casillas */
+  --c-sobre-primario: #FFFFFF;
+  --c-accion: var(--tomate-oscuro); /* botón principal y acentos */
+  --c-accion-hover: #B23220;
   --c-sobre-accion: #FFFFFF;
-  --c-accion-suave: var(--terracota-suave);
-  --c-consejo: #E8ECDF;          /* cajas de «Consejo» */
-  --c-heroe: var(--verde);       /* tarjeta protagonista del Inicio */
-  --c-sobre-heroe: #F6F3EB;
+  --c-accion-suave: #FBE3DF;
+  --c-consejo: #F6EEE9;          /* cajas de «Consejo» */
+  --c-heroe: linear-gradient(160deg, var(--tomate) 0%, var(--tomate-naranja) 100%); /* bloque superior */
+  --c-sobre-heroe: #FFFFFF;
   --c-ok: #3F7A4A; --c-ok-suave: #E1EEE2;
   --c-aviso: #A86A12; --c-aviso-suave: #FBF0D9;
   --c-error: #B3412F; --c-error-suave: #F8E1DC;
 
   /* Tipografía (opción H, elegida por Miguel el 30-11-2026): Instrument Sans en toda la app, clara y algo compacta.
      --f-receta es la de nombres de recetas, ingredientes y pasos: se puede separar de la interfaz cambiando solo esta línea. */
-  --f-texto: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-  --f-receta: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-  --peso-receta: 700; --espaciado-receta: -0.6px;
+  --f-texto: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif; /* 0.4.1: letra del sistema, como Fitclub */
+  --f-receta: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --peso-receta: 700; --espaciado-receta: -0.4px;
   --t-xs: 12px; --t-sm: 14px; --t-md: 16px; --t-lg: 19px; --t-xl: 24px; --t-2xl: 32px; --t-receta: 34px;
 
   /* Medidas */
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 28px; --e-7: 40px;
   --r-sm: 10px; --r-md: 14px; --r-lg: 22px; --r-heroe: 28px; --r-full: 999px;
-  --sombra-1: 0 1px 2px rgba(31, 42, 34, .05), 0 4px 14px rgba(31, 42, 34, .05);
-  --sombra-barra: 0 10px 30px rgba(34, 56, 42, .18), 0 2px 6px rgba(34, 56, 42, .08);
+  --sombra-1: none;
+  --sombra-barra: 0 10px 30px rgba(30, 30, 28, .14), 0 2px 6px rgba(30, 30, 28, .06);
   --mov-rapido: 160ms; --mov-normal: 240ms; --curva: cubic-bezier(.2, .8, .2, 1);
   --toque-min: 48px; --toque-cocina: 60px;
   --seguro-arriba: env(safe-area-inset-top, 0px);
@@ -60,11 +59,11 @@
 /* Modo oscuro: automático salvo que la persona elija claro/oscuro (data-tema en <html>). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
-    --c-fondo: #121714; --c-superficie: #1C231E; --c-superficie-2: #27302A; --c-linea: #2F3A32;
-    --c-texto: #F1EEE6; --c-texto-suave: #A3AAA0;
-    --c-primario: #9DBB9F; --c-sobre-primario: #121714;
-    --c-accion: #E0866A; --c-accion-hover: #EA977C; --c-sobre-accion: #1A120F; --c-accion-suave: #3A2620;
-    --c-consejo: #232D25; --c-heroe: #2E4A34; --c-sobre-heroe: #F6F3EB;
+    --c-fondo: #121110; --c-superficie: #1E1C1B; --c-superficie-2: #2A2725; --c-linea: #34302D;
+    --c-texto: #F3F0EE; --c-texto-suave: #A8A29D;
+    --c-primario: #F3F0EE; --c-sobre-primario: #121110;
+    --c-accion: #F2793B; --c-accion-hover: #F58C55; --c-sobre-accion: #1A0F0A; --c-accion-suave: #3A2018;
+    --c-consejo: #26211E; --c-heroe: linear-gradient(160deg, #B8331F 0%, #D9622A 100%); --c-sobre-heroe: #FFFFFF;
     --c-ok: #7FC48A; --c-ok-suave: #1D3322; --c-aviso: #E9B55A; --c-aviso-suave: #3A2E16;
     --c-error: #F08C7A; --c-error-suave: #3D1F1A;
     --sombra-barra: 0 10px 30px rgba(0, 0, 0, .55);
@@ -72,13 +71,13 @@
   }
 }
 :root[data-tema="oscuro"] {
-  --c-fondo: #121714; --c-superficie: #1C231E; --c-superficie-2: #27302A; --c-linea: #2F3A32;
-  --c-texto: #F1EEE6; --c-texto-suave: #A3AAA0;
-  --c-primario: #9DBB9F; --c-sobre-primario: #121714;
-  --c-accion: #E0866A; --c-accion-hover: #EA977C; --c-sobre-accion: #1A120F; --c-accion-suave: #3A2620;
-  --c-consejo: #232D25; --c-heroe: #2E4A34; --c-sobre-heroe: #F6F3EB;
-  --c-ok: #7FC48A; --c-ok-suave: #1D3322; --c-aviso: #E9B55A; --c-aviso-suave: #3A2E16;
-  --c-error: #F08C7A; --c-error-suave: #3D1F1A;
+  --c-fondo: #121110; --c-superficie: #1E1C1B; --c-superficie-2: #2A2725; --c-linea: #34302D;
+    --c-texto: #F3F0EE; --c-texto-suave: #A8A29D;
+    --c-primario: #F3F0EE; --c-sobre-primario: #121110;
+    --c-accion: #F2793B; --c-accion-hover: #F58C55; --c-sobre-accion: #1A0F0A; --c-accion-suave: #3A2018;
+    --c-consejo: #26211E; --c-heroe: linear-gradient(160deg, #B8331F 0%, #D9622A 100%); --c-sobre-heroe: #FFFFFF;
+    --c-ok: #7FC48A; --c-ok-suave: #1D3322; --c-aviso: #E9B55A; --c-aviso-suave: #3A2E16;
+    --c-error: #F08C7A; --c-error-suave: #3D1F1A;
   --sombra-barra: 0 10px 30px rgba(0, 0, 0, .55);
   color-scheme: dark;
 }
