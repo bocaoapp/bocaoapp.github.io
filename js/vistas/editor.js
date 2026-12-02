@@ -216,6 +216,7 @@ export async function pintarEditor($app, params, vigente) {
       let fuente;
       try { fuente = await cargarImagen(archivo); } catch (e) { aviso('No se puede abrir esa imagen', 'error'); continue; }
       const datos = reducir(fuente);
+      if (Math.max(fuente.width, fuente.height) < 1000) aviso('Hay una foto pequeña: en pantallas grandes se verá algo borrosa. Si es una captura, hazla a pantalla completa.');
       const k = 'local:' + (++nLocal);
       locales.set(k, { url: datos.mini, estado: 'subiendo' });
       leerFormulario();
@@ -352,6 +353,7 @@ export async function pintarEditor($app, params, vigente) {
       const zona = { x: -ox / s, y: -oy / s, w: anchoMarco / s, h: altoMarco / s };
       const datos = recortar(fuente, zona);
       cerrarHoja();
+      if (zona.w < 1000) aviso(`Foto pequeña (${Math.round(zona.w)} px de ancho): en el ordenador o la tablet se verá algo borrosa. Si es una captura, hazla con el vídeo a pantalla completa y sin acercar.`);
       leerFormulario();
       fotoLocal = datos.media;
       estadoFoto = 'subiendo';

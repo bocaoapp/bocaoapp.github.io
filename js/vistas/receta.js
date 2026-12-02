@@ -130,6 +130,7 @@ function abrirVisor(ids, inicio) {
   document.body.appendChild(v);
   document.body.classList.add('sin-scroll');
   const tira = v.querySelector('.visor-tira'), imgs = [...v.querySelectorAll('img')], cuenta = v.querySelector('.visor-cuenta');
+  imgs.forEach((img) => img.addEventListener('load', () => { img.style.maxWidth = `min(100%, ${img.naturalWidth}px)`; img.style.maxHeight = `min(100%, ${img.naturalHeight}px)`; }));
   const cargar = (i) => {
     const img = imgs[i]; if (!img || img.dataset.grande) return;
     img.dataset.grande = '1';
@@ -148,3 +149,4 @@ function abrirVisor(ids, inicio) {
   if (ids.length > 1) { v.querySelector('.visor-ant').onclick = () => ir(actual() - 1); v.querySelector('.visor-sig').onclick = () => ir(actual() + 1); }
   requestAnimationFrame(() => { tira.scrollLeft = inicio * tira.clientWidth; alMover(); });
 }
+
