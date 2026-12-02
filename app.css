@@ -516,3 +516,22 @@ button.punto-color[aria-pressed=true] { box-shadow: 0 0 0 3px var(--c-superficie
 .lista-agrupada .fila-receta .chips { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .f-1, :root:not([data-tema="claro"]) .f-2, :root:not([data-tema="claro"]) .f-3, :root:not([data-tema="claro"]) .f-4, :root:not([data-tema="claro"]) .f-5 { background: #2E2926; } }
 :root[data-tema="oscuro"] .f-1, :root[data-tema="oscuro"] .f-2, :root[data-tema="oscuro"] .f-3, :root[data-tema="oscuro"] .f-4, :root[data-tema="oscuro"] .f-5 { background: #2E2926; }
+
+/* ---------- 0.4.2 · iPad y pantallas anchas: la app ocupa todo el ancho (antes, columna de móvil centrada) ---------- */
+@media (min-width: 600px) {
+  .app, .cabecera { max-width: none; }
+  .contenido { padding-left: var(--e-6); padding-right: var(--e-6); }
+  .portada-inicio { margin-left: calc(-1 * var(--e-6)); margin-right: calc(-1 * var(--e-6)); padding-left: var(--e-6); padding-right: var(--e-6); min-height: 300px; }
+  .portada-logo img { width: 240px; }
+  .pildoras { margin: 0 calc(-1 * var(--e-6)); padding: 0 var(--e-6) 2px; }
+  .rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .ficha { max-width: 820px; }
+  .lista-agrupada, .proximo-menu { max-width: 900px; }
+}
+@media (min-width: 900px) {
+  body.con-sesion .app { max-width: none; }
+  .portada-inicio { margin: calc(-1 * (var(--seguro-arriba) + var(--e-4))) calc(-1 * var(--e-6)) 0; border-radius: 0; min-height: 320px; }
+}
+@media (min-width: 1200px) {
+  .rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
