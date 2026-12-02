@@ -9,6 +9,8 @@ import { pintarRecetario } from './vistas/recetario.js';
 import { pintarReceta } from './vistas/receta.js';
 import { pintarColeccion } from './vistas/coleccion.js';
 import { pintarMenu } from './vistas/menu.js';
+import { pintarImportar, pasarEntrada } from './vistas/importar.js';
+import { pintarBandeja } from './vistas/bandeja.js';
 import { pintarCompartido } from './vistas/compartido.js';
 import { pintarPerfil } from './vistas/perfil.js';
 import { pintarAdmin } from './vistas/admin.js';
@@ -25,6 +27,8 @@ const RUTAS = {
   receta: pintarReceta,
   coleccion: pintarColeccion,
   menu: pintarMenu,
+  importar: pintarImportar,
+  bandeja: pintarBandeja,
   compartido: pintarCompartido,
   perfil: pintarPerfil,
   admin: pintarAdmin,
@@ -46,7 +50,7 @@ function rutaActual() {
 
 function pintarNav(activa) {
   const enMenus = activa === 'menu' || (activa === 'recetario' && /^#\/recetario\/menus/.test(location.hash));
-  const marcar = enMenus ? 'menus' : ({ receta: 'recetario', coleccion: 'recetario', admin: 'perfil', editar: 'recetario' }[activa] || activa);
+  const marcar = enMenus ? 'menus' : ({ receta: 'recetario', coleccion: 'recetario', admin: 'perfil', editar: 'recetario', importar: 'inicio', bandeja: 'inicio' }[activa] || activa);
   $nav.innerHTML = PESTANAS.map((p) => `<a href="#/${p.ruta}" ${(p.clave || p.ruta) === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');
   $nav.hidden = false;
 }
@@ -93,7 +97,14 @@ window.addEventListener('offline', () => aviso('Sin conexión: verás lo último
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 aplicarTema();
-// Android: lo compartido con Bocao llega en la 0.4 (bandeja). De momento se limpia la dirección.
-if (/compartido_/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+// Android: lo que se comparte con Bocao (menú Compartir) llega como ?compartido_url=…&compartido_texto=…
+if (/compartido_/.test(location.search)) {
+  const q = new URLSearchParams(location.search);
+  const texto = [q.get('compartido_titulo'), q.get('compartido_texto'), q.get('compartido_url')].filter(Boolean).join(' ');
+  const url = (/https?:\/\/\S+/.exec(texto) || [''])[0];
+  history.replaceState(null, '', location.pathname);
+  if (url && !/instagram|tiktok|youtu|facebook|fb\.watch|pinterest|pin\.it/i.test(url)) { pasarEntrada({ url, auto: true }); location.hash = '#/importar/enlace'; }
+  else if (texto) Api.llamar('bandeja.anadir', { texto, origen: 'android' }).then(() => { aviso('Guardado en tu bandeja'); location.hash = '#/bandeja'; }).catch((e) => aviso(textoError(e), 'error'));
+}
 navegar();
 if (Api.token()) Estado.refrescar(true).catch((e) => { if (e && e.codigo === 'sin_sesion') salir('Tu sesión ha caducado. Vuelve a entrar.'); });

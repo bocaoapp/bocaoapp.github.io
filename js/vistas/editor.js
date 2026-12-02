@@ -6,6 +6,7 @@ import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, abrirHoja, cerrarHoja, cantidad, unidad } from '../ui.js';
 import { leerIngrediente, textoIngrediente } from '../ingredientes.js';
 import { cargarImagen, recortar, subir, urlFoto } from '../fotos.js';
+import { recogerImportada, dataUrlABlob } from '../importar.js';
 
 const CLAVE_BORRADOR = (id) => 'bocao_borrador_' + (id || 'nueva');
 const leerBorrador = (id) => { try { return JSON.parse(localStorage.getItem(CLAVE_BORRADOR(id)) || 'null'); } catch (e) { return null; } };
@@ -49,6 +50,7 @@ function paraGuardar(f) {
     raciones: f.raciones, t_preparacion_min: f.t_preparacion_min, t_coccion_min: f.t_coccion_min, t_reposo_min: f.t_reposo_min, dificultad: f.dificultad,
     es_familiar: f.es_familiar, visibilidad: f.visibilidad, compartir_con: f.compartir_con, foto_archivo_id: f.foto_archivo_id,
     consejos: f.consejos, conservacion: f.conservacion, fuente_url: f.fuente_url, ingredientes,
+    fuente_metodo: f.fuente_metodo || undefined, fuente_plataforma: f.fuente_plataforma || undefined,
     tipos_plato: f.tipos_plato || [], categorias: f.categorias || [],
     etiquetas: String(f.etiquetas || '').split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean),
     pasos: f.pasos.filter((p) => p.texto.trim()).map((p) => ({ texto: p.texto, temporizador_seg: p.min ? Math.round(Number(String(p.min).replace(',', '.')) * 60) : '', temperatura_c: p.temp, consejo: p.consejo }))
@@ -72,15 +74,19 @@ export async function pintarEditor($app, params, vigente) {
     if (!r.puede_editar) { aviso('Solo quien creó la receta puede editarla'); location.hash = '#/receta/' + encodeURIComponent(id); return; }
     f = desdeReceta(r);
   } else f = vacia();
+  // Receta que llega de una importación (web, asistente, archivo o bandeja): se abre para revisarla
+  const importada = id ? null : recogerImportada();
+  if (importada) f = importada.f;
 
   let subida = null;          // promesa de la foto que se está subiendo
   let estadoFoto = '';        // '', 'subiendo', 'lista', 'error'
   let fotoLocal = null;       // objectURL de la foto recién elegida
   let directorio = null;
   let guardando = false;
-  let borrador = leerBorrador(id);
+  let borrador = importada ? null : leerBorrador(id);
   let tGuardar = 0;
   const anotar = () => { clearTimeout(tGuardar); tGuardar = setTimeout(() => guardarBorrador(id, { f, fecha: Date.now(), base: f.version }), 500); };
+  if (importada) anotar(); // que no se pierda si se cierra la app antes de guardar
 
   const pintar = () => {
     if (!vigente()) return;
@@ -91,6 +97,11 @@ export async function pintarEditor($app, params, vigente) {
         <span class="hueco"></span>
       </header>
       <div class="contenido editor-cuerpo">
+        ${importada ? `<div class="tarjeta aviso-importada">${icono('info')}<div><b>Receta importada: revísala antes de guardar</b>
+          <small>Comprueba ingredientes, cantidades y pasos. Bocao no inventa datos: lo que falte, complétalo tú.</small>
+          ${(importada.avisos || []).length ? `<ul>${importada.avisos.slice(0, 6).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+          ${(importada.duplicados || []).length ? `<p class="aviso-duplicado">Ya tienes algo parecido: ${importada.duplicados.map((d) => `<a href="#/receta/${encodeURIComponent(d.id)}">${esc(d.nombre)}</a>`).join(', ')}</p>` : ''}
+          ${importada.foto && !f.foto_archivo_id && !fotoLocal ? `<button type="button" class="boton boton-sec boton-peq separado" id="b-foto-web">${icono('camara')}Usar la foto de la web</button>` : ''}</div></div>` : ''}
         ${borrador && borrador.f && JSON.stringify(borrador.f) !== JSON.stringify(f) ? `<div class="tarjeta aviso-borrador">${icono('info')}<div><b>Tienes cambios sin guardar</b><small>De ${esc(hace(new Date(borrador.fecha).toISOString()))}</small></div>
           <div class="fila"><button type="button" class="boton boton-peq" id="b-recuperar">Recuperar</button><button type="button" class="boton boton-sec boton-peq" id="b-descartar">Descartar</button></div></div>` : ''}
 
@@ -230,6 +241,7 @@ export async function pintarEditor($app, params, vigente) {
     on('#b-paso', () => { leerFormulario(); f.pasos.push({ texto: '', min: '', temp: '', consejo: '' }); repintar(`[data-paso="${f.pasos.length - 1}"][data-c="texto"]`); });
     on('#b-pegar', () => pegarLista());
     on('#b-foto', () => document.getElementById('f-foto').click());
+    on('#b-foto-web', () => elegirFoto(dataUrlABlob(importada.foto)));
     document.getElementById('f-foto').onchange = (ev) => { const a = ev.target.files[0]; ev.target.value = ''; if (a) elegirFoto(a); };
     on('#b-recuperar', () => { f = borrador.f; borrador = null; pintar(); anotar(); aviso('Cambios recuperados'); });
     on('#b-descartar', () => { borrador = null; borrarBorrador(id); pintar(); });
@@ -313,6 +325,7 @@ export async function pintarEditor($app, params, vigente) {
         const r = await Api.llamar('recetas.guardar', { ...paraGuardar(f), forzar });
         clearTimeout(tGuardar);
         borrarBorrador(id);
+        if (importada && importada.bandejaId) Api.llamar('bandeja.cerrar', { id: importada.bandejaId, receta_id: r.datos.id }).catch(() => {});
         Estado.guardarReceta(r.datos);
         Estado.refrescar(true).catch(() => {});
         aviso(id ? 'Cambios guardados' : 'Receta creada');

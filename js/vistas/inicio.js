@@ -51,6 +51,8 @@ export async function pintarInicio($app, params, vigente) {
 
       ${ver('categorias') && categorias.length ? `<h3 class="seccion">Categorías</h3>
         <div class="pildoras">${categorias.map(([k]) => `<a class="pildora" href="#/recetario/cat/${k}">${esc(nombreCorto(k))} <span>${cuentaCat[k]}</span></a>`).join('')}</div>` : ''}
+      ${d.estadisticas.bandeja ? `<a class="proximo-menu" href="#/bandeja"><span class="icono-menu">${icono('bandeja')}</span>
+          <span><small>Bandeja de entrada</small><b>${d.estadisticas.bandeja} receta${d.estadisticas.bandeja === 1 ? '' : 's'} por importar</b></span><span class="enlace-accion">Ver</span></a>` : ''}
       ${ver('menus') && menus.length ? `<a class="proximo-menu" href="#/menu/${encodeURIComponent(menus[0].id)}">
           <span class="icono-menu">${icono('calendario')}</span>
           <span><small>Próximo menú${menus[0].fecha ? ' · ' + esc(fechaBonita(menus[0].fecha)) : ''}</small><b>${esc(menus[0].nombre)}${menus[0].comensales ? ' · ' + menus[0].comensales : ''}</b></span>
