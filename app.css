@@ -680,3 +680,9 @@ h2.cocina-texto { font-weight: 700; }
 .paso-foto-btn span { font-size: 12px; text-align: center; line-height: 1.15; }
 @media (min-width: 600px) { .paso-texto-foto { grid-template-columns: 1fr 120px; } .paso-texto-foto .galeria-anadir, .paso-texto-foto .mini-foto { width: 120px; height: 90px; } }
 .fotos-editor .galeria-cab small { flex: 1 1 180px; min-width: 0; }
+
+/* ---------- 0.6.5 · Editor en pantallas anchas: barra de arriba a todo el ancho y formulario centrado ---------- */
+@media (min-width: 600px) {
+  .editor-cab { max-width: none; padding-left: max(var(--e-6), calc((100% - 900px) / 2)); padding-right: max(var(--e-6), calc((100% - 900px) / 2)); }
+  .editor .contenido { max-width: 900px; margin-left: auto; margin-right: auto; }
+}

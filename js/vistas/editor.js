@@ -264,7 +264,8 @@ export async function pintarEditor($app, params, vigente) {
     const sel = document.querySelectorAll('[data-persona]');
     if (sel.length) f.compartir_con = [...sel].filter((c) => c.checked).map((c) => c.dataset.persona);
   };
-  const repintar = (enfocar) => { leerFormulario(); pintar(); anotar(); if (enfocar) { const el = document.querySelector(enfocar); if (el) el.focus(); } };
+  // Quien llama ya ha leído el formulario y cambiado «f»: aquí NO se vuelve a leer (lo deshacía; fallo desde la 0.2)
+  const repintar = (enfocar) => { pintar(); anotar(); if (enfocar) { const el = document.querySelector(enfocar); if (el) el.focus(); } };
 
   const enlazar = () => {
     const $f = document.getElementById('editor');
