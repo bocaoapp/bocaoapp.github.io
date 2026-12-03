@@ -5,6 +5,7 @@ import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, abrirHoja, cerrarHoja, cantidad, unidad } from '../ui.js';
 import { leerIngrediente, textoIngrediente } from '../ingredientes.js';
+import { hacerArrastrable } from '../arrastrar.js';
 import { cargarImagen, recortar, reducir, subir, urlFoto } from '../fotos.js';
 import { recogerImportada, dataUrlABlob } from '../importar.js';
 
@@ -148,13 +149,13 @@ export async function pintarEditor($app, params, vigente) {
         <h2 class="subtitulo-receta">Ingredientes</h2>
         <p class="suave ayuda">Escribe cada ingrediente como lo dirías: «200 g de harina», «2 huevos», «sal al gusto». Pulsa Intro para añadir otro.</p>
         <ul class="filas-ing" id="filas">${f.filas.map((x, k) => x.tipo === 'grupo'
-          ? `<li class="fila-grupo"><input data-fila="${k}" value="${esc(x.texto)}" placeholder="Nombre del grupo (p. ej. Para la masa)" maxlength="80">${botonesFila(k, f.filas.length)}</li>`
-          : `<li class="fila-ing"><div><input data-fila="${k}" value="${esc(x.texto)}" placeholder="Ej.: 200 g de harina" maxlength="300" enterkeyhint="next"><small class="pista" id="pista-${k}">${pista(x.texto)}</small></div>${botonesFila(k, f.filas.length)}</li>`).join('')}</ul>
+          ? `<li class="fila-grupo">${asa('fila', k)}<input data-fila="${k}" value="${esc(x.texto)}" placeholder="Nombre del grupo (p. ej. Para la masa)" maxlength="80">${botonesFila(k, f.filas.length)}</li>`
+          : `<li class="fila-ing">${asa('fila', k)}<div><input data-fila="${k}" value="${esc(x.texto)}" placeholder="Ej.: 200 g de harina" maxlength="300" enterkeyhint="next"><small class="pista" id="pista-${k}">${pista(x.texto)}</small></div>${botonesFila(k, f.filas.length)}</li>`).join('')}</ul>
         <div class="fila"><button type="button" class="boton boton-sec boton-peq" id="b-ing">${icono('mas')}Ingrediente</button><button type="button" class="boton boton-sec boton-peq" id="b-grupo">${icono('mas')}Grupo</button><button type="button" class="boton boton-sec boton-peq" id="b-pegar">${icono('texto')}Pegar lista</button></div>
 
         <h2 class="subtitulo-receta">Elaboración</h2>
         <ol class="pasos-editor" id="pasos">${f.pasos.map((p, k) => `<li class="tarjeta paso-editor">
-          <div class="paso-cab"><span class="numero">${k + 1}</span>${botonesPaso(k, f.pasos.length)}</div>
+          <div class="paso-cab">${asa('paso', k)}<span class="numero">${k + 1}</span>${botonesPaso(k, f.pasos.length)}</div>
           <div class="paso-texto-foto">
             <textarea data-paso="${k}" data-c="texto" rows="3" maxlength="3000" placeholder="Describe el paso">${esc(p.texto)}</textarea>
             ${p.foto && vivo(p.foto) ? miniatura(p.foto, `data-quita-foto-paso="${k}"`)
@@ -244,8 +245,10 @@ export async function pintarEditor($app, params, vigente) {
     }
   };
 
-  const botonesFila = (k, n) => `<span class="mover"><button type="button" data-sube-fila="${k}" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" data-baja-fila="${k}" ${k === n - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button><button type="button" data-quita-fila="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
-  const botonesPaso = (k, n) => `<span class="mover"><button type="button" data-sube-paso="${k}" ${k === 0 ? 'disabled' : ''} aria-label="Subir">↑</button><button type="button" data-baja-paso="${k}" ${k === n - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button><button type="button" data-quita-paso="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
+  const asa = (tipo, k) => `<span class="asa" data-asa-${tipo} data-indice="${k}" role="button" tabindex="0" aria-label="Mantén pulsado y arrastra para mover (o usa las flechas del teclado)" title="Arrastra para mover">${icono('asa')}</span>`;
+  // Solo «quitar»: para mover está el asa (arrastrar, o con el teclado ↑ ↓ en el ordenador)
+  const botonesFila = (k) => `<span class="mover"><button type="button" data-quita-fila="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
+  const botonesPaso = (k) => `<span class="mover"><button type="button" data-quita-paso="${k}" aria-label="Quitar paso">${icono('cerrar')}</button></span>`;
 
   const cargarDirectorio = async () => {
     try { directorio = (await Api.llamar('personas.directorio')).datos; } catch (e) { directorio = []; aviso(textoError(e), 'error'); }
@@ -292,12 +295,23 @@ export async function pintarEditor($app, params, vigente) {
     on('[data-cat]', (b) => { f.categorias = alternar(f.categorias || [], b.dataset.cat); b.setAttribute('aria-pressed', f.categorias.includes(b.dataset.cat)); anotar(); });
     on('[data-dif]', (b) => { leerFormulario(); f.dificultad = f.dificultad === b.dataset.dif ? '' : b.dataset.dif; repintar(); });
     on('[data-vis]', (b) => { leerFormulario(); f.visibilidad = b.dataset.vis; repintar(); });
-    on('[data-sube-fila]', (b) => { leerFormulario(); const k = +b.dataset.subeFila; [f.filas[k - 1], f.filas[k]] = [f.filas[k], f.filas[k - 1]]; repintar(); });
-    on('[data-baja-fila]', (b) => { leerFormulario(); const k = +b.dataset.bajaFila; [f.filas[k + 1], f.filas[k]] = [f.filas[k], f.filas[k + 1]]; repintar(); });
     on('[data-quita-fila]', (b) => { leerFormulario(); f.filas.splice(+b.dataset.quitaFila, 1); if (!f.filas.length) f.filas.push({ tipo: 'ing', texto: '' }); repintar(); });
-    on('[data-sube-paso]', (b) => { leerFormulario(); const k = +b.dataset.subePaso; [f.pasos[k - 1], f.pasos[k]] = [f.pasos[k], f.pasos[k - 1]]; repintar(); });
-    on('[data-baja-paso]', (b) => { leerFormulario(); const k = +b.dataset.bajaPaso; [f.pasos[k + 1], f.pasos[k]] = [f.pasos[k], f.pasos[k + 1]]; repintar(); });
     on('[data-quita-paso]', (b) => { leerFormulario(); f.pasos.splice(+b.dataset.quitaPaso, 1); if (!f.pasos.length) f.pasos.push({ texto: '', min: '', temp: '', consejo: '', foto: '' }); repintar(); });
+    // Teclado (ordenador): con el foco en el asa, ↑ ↓ mueven la línea
+    $f.querySelectorAll('[data-asa-fila], [data-asa-paso]').forEach((asaEl) => {
+      asaEl.onkeydown = (ev) => {
+        if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+        ev.preventDefault();
+        const esPaso = asaEl.hasAttribute('data-asa-paso'), lista = esPaso ? f.pasos : f.filas;
+        const k = +asaEl.dataset.indice, d = ev.key === 'ArrowUp' ? -1 : 1;
+        if (k + d < 0 || k + d >= lista.length) return;
+        leerFormulario();
+        [lista[k], lista[k + d]] = [lista[k + d], lista[k]];
+        repintar(`[data-asa-${esPaso ? 'paso' : 'fila'}][data-indice="${k + d}"]`);
+      };
+    });
+    hacerArrastrable(document.getElementById('filas'), '[data-asa-fila]', (orden) => { leerFormulario(); f.filas = orden.map((i) => f.filas[i]); repintar(); });
+    hacerArrastrable(document.getElementById('pasos'), '[data-asa-paso]', (orden) => { leerFormulario(); f.pasos = orden.map((i) => f.pasos[i]); repintar(); });
     on('#b-ing', () => { leerFormulario(); f.filas.push({ tipo: 'ing', texto: '' }); repintar(`[data-fila="${f.filas.length - 1}"]`); });
     on('#b-grupo', () => { leerFormulario(); f.filas.push({ tipo: 'grupo', texto: '' }, { tipo: 'ing', texto: '' }); repintar(`[data-fila="${f.filas.length - 2}"]`); });
     on('#b-paso', () => { leerFormulario(); f.pasos.push({ texto: '', min: '', temp: '', consejo: '', foto: '' }); repintar(`[data-paso="${f.pasos.length - 1}"][data-c="texto"]`); });

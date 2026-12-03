@@ -686,3 +686,19 @@ h2.cocina-texto { font-weight: 700; }
   .editor-cab { max-width: none; padding-left: max(var(--e-6), calc((100% - 900px) / 2)); padding-right: max(var(--e-6), calc((100% - 900px) / 2)); }
   .editor .contenido { max-width: 900px; margin-left: auto; margin-right: auto; }
 }
+
+/* ---------- 0.6.6 · Arrastrar ingredientes y pasos desde el asa ---------- */
+.fila-ing, .fila-grupo { grid-template-columns: auto 1fr auto; }
+.asa { width: 26px; height: 46px; display: grid; place-items: center; color: var(--c-texto-suave); opacity: .7; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 8px; }
+.asa:hover { opacity: 1; background: var(--c-superficie-2); }
+.asa .ico { width: 18px; height: 18px; }
+.asa .ico circle { fill: currentColor; stroke: none; }
+.paso-cab .asa { height: 34px; margin-right: 4px; }
+.paso-cab { justify-content: flex-start; }
+.paso-cab .mover { margin-left: auto; }
+.reordenando, .reordenando * { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+li.arrastrando { position: relative; z-index: 30; transition: none; }
+li.arrastrando input, li.arrastrando.paso-editor { box-shadow: 0 10px 28px rgba(0, 0, 0, .18); }
+li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; }
+.reordenando > li:not(.arrastrando) { transition: transform .12s; }

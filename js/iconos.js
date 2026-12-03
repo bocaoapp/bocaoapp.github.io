@@ -12,6 +12,7 @@ export const P = {
   atras: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
   guardar: '<path d="M6 3h12v18l-6-4-6 4Z"/>',
   check: '<path d="m5 12 4.5 4.5L19 7"/>',
+  asa: '<circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/>',
   cerrar: '<path d="M6 6l12 12M18 6 6 18"/>',
   temporizador: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 2h5M12 2v3"/>',
   idea: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/>',
