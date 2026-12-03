@@ -25,20 +25,37 @@ let audio = null;
 function prepararSonido() {
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; }
 }
-/** Alarma fuerte: dos tonos agudos (se oyen mejor en el altavoz del móvil), onda cuadrada y compresor para subir el volumen sin distorsionar. */
-function pitar() {
+/* Sonidos de la alarma: se elige en el reloj de arriba (se recuerda en este móvil). Todos pasan por un compresor
+   para que suenen fuertes sin distorsionar. */
+const SONIDOS = { campana: 'Campana', marimba: 'Marimba', clasico: 'Pitido' };
+const sonidoElegido = () => { try { return SONIDOS[localStorage.getItem('bocao_sonido')] ? localStorage.getItem('bocao_sonido') : 'campana'; } catch (e) { return 'campana'; } };
+
+function salidaFuerte() {
+  const comp = audio.createDynamicsCompressor();
+  comp.threshold.value = -30; comp.knee.value = 0; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.15;
+  const g = audio.createGain(); g.gain.value = 2.2;
+  comp.connect(g).connect(audio.destination);
+  return comp;
+}
+/** Una nota con caída natural: varios armónicos (forma, multiplicador de frecuencia, volumen relativo). */
+function nota(destino, t, frec, dur, armonicos) {
+  armonicos.forEach(([forma, mult, vol]) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = forma; o.frequency.value = frec * mult;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(destino); o.start(t); o.stop(t + dur + 0.02);
+  });
+}
+function pitar(tipo = sonidoElegido()) {
   if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400, 150, 400]);
   if (!audio) return;
-  const t = audio.currentTime;
-  const comp = audio.createDynamicsCompressor();
-  comp.threshold.value = -30; comp.knee.value = 0; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.1;
-  const salida = audio.createGain(); salida.gain.value = 2.2;
-  comp.connect(salida).connect(audio.destination);
-  for (let k = 0; k < 8; k++) {
-    const d = k * 0.22, o = audio.createOscillator(), g = audio.createGain();
-    o.type = 'square'; o.frequency.value = k % 2 ? 1568 : 2093;
-    g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(1, t + d + 0.01); g.gain.setValueAtTime(1, t + d + 0.16); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2);
-    o.connect(g).connect(comp); o.start(t + d); o.stop(t + d + 0.21);
+  const t = audio.currentTime, d = salidaFuerte();
+  if (tipo === 'clasico') {
+    for (let k = 0; k < 8; k++) nota(d, t + k * 0.22, k % 2 ? 1568 : 2093, 0.2, [['square', 1, 1]]);
+  } else if (tipo === 'marimba') {
+    [523, 659, 784, 1047, 784, 1047].forEach((f, k) => nota(d, t + k * 0.16, f, 0.5, [['sine', 1, 1], ['sine', 4, 0.25], ['triangle', 1, 0.4]]));
+  } else { // campana de cocina: «ding… ding… ding», cálida y larga
+    [0, 0.7, 1.4].forEach((x) => nota(d, t + x, 880, 1.6, [['sine', 1, 1], ['sine', 2.76, 0.35], ['sine', 5.4, 0.15], ['triangle', 0.5, 0.3]]));
   }
 }
 
@@ -182,9 +199,18 @@ export async function pintarCocina($app, params, vigente) {
       prepararSonido();
       const panel = abrirHoja(`<h2>Nuevo temporizador</h2><div class="rejilla-tiempos">${[1, 3, 5, 10, 15, 20, 30, 45, 60].map((m) => `<button class="boton boton-sec" data-min="${m}">${minutos(m)}</button>`).join('')}</div>
         <div class="campo separado"><label for="min-libre">Otro tiempo (minutos)</label><div class="fila-botones"><input id="min-libre" type="number" inputmode="decimal" min="0.5" max="720" step="0.5"><button class="boton" id="b-min-libre">Iniciar</button></div></div>
+        <p class="cocina-etiqueta separado">Sonido de la alarma</p>
+        <div class="segmentado" role="radiogroup" aria-label="Sonido de la alarma">${Object.entries(SONIDOS).map(([k, n]) => `<button role="radio" aria-checked="${k === sonidoElegido()}" data-sonido="${k}">${n}</button>`).join('')}</div>
         <button class="boton boton-sec boton-ancho separado" id="b-probar-sonido">🔊 Probar el sonido</button>
         <p class="suave pequeno">Si suena bajo, sube el volumen con los botones del lateral mientras estás en Bocao. En el iPhone, quita también el modo silencio.</p>`);
       panel.querySelector('#b-probar-sonido').onclick = () => { prepararSonido(); pitar(); };
+      panel.querySelectorAll('[data-sonido]').forEach((b) => {
+        b.onclick = () => {
+          try { localStorage.setItem('bocao_sonido', b.dataset.sonido); } catch (e) { /* nada */ }
+          panel.querySelectorAll('[data-sonido]').forEach((x) => x.setAttribute('aria-checked', x === b));
+          prepararSonido(); pitar(b.dataset.sonido);
+        };
+      });
       const etiqueta = s.paso > 0 && s.paso <= total ? `Paso ${s.paso}` : 'Temporizador';
       panel.querySelectorAll('[data-min]').forEach((b) => { b.onclick = () => { cerrarHoja(); anadirTemporizador(+b.dataset.min * 60, etiqueta); }; });
       panel.querySelector('#b-min-libre').onclick = () => { const m = parseFloat(String(panel.querySelector('#min-libre').value).replace(',', '.')); if (m > 0 && m <= 720) { cerrarHoja(); anadirTemporizador(Math.round(m * 60), etiqueta); } };
@@ -226,8 +252,8 @@ export async function pintarCocina($app, params, vigente) {
         el.querySelector('b').textContent = resta <= 0 ? '¡Listo!' : reloj(resta);
       });
     } else if ($t) { $t.innerHTML = temporizadoresHtml(); enlazarTempos(); }
-    // Mientras haya alguno sonando, repetir el aviso cada 5 s (hasta que se toque)
-    if (s.temporizadores.some((t) => !t.pausado && t.fin <= Date.now() && Math.floor((Date.now() - t.fin) / 1000) % 5 === 0 && Date.now() - t.fin > 1500)) pitar();
+    // Mientras haya alguno sonando, repetir el aviso cada 6 s (hasta que se toque)
+    if (s.temporizadores.some((t) => !t.pausado && t.fin <= Date.now() && Math.floor((Date.now() - t.fin) / 1000) % 6 === 0 && Date.now() - t.fin > 1500)) pitar();
   }, 1000);
   const teclas = (e) => { if (!vigente()) return; if (e.target.closest('input, textarea')) return; if (e.key === 'ArrowRight') ir(s.paso + 1); if (e.key === 'ArrowLeft') ir(s.paso - 1); };
   const alVolver = () => { if (document.visibilityState === 'visible' && vigente()) mantenerEncendida(); };
