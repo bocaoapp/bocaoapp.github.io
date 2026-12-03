@@ -109,17 +109,18 @@ export async function pintarEditor($app, params, vigente) {
         ${borrador && borrador.f && JSON.stringify(borrador.f) !== JSON.stringify(f) ? `<div class="tarjeta aviso-borrador">${icono('info')}<div><b>Tienes cambios sin guardar</b><small>De ${esc(hace(new Date(borrador.fecha).toISOString()))}</small></div>
           <div class="fila"><button type="button" class="boton boton-peq" id="b-recuperar">Recuperar</button><button type="button" class="boton boton-sec boton-peq" id="b-descartar">Descartar</button></div></div>` : ''}
 
-        <button type="button" class="foto editor-foto ${f.foto_archivo_id || fotoLocal ? 'con-foto' : ''}" id="b-foto">
-          ${fotoLocal ? `<img src="${fotoLocal}" alt="">` : f.foto_archivo_id ? `<img id="img-foto" alt="">` : ''}
-          <span class="editor-foto-txt">${icono('camara')}${f.foto_archivo_id || fotoLocal ? 'Cambiar foto' : 'Añadir foto'}</span>
-          ${estadoFoto === 'subiendo' ? '<span class="chip chip-sobre-foto">Subiendo…</span>' : estadoFoto === 'error' ? '<span class="chip chip-sobre-foto chip-fallo">No se subió · toca para reintentar</span>' : ''}
-        </button>
         <input type="file" id="f-foto" accept="image/*" hidden>
         <input type="file" id="f-extra" accept="image/*" hidden>
-        <section class="galeria-editor" aria-label="Más fotos">
-          <div class="galeria-cab"><b>Más fotos</b><small class="suave">${(f.galeria || []).filter(vivo).length}/${MAX_GALERIA} · el resultado, el emplatado, la familia…</small></div>
-          <div class="galeria-tiras">${(f.galeria || []).filter(vivo).map((k) => miniatura(k, `data-quita-galeria="${esc(k)}"`)).join('')}
-            ${(f.galeria || []).filter(vivo).length < MAX_GALERIA ? `<button type="button" class="galeria-anadir" id="b-galeria">${icono('camara')}<span>Añadir</span></button>` : ''}</div>
+        <section class="fotos-editor" aria-label="Fotos">
+          <div class="galeria-cab"><b>Fotos</b><small class="suave">${hayPortada() ? `La primera es la portada · ${(f.galeria || []).filter(vivo).length}/${MAX_GALERIA} más · toca una para cambiarla` : 'Empieza por la foto de portada; luego puedes añadir hasta 8 más'}</small></div>
+          <div class="galeria-tiras">
+            ${hayPortada() ? `<button type="button" class="mini-foto mini-portada ${estadoFoto === 'subiendo' ? 'subiendo' : ''} ${estadoFoto === 'error' ? 'con-error' : ''}" id="b-portada" aria-label="Foto de portada: opciones">
+              ${fotoLocal ? `<img src="${fotoLocal}" alt="">` : `<img id="img-foto" alt="">`}
+              <span class="etiqueta-portada">${estadoFoto === 'error' ? 'No se subió · reintentar' : 'Portada'}</span></button>` : ''}
+            ${(f.galeria || []).filter(vivo).map((k) => miniatura(k, `data-quita-galeria="${esc(k)}"`, `data-opciones-galeria="${esc(k)}"`)).join('')}
+            ${!hayPortada() ? `<button type="button" class="galeria-anadir anadir-portada" id="b-anadir-foto">${icono('camara')}<span>Foto de portada</span></button>`
+              : (f.galeria || []).filter(vivo).length < MAX_GALERIA ? `<button type="button" class="galeria-anadir" id="b-anadir-foto">${icono('camara')}<span>Añadir fotos</span></button>` : ''}
+          </div>
         </section>
 
         <input class="input-titulo" id="nombre" placeholder="Nombre de la receta" maxlength="150" value="${esc(f.nombre)}" autocomplete="off" required>
@@ -154,14 +155,16 @@ export async function pintarEditor($app, params, vigente) {
         <h2 class="subtitulo-receta">Elaboración</h2>
         <ol class="pasos-editor" id="pasos">${f.pasos.map((p, k) => `<li class="tarjeta paso-editor">
           <div class="paso-cab"><span class="numero">${k + 1}</span>${botonesPaso(k, f.pasos.length)}</div>
-          <textarea data-paso="${k}" data-c="texto" rows="3" maxlength="3000" placeholder="Describe el paso">${esc(p.texto)}</textarea>
+          <div class="paso-texto-foto">
+            <textarea data-paso="${k}" data-c="texto" rows="3" maxlength="3000" placeholder="Describe el paso">${esc(p.texto)}</textarea>
+            ${p.foto && vivo(p.foto) ? miniatura(p.foto, `data-quita-foto-paso="${k}"`)
+              : `<button type="button" class="galeria-anadir paso-foto-btn" data-foto-paso="${k}" aria-label="Añadir foto del paso ${k + 1}">${icono('camara')}<span>Foto del paso</span></button>`}
+          </div>
           <div class="paso-extra">
             <label>${icono('temporizador')}<input data-paso="${k}" data-c="min" type="number" inputmode="decimal" min="0" placeholder="min" value="${esc(p.min)}"></label>
             <label>°C<input data-paso="${k}" data-c="temp" type="number" inputmode="numeric" min="0" max="400" placeholder="—" value="${esc(p.temp)}"></label>
           </div>
           <input data-paso="${k}" data-c="consejo" maxlength="1000" placeholder="Consejo para este paso (opcional)" value="${esc(p.consejo)}">
-          ${p.foto && vivo(p.foto) ? `<div class="paso-foto-editor">${miniatura(p.foto, `data-quita-foto-paso="${k}"`)}</div>`
-            : `<button type="button" class="boton boton-sec boton-peq paso-foto-btn" data-foto-paso="${k}">${icono('camara')}Foto de este paso</button>`}
         </li>`).join('')}</ol>
         <button type="button" class="boton boton-sec boton-peq" id="b-paso">${icono('mas')}Añadir paso</button>
 
@@ -186,7 +189,7 @@ export async function pintarEditor($app, params, vigente) {
       <div class="barra-guardar"><button class="boton boton-ancho" id="b-guardar">${icono('check')}Guardar receta</button></div>
     </form>`;
     enlazar();
-    if (f.foto_archivo_id && !fotoLocal) urlFoto(f.foto_archivo_id, 'media').then((u) => { const i = document.getElementById('img-foto'); if (i) i.src = u; }).catch(() => {});
+    if (f.foto_archivo_id && !fotoLocal) urlFoto(f.foto_archivo_id, 'mini').then((u) => { const i = document.getElementById('img-foto'); if (i) i.src = u; }).catch(() => {});
     if (f.visibilidad === 'PERSONAS' && !directorio) cargarDirectorio();
   };
 
@@ -199,11 +202,13 @@ export async function pintarEditor($app, params, vigente) {
   /* ---------- Fotos extra (galería y pasos): se suben en segundo plano ---------- */
   const locales = new Map(); // 'local:n' → { url, estado }
   const subidasExtra = new Set();
-  let nLocal = 0, destinoExtra = null;
+  let nLocal = 0, destinoExtra = null, reintentarFoto = null;
+  const $extraIn = () => document.getElementById('f-extra');
   const vivo = (k) => esIdReal(k) || locales.has(k);
-  const miniatura = (k, quitar) => {
+  const hayPortada = () => !!(f.foto_archivo_id || fotoLocal);
+  const miniatura = (k, quitar, opciones = '') => {
     const l = locales.get(k);
-    return `<span class="mini-foto ${l && l.estado === 'subiendo' ? 'subiendo' : ''}" data-mini="${esc(k)}">${l ? `<img src="${l.url}" alt="">` : `<img data-foto="${esc(k)}" data-tam="mini" alt="">`}
+    return `<span class="mini-foto ${l && l.estado === 'subiendo' ? 'subiendo' : ''}" data-mini="${esc(k)}" ${opciones}>${l ? `<img src="${l.url}" alt="">` : `<img data-foto="${esc(k)}" data-tam="mini" alt="">`}
       <button type="button" ${quitar} aria-label="Quitar foto">${icono('cerrar')}</button></span>`;
   };
   const sustituir = (de, a) => {
@@ -223,7 +228,16 @@ export async function pintarEditor($app, params, vigente) {
       if (destino.tipo === 'galeria') f.galeria = [...(f.galeria || []), k]; else f.pasos[destino.k].foto = k;
       pintar(); anotar();
       const prom = subir(datos, destino.tipo === 'galeria' ? 'GALERIA' : 'PASO')
-        .then((nuevo) => { locales.delete(k); sustituir(k, nuevo); anotar(); const el = document.querySelector(`[data-mini="${k}"]`); if (el) el.classList.remove('subiendo'); })
+        .then((nuevo) => {
+          locales.set(k, { ...locales.get(k), estado: 'lista' }); sustituir(k, nuevo); locales.set(nuevo, locales.get(k)); locales.delete(k); anotar();
+          // La miniatura ya pintada pasa a usar el id definitivo (para «usar como portada» y quitar)
+          const el = document.querySelector(`[data-mini="${k}"]`);
+          if (el) {
+            el.classList.remove('subiendo'); el.dataset.mini = nuevo;
+            if (el.dataset.opcionesGaleria) el.dataset.opcionesGaleria = nuevo;
+            const x = el.querySelector('[data-quita-galeria]'); if (x) x.dataset.quitaGaleria = nuevo;
+          }
+        })
         .catch(() => { locales.delete(k); sustituir(k, ''); leerFormulario(); pintar(); aviso('Una foto no se ha podido subir. Vuelve a añadirla.', 'error'); })
         .finally(() => subidasExtra.delete(prom));
       subidasExtra.add(prom);
@@ -287,12 +301,47 @@ export async function pintarEditor($app, params, vigente) {
     on('#b-grupo', () => { leerFormulario(); f.filas.push({ tipo: 'grupo', texto: '' }, { tipo: 'ing', texto: '' }); repintar(`[data-fila="${f.filas.length - 2}"]`); });
     on('#b-paso', () => { leerFormulario(); f.pasos.push({ texto: '', min: '', temp: '', consejo: '', foto: '' }); repintar(`[data-paso="${f.pasos.length - 1}"][data-c="texto"]`); });
     on('#b-pegar', () => pegarLista());
-    on('#b-foto', () => document.getElementById('f-foto').click());
+    on('#b-anadir-foto', () => {
+      if (!hayPortada()) { document.getElementById('f-foto').click(); return; }
+      destinoExtra = { tipo: 'galeria' }; $extraIn().multiple = true; $extraIn().click();
+    });
+    on('#b-portada', () => {
+      if (estadoFoto === 'error' && reintentarFoto) { reintentarFoto(); return; }
+      const panel = abrirHoja(`<h2>Foto de portada</h2><ul class="opciones">
+        <li><button class="opcion" data-acc="cambiar"><span class="opcion-ico">${icono('camara')}</span><div><b>Cambiar la portada</b><small>Elige otra foto y encuádrala</small></div></button></li>
+        <li><button class="opcion" data-acc="quitar"><span class="opcion-ico">${icono('papelera')}</span><div><b>Quitar la portada</b><small>${(f.galeria || []).filter(esIdReal).length ? 'La primera de «más fotos» pasará a ser la portada' : 'La receta se quedará sin foto'}</small></div></button></li></ul>
+        <button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
+      panel.querySelector('[data-cerrar]').onclick = cerrarHoja;
+      panel.querySelector('[data-acc="cambiar"]').onclick = () => { cerrarHoja(); document.getElementById('f-foto').click(); };
+      panel.querySelector('[data-acc="quitar"]').onclick = () => {
+        cerrarHoja(); leerFormulario();
+        const sig = (f.galeria || []).find(esIdReal);
+        f.foto_archivo_id = sig || ''; f.galeria = (f.galeria || []).filter((k) => k !== sig);
+        fotoLocal = null; estadoFoto = ''; repintar();
+      };
+    });
+    $f.querySelectorAll('[data-opciones-galeria]').forEach((el) => { el.onclick = (ev) => {
+      if (ev.target.closest('button')) return; // la × quita la foto sin abrir el menú
+      const k = el.dataset.opcionesGaleria;
+      if (!esIdReal(k)) { aviso('Espera a que termine de subirse'); return; }
+      const panel = abrirHoja(`<h2>Foto</h2><ul class="opciones">
+        <li><button class="opcion" data-acc="portada"><span class="opcion-ico">${icono('estrella')}</span><div><b>Usar como portada</b><small>La portada actual pasa a «más fotos»</small></div></button></li>
+        <li><button class="opcion" data-acc="quitar"><span class="opcion-ico">${icono('papelera')}</span><div><b>Quitar esta foto</b></div></button></li></ul>
+        <button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
+      panel.querySelector('[data-cerrar]').onclick = cerrarHoja;
+      panel.querySelector('[data-acc="portada"]').onclick = () => {
+        cerrarHoja(); leerFormulario();
+        if (estadoFoto === 'subiendo') { aviso('Espera a que termine de subirse la portada'); return; }
+        const antes = f.foto_archivo_id;
+        f.galeria = (f.galeria || []).map((x) => (x === k ? antes : x)).filter(Boolean);
+        f.foto_archivo_id = k; fotoLocal = null; estadoFoto = ''; repintar();
+      };
+      panel.querySelector('[data-acc="quitar"]').onclick = () => { cerrarHoja(); leerFormulario(); f.galeria = (f.galeria || []).filter((x) => x !== k); repintar(); };
+    }; });
     on('#b-foto-web', () => elegirFoto(dataUrlABlob(importada.foto)));
     document.getElementById('f-foto').onchange = (ev) => { const a = ev.target.files[0]; ev.target.value = ''; if (a) elegirFoto(a); };
-    const $extra = document.getElementById('f-extra');
+    const $extra = $extraIn();
     $extra.onchange = (ev) => { const a = [...ev.target.files]; ev.target.value = ''; if (a.length && destinoExtra) anadirExtra(a, destinoExtra); };
-    on('#b-galeria', () => { destinoExtra = { tipo: 'galeria' }; $extra.multiple = true; $extra.click(); });
     on('[data-foto-paso]', (b) => { destinoExtra = { tipo: 'paso', k: +b.dataset.fotoPaso }; $extra.multiple = false; $extra.click(); });
     on('[data-quita-galeria]', (b) => { leerFormulario(); f.galeria = (f.galeria || []).filter((k) => k !== b.dataset.quitaGaleria); repintar(); });
     on('[data-quita-foto-paso]', (b) => { leerFormulario(); f.pasos[+b.dataset.quitaFotoPaso].foto = ''; repintar(); });
@@ -358,8 +407,8 @@ export async function pintarEditor($app, params, vigente) {
       fotoLocal = datos.media;
       estadoFoto = 'subiendo';
       pintar();
-      const intento = () => subir(datos).then((nuevo) => { f.foto_archivo_id = nuevo; estadoFoto = 'lista'; anotar(); const c = document.querySelector('.editor-foto .chip'); if (c) c.remove(); return nuevo; })
-        .catch((e) => { estadoFoto = 'error'; leerFormulario(); pintar(); document.getElementById('b-foto').onclick = () => { estadoFoto = 'subiendo'; leerFormulario(); pintar(); subida = intento(); }; throw e; });
+      const intento = () => subir(datos).then((nuevo) => { f.foto_archivo_id = nuevo; estadoFoto = 'lista'; anotar(); const c = document.getElementById('b-portada'); if (c) c.classList.remove('subiendo'); return nuevo; })
+        .catch((e) => { estadoFoto = 'error'; reintentarFoto = () => { reintentarFoto = null; estadoFoto = 'subiendo'; leerFormulario(); pintar(); subida = intento(); subida.catch(() => {}); }; leerFormulario(); pintar(); throw e; });
       subida = intento();
       subida.catch(() => {});
     };
@@ -387,7 +436,7 @@ export async function pintarEditor($app, params, vigente) {
         location.hash = '#/receta/' + encodeURIComponent(r.datos.id);
       } catch (e) {
         if (e.codigo === 'conflicto') return conflicto();
-        if (estadoFoto === 'error') aviso('La foto no se ha subido. Tócala para reintentar o guarda sin foto.', 'error');
+        if (estadoFoto === 'error') aviso('La portada no se ha subido. Tócala para reintentar o quítala.', 'error');
         else aviso(textoError(e) + (e.codigo === 'red' ? ' Tus cambios siguen guardados en este móvil.' : ''), 'error');
       }
     });

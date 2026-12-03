@@ -664,3 +664,19 @@ h2.cocina-texto { font-weight: 700; }
 @media (min-width: 600px) { .portada-inicio { border-radius: 44px 44px 0 0; } }
 /* Con el menú lateral, la portada empieza a la misma altura que el menú (16 px desde arriba) */
 @media (min-width: 900px) { .portada-inicio { border-radius: 44px 44px 0 0; margin-top: calc(16px - var(--seguro-arriba) - var(--e-4)); } }
+
+/* ---------- 0.6.4 · Fotos en el editor: fila de miniaturas (portada primero) y foto del paso junto al texto ---------- */
+.fotos-editor { margin: 0 0 var(--e-4); }
+.fotos-editor .galeria-tiras { padding-top: 2px; }
+.mini-foto { border: 0; padding: 0; font: inherit; cursor: pointer; }
+.fotos-editor .mini-foto, .fotos-editor .galeria-anadir { width: 120px; height: 90px; }
+.mini-portada { outline: 2.5px solid var(--c-accion); outline-offset: -2.5px; }
+.etiqueta-portada { position: absolute; left: 6px; bottom: 6px; background: var(--c-accion); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: var(--r-full); }
+.mini-portada.con-error .etiqueta-portada { background: var(--c-error, #B3261E); }
+.mini-portada.subiendo .etiqueta-portada { display: none; }
+.anadir-portada { width: 160px !important; height: 120px !important; border-color: var(--c-accion); color: var(--c-accion); font-weight: 600; }
+.paso-texto-foto { display: grid; grid-template-columns: 1fr 88px; gap: 10px; align-items: start; }
+.paso-texto-foto .galeria-anadir, .paso-texto-foto .mini-foto { width: 88px; height: 88px; }
+.paso-foto-btn span { font-size: 12px; text-align: center; line-height: 1.15; }
+@media (min-width: 600px) { .paso-texto-foto { grid-template-columns: 1fr 120px; } .paso-texto-foto .galeria-anadir, .paso-texto-foto .mini-foto { width: 120px; height: 90px; } }
+.fotos-editor .galeria-cab small { flex: 1 1 180px; min-width: 0; }
