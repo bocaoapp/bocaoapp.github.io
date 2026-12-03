@@ -707,3 +707,6 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .portada-logo img { width: 232px; }
 @media (min-width: 600px) { .portada-logo img { width: 320px; } }
 @media (min-width: 900px) { .portada-logo img { width: 400px; } .portada-logo { margin-top: 34px; } }
+
+/* 0.6.8 · Ordenador: la portada deja a la derecha el mismo hueco que el menú a la izquierda (16 px) */
+@media (min-width: 900px) { .portada-inicio { margin-right: calc(16px - var(--e-6)); } }
