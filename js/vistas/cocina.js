@@ -25,16 +25,21 @@ let audio = null;
 function prepararSonido() {
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; }
 }
+/** Alarma fuerte: dos tonos agudos (se oyen mejor en el altavoz del móvil), onda cuadrada y compresor para subir el volumen sin distorsionar. */
 function pitar() {
-  if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+  if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400, 150, 400]);
   if (!audio) return;
   const t = audio.currentTime;
-  [0, 0.35, 0.7].forEach((d) => {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.type = 'sine'; o.frequency.value = 880;
-    g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.4, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.28);
-    o.connect(g).connect(audio.destination); o.start(t + d); o.stop(t + d + 0.3);
-  });
+  const comp = audio.createDynamicsCompressor();
+  comp.threshold.value = -30; comp.knee.value = 0; comp.ratio.value = 12; comp.attack.value = 0.002; comp.release.value = 0.1;
+  const salida = audio.createGain(); salida.gain.value = 2.2;
+  comp.connect(salida).connect(audio.destination);
+  for (let k = 0; k < 8; k++) {
+    const d = k * 0.22, o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'square'; o.frequency.value = k % 2 ? 1568 : 2093;
+    g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(1, t + d + 0.01); g.gain.setValueAtTime(1, t + d + 0.16); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2);
+    o.connect(g).connect(comp); o.start(t + d); o.stop(t + d + 0.21);
+  }
 }
 
 /* ---------- Pantalla encendida ---------- */
@@ -176,7 +181,10 @@ export async function pintarCocina($app, params, vigente) {
     document.getElementById('b-mas-tempo').onclick = () => {
       prepararSonido();
       const panel = abrirHoja(`<h2>Nuevo temporizador</h2><div class="rejilla-tiempos">${[1, 3, 5, 10, 15, 20, 30, 45, 60].map((m) => `<button class="boton boton-sec" data-min="${m}">${minutos(m)}</button>`).join('')}</div>
-        <div class="campo separado"><label for="min-libre">Otro tiempo (minutos)</label><div class="fila-botones"><input id="min-libre" type="number" inputmode="decimal" min="0.5" max="720" step="0.5"><button class="boton" id="b-min-libre">Iniciar</button></div></div>`);
+        <div class="campo separado"><label for="min-libre">Otro tiempo (minutos)</label><div class="fila-botones"><input id="min-libre" type="number" inputmode="decimal" min="0.5" max="720" step="0.5"><button class="boton" id="b-min-libre">Iniciar</button></div></div>
+        <button class="boton boton-sec boton-ancho separado" id="b-probar-sonido">🔊 Probar el sonido</button>
+        <p class="suave pequeno">Si suena bajo, sube el volumen con los botones del lateral mientras estás en Bocao. En el iPhone, quita también el modo silencio.</p>`);
+      panel.querySelector('#b-probar-sonido').onclick = () => { prepararSonido(); pitar(); };
       const etiqueta = s.paso > 0 && s.paso <= total ? `Paso ${s.paso}` : 'Temporizador';
       panel.querySelectorAll('[data-min]').forEach((b) => { b.onclick = () => { cerrarHoja(); anadirTemporizador(+b.dataset.min * 60, etiqueta); }; });
       panel.querySelector('#b-min-libre').onclick = () => { const m = parseFloat(String(panel.querySelector('#min-libre').value).replace(',', '.')); if (m > 0 && m <= 720) { cerrarHoja(); anadirTemporizador(Math.round(m * 60), etiqueta); } };
@@ -218,8 +226,8 @@ export async function pintarCocina($app, params, vigente) {
         el.querySelector('b').textContent = resta <= 0 ? '¡Listo!' : reloj(resta);
       });
     } else if ($t) { $t.innerHTML = temporizadoresHtml(); enlazarTempos(); }
-    // Mientras haya alguno sonando, repetir el aviso cada 10 s
-    if (s.temporizadores.some((t) => !t.pausado && t.fin <= Date.now() && Math.floor((Date.now() - t.fin) / 1000) % 10 === 0 && Date.now() - t.fin > 1500)) pitar();
+    // Mientras haya alguno sonando, repetir el aviso cada 5 s (hasta que se toque)
+    if (s.temporizadores.some((t) => !t.pausado && t.fin <= Date.now() && Math.floor((Date.now() - t.fin) / 1000) % 5 === 0 && Date.now() - t.fin > 1500)) pitar();
   }, 1000);
   const teclas = (e) => { if (!vigente()) return; if (e.target.closest('input, textarea')) return; if (e.key === 'ArrowRight') ir(s.paso + 1); if (e.key === 'ArrowLeft') ir(s.paso - 1); };
   const alVolver = () => { if (document.visibilityState === 'visible' && vigente()) mantenerEncendida(); };
