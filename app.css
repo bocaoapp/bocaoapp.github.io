@@ -702,3 +702,8 @@ li.arrastrando { position: relative; z-index: 30; transition: none; }
 li.arrastrando input, li.arrastrando.paso-editor { box-shadow: 0 10px 28px rgba(0, 0, 0, .18); }
 li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; }
 .reordenando > li:not(.arrastrando) { transition: transform .12s; }
+
+/* 0.6.7 · Logo de la portada más grande (sobre todo en el ordenador) */
+.portada-logo img { width: 232px; }
+@media (min-width: 600px) { .portada-logo img { width: 320px; } }
+@media (min-width: 900px) { .portada-logo img { width: 400px; } .portada-logo { margin-top: 34px; } }
