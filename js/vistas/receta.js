@@ -5,6 +5,8 @@ import { icono } from '../iconos.js';
 import { esc, minutos, cantidad, unidad, claseFoto, aviso } from '../ui.js';
 import { abrirGuardar } from './guardar.js';
 import { urlFoto } from '../fotos.js';
+import { abrirCompartir } from './compartir.js';
+import { cocinaGuardada } from './cocina.js';
 import { nombreTipo, nombreCategoria } from '../clasificacion.js';
 
 const DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
@@ -48,6 +50,16 @@ export async function pintarReceta($app, params, vigente) {
       ${p.consejo ? `<aside class="consejo">${icono('idea')}<div><b>Consejo</b><p>${esc(p.consejo)}</p></div></aside>` : ''}
       ${p.foto_archivo_id ? `<button class="paso-foto" data-visor="${esc(p.foto_archivo_id)}" aria-label="Ver la foto del paso ${p.orden}"><img data-foto="${esc(p.foto_archivo_id)}" data-tam="mini" alt=""></button>` : ''}</div></li>`).join('');
     const galeria = r.galeria || [];
+    const acciones = () => {
+      const en = cocinaGuardada(r.id);
+      const c = r.cocinada || {};
+      const cuando = c.ultima ? new Date(c.ultima).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '';
+      return `<div class="acciones-receta">
+        <a class="boton" href="#/cocinar/${encodeURIComponent(r.id)}${raciones ? '/' + raciones : ''}">${icono('cocinar')}${en ? `Seguir · ${en.paso === 0 ? 'ingredientes' : en.paso > r.pasos.length ? 'final' : 'paso ' + en.paso}` : 'Cocinar'}</a>
+        <button class="boton boton-sec" id="b-compartir">${icono('compartir')}Compartir</button>
+      </div>
+      ${c.veces ? `<p class="cocinada">${icono('check')}La has cocinado ${c.veces === 1 ? '1 vez' : c.veces + ' veces'}${cuando ? ` · la última, el ${cuando}` : ''}${c.valoracion ? ` · ${'★'.repeat(c.valoracion)}` : ''}</p>` : ''}`;
+    };
     const portada = r.foto_archivo_id || galeria[0] || ''; // sin portada, la primera de la galería
 
     $app.innerHTML = `<article class="ficha">
@@ -73,6 +85,7 @@ export async function pintarReceta($app, params, vigente) {
         ${galeria.length ? `<div class="galeria-ficha" aria-label="Fotos">${galeria.map((g) => `<button data-visor="${esc(g)}" aria-label="Ver foto"><img data-foto="${esc(g)}" data-tam="mini" alt=""></button>`).join('')}</div>` : ''}
         ${base ? `<div class="raciones"><span>Raciones${raciones !== base ? ` <small>(original: ${base})</small>` : ''}</span>
           <div class="contador"><button id="menos" aria-label="Menos raciones">−</button><b>${raciones}</b><button id="mas" aria-label="Más raciones">+</button></div></div>` : ''}
+        ${acciones()}
         <h2 class="subtitulo-receta">Ingredientes</h2>
         <ul class="ingredientes">${ingredientes || '<li class="suave">Sin ingredientes.</li>'}</ul>
         <h2 class="subtitulo-receta">Elaboración</h2>
@@ -81,13 +94,13 @@ export async function pintarReceta($app, params, vigente) {
         ${r.consejos ? `<h2 class="subtitulo-receta">Consejos</h2><p class="texto-largo">${esc(r.consejos)}</p>` : ''}
         ${r.fuente_url ? enlaceOrigen(r.fuente_url) : ''}
         ${r.puede_editar ? `<a class="boton boton-sec boton-ancho" href="#/editar/${encodeURIComponent(r.id)}">${icono('editar')}Editar receta</a>` : ''}
-        <p class="nota">${icono('info')}<span>El modo cocina paso a paso y compartir por PDF o WhatsApp llegan en la 0.6.</span></p>
       </div>
     </article>`;
     const $m = document.getElementById('menos'), $p = document.getElementById('mas');
     if ($m) { $m.onclick = () => { if (raciones > 1) { raciones--; pintar(); } }; $p.onclick = () => { if (raciones < 99) { raciones++; pintar(); } }; }
     $app.querySelectorAll('[data-ing]').forEach((b) => { b.onclick = () => { const k = b.dataset.ing; hechos.has(k) ? hechos.delete(k) : hechos.add(k); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', hechos.has(k)); }; });
     document.getElementById('b-guardar').onclick = () => abrirGuardar(r, () => pintar());
+    document.getElementById('b-compartir').onclick = () => abrirCompartir(r, raciones);
     const todas = [r.foto_archivo_id, ...galeria, ...r.pasos.map((p) => p.foto_archivo_id)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
     $app.querySelectorAll('[data-visor]').forEach((el) => { el.onclick = () => abrirVisor(todas, Math.max(0, todas.indexOf(el.dataset.visor))); });
   };

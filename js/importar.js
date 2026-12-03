@@ -35,13 +35,13 @@ export function aFormulario(r, origen = {}) {
     // De una web se conserva la línea original; del asistente o de un archivo, se compone.
     filas.push({ tipo: 'ing', texto: i.texto || textoIngrediente({ ...i, cantidad_max: i.cantidad_max || null }) });
   });
-  const pasos = (r.pasos || []).map((p) => ({ texto: p.texto || '', min: p.temporizador_min || '', temp: p.temperatura_c || '', consejo: '' }));
-  const clasif = adivinarClasificacion([...(r.categorias || []), ...(r.etiquetas || []).slice(0, 10), r.nombre]);
+  const pasos = (r.pasos || []).map((p) => ({ texto: p.texto || '', min: p.temporizador_min || '', temp: p.temperatura_c || '', consejo: p.consejo || '', foto: '' }));
+  const clasif = r.clasificacion || adivinarClasificacion([...(r.categorias || []), ...(r.etiquetas || []).slice(0, 10), r.nombre]);
   return {
-    id: null, version: null, nombre: r.nombre || '', subtitulo: '', descripcion: r.descripcion || '', autoria_original: origen.autor || r.autor || '',
+    id: null, version: null, nombre: r.nombre || '', subtitulo: r.subtitulo || '', descripcion: r.descripcion || '', autoria_original: origen.autor || r.autor || r.autoria_original || '',
     raciones: r.raciones || '', t_preparacion_min: r.tiempo_preparacion_min || '', t_coccion_min: r.tiempo_coccion_min || '', t_reposo_min: r.tiempo_reposo_min || '',
-    dificultad: r.dificultad || '', es_familiar: false, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '',
-    consejos: (r.consejos || []).join('\n'), conservacion: r.conservacion || '', fuente_url: origen.url || (r.fuente && r.fuente.url) || '',
+    dificultad: r.dificultad || '', es_familiar: !!r.es_familiar, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '', galeria: [],
+    consejos: (r.consejos || []).join('\n'), conservacion: r.conservacion || '', fuente_url: origen.url || (r.fuente && r.fuente.url) || r.fuente_url || '',
     fuente_metodo: origen.metodo || 'JSON', fuente_plataforma: origen.plataforma || (origen.url ? 'web' : ''),
     etiquetas: (r.etiquetas || []).slice(0, 8).join(', '), tipos_plato: clasif.tipos_plato, categorias: clasif.categorias,
     filas: filas.length ? filas : [{ tipo: 'ing', texto: '' }], pasos: pasos.length ? pasos : [{ texto: '', min: '', temp: '', consejo: '' }]
@@ -50,14 +50,14 @@ export function aFormulario(r, origen = {}) {
 
 /** bocao.receta.v1 → datos para recetas.guardar (importación directa de varias recetas desde un archivo). */
 export function aGuardar(r, origen = {}) {
-  const c = adivinarClasificacion([...(r.categorias || []), ...(r.etiquetas || []), r.nombre]);
+  const c = r.clasificacion || adivinarClasificacion([...(r.categorias || []), ...(r.etiquetas || []), r.nombre]);
   return {
-    nombre: r.nombre, descripcion: r.descripcion || '', raciones: r.raciones || '', dificultad: r.dificultad || '',
+    nombre: r.nombre, subtitulo: r.subtitulo || '', autoria_original: r.autoria_original || '', fuente_url: r.fuente_url || '', es_familiar: !!r.es_familiar, descripcion: r.descripcion || '', raciones: r.raciones || '', dificultad: r.dificultad || '',
     t_preparacion_min: r.tiempo_preparacion_min || '', t_coccion_min: r.tiempo_coccion_min || '', t_reposo_min: r.tiempo_reposo_min || '',
     consejos: (r.consejos || []).join('\n'), conservacion: r.conservacion || '', visibilidad: 'PRIVADA', fuente_metodo: origen.metodo || 'JSON',
     etiquetas: (r.etiquetas || []).slice(0, 8), tipos_plato: c.tipos_plato, categorias: c.categorias,
     ingredientes: (r.ingredientes || []).map((i) => ({ grupo: i.grupo || '', cantidad: i.cantidad, unidad: i.unidad || '', nombre: i.nombre, nota: i.nota || '', opcional: !!i.opcional, al_gusto: !!i.al_gusto })),
-    pasos: (r.pasos || []).map((p) => ({ texto: p.texto, seccion: p.seccion || '', temporizador_seg: p.temporizador_min ? Math.round(p.temporizador_min * 60) : '', temperatura_c: p.temperatura_c || '' }))
+    pasos: (r.pasos || []).map((p) => ({ texto: p.texto, seccion: p.seccion || '', temporizador_seg: p.temporizador_min ? Math.round(p.temporizador_min * 60) : '', temperatura_c: p.temperatura_c || '', consejo: p.consejo || '' }))
   };
 }
 

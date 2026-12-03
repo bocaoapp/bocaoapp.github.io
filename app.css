@@ -598,3 +598,63 @@ body.sin-scroll { overflow: hidden; }
 .visor-sig { right: 12px; top: 50%; transform: translateY(-50%); }
 .visor-cuenta { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); text-align: center; color: #fff; font-size: var(--t-sm); }
 @media (hover: none) { .visor-ant, .visor-sig { display: none; } }
+
+/* 0.6 · Cocinar y compartir */
+.acciones-receta { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.acciones-receta .boton { text-decoration: none; }
+.cocinada { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--t-sm); color: var(--c-texto-suave); }
+.cocinada .ico { width: 16px; height: 16px; color: var(--c-ok); }
+button.opcion { width: 100%; background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; }
+button.opcion:disabled { opacity: .55; cursor: default; }
+button.opcion.cargando { opacity: 1; }
+button.opcion.cargando .opcion-ico .ico { animation: girar 1s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+.archivo-listo { display: grid; gap: 10px; margin-bottom: 10px; padding: var(--e-4); }
+.archivo-listo small { display: block; word-break: break-all; }
+.texto-compartir { width: 100%; font: inherit; font-size: 14px; line-height: 1.45; border: 1px solid var(--c-linea); border-radius: var(--r-md); padding: 10px 12px; background: var(--c-superficie); color: var(--c-texto); resize: vertical; }
+.pequeno { font-size: var(--t-xs); }
+
+body.en-cocina .pestanas { display: none !important; }
+.cocina { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--c-fondo); }
+.cocina-cab { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
+  padding: calc(var(--seguro-arriba) + 10px) 14px 10px; background: var(--c-fondo); }
+.cocina-titulo { min-width: 0; text-align: center; }
+.cocina-titulo b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cocina-titulo small { color: var(--c-texto-suave); font-size: var(--t-sm); }
+.cocina-progreso { height: 4px; background: var(--c-superficie-2); margin: 0 14px; border-radius: 2px; overflow: hidden; }
+.cocina-progreso span { display: block; height: 100%; background: var(--c-accion); transition: width var(--mov-normal); }
+.cocina-cuerpo { flex: 1; padding: var(--e-5) var(--e-4) calc(var(--seguro-abajo) + 190px); display: grid; gap: var(--e-4); align-content: start; max-width: 760px; width: 100%; margin: 0 auto; }
+.cocina-etiqueta { margin: 0; font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--c-accion); }
+.cocina-texto { margin: 0; font-family: var(--f-receta); font-size: clamp(22px, 5.6vw, 32px); line-height: 1.35; font-weight: 500; color: var(--c-texto); }
+h2.cocina-texto { font-weight: 700; }
+.cocina-tempo { justify-self: start; }
+.cocina-tempo small { font-weight: 400; opacity: .75; }
+.cocina-ings { background: var(--c-superficie); border-radius: var(--r-md); padding: 12px 16px; display: grid; gap: 6px; }
+.cocina-ings ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 17px; }
+.cocina-ings b { color: var(--c-accion); }
+.cocina-foto img { width: 100%; max-height: 50vh; object-fit: cover; border-radius: var(--r-md); display: block; }
+.cocina-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px;
+  padding: 10px 14px calc(var(--seguro-abajo) + 12px); background: var(--c-fondo); box-shadow: var(--sombra-barra); }
+.cocina-nav .boton { min-height: var(--toque-cocina, 56px); font-size: 17px; }
+.cocina-temporizadores { position: fixed; left: 0; right: 0; bottom: calc(var(--seguro-abajo) + 86px); z-index: 6; display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 6px; }
+.cocina-temporizadores:empty { display: none; }
+.temporizador { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; border: 0; border-radius: var(--r-full); padding: 8px 14px 8px 10px; background: var(--carbon, #1E1E1C); color: #fff; font: inherit; cursor: pointer; box-shadow: var(--sombra-1); }
+.temporizador span { display: grid; text-align: left; line-height: 1.1; }
+.temporizador small { font-size: 11px; opacity: .75; }
+.temporizador b { font-variant-numeric: tabular-nums; font-size: 17px; }
+.temporizador.pausado { opacity: .7; }
+.temporizador.listo { background: var(--c-accion); animation: latir 1s ease-in-out infinite; }
+@keyframes latir { 50% { box-shadow: 0 0 0 6px var(--c-accion-suave); } }
+.reloj-grande { font-size: 48px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; margin: 6px 0 14px; }
+.rejilla-tiempos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cocina-fin { display: grid; gap: var(--e-3); text-align: center; justify-items: center; }
+.cocina-fin .campo, .cocina-fin .boton { width: 100%; text-align: left; }
+.cocina-fin .boton { justify-content: center; }
+.cocina-fin-ico { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--c-accion-suave); color: var(--c-accion); }
+.cocina-fin-ico .ico { width: 32px; height: 32px; }
+.estrellas { display: flex; gap: 6px; justify-content: center; }
+.estrellas button { border: 0; background: none; padding: 4px; color: var(--c-linea); cursor: pointer; }
+.estrellas button .ico { width: 36px; height: 36px; }
+.estrellas button.activa { color: #F2A93B; }
+.estrellas button.activa .ico { fill: currentColor; }
+@media (min-width: 900px) { body.en-cocina .app { margin-left: auto; } .cocina-nav, .cocina-temporizadores { max-width: 760px; margin: 0 auto; } }

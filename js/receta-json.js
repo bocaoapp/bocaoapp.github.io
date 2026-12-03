@@ -83,7 +83,7 @@ export function validarReceta(obj) {
     const t = typeof p === 'string' ? texto(p, 3000) : texto(p && p.texto, 3000);
     if (!t) errores.push(`El paso ${k + 1} está vacío.`);
     return { orden: k + 1, texto: t, seccion: texto(p && p.seccion, 80), temporizador_min: numero(p && p.temporizador_min, `paso ${k + 1}`, errores),
-      temperatura_c: numero(p && p.temperatura_c, `paso ${k + 1}`, errores), origen_dato: ORIGENES.includes(p && p.origen_dato) ? p.origen_dato : 'EXPLICITO' };
+      temperatura_c: numero(p && p.temperatura_c, `paso ${k + 1}`, errores), consejo: texto(p && p.consejo, 1000), origen_dato: ORIGENES.includes(p && p.origen_dato) ? p.origen_dato : 'EXPLICITO' };
   });
   const dudosos = ingredientes.filter((i) => i.origen_dato === 'ESTIMADO' || i.origen_dato === 'INFERIDO').length;
   if (dudosos) avisos.push(`${dudosos} ingrediente(s) con datos deducidos o estimados: revísalos.`);
@@ -96,7 +96,11 @@ export function validarReceta(obj) {
     tiempo_reposo_min: numero(obj.tiempo_reposo_min, 'tiempo_reposo_min', errores),
     dificultad: DIFICULTADES.includes(obj.dificultad) ? obj.dificultad : null,
     categorias: lista(obj.categorias), etiquetas: lista(obj.etiquetas), utensilios: lista(obj.utensilios),
-    ingredientes, pasos, consejos: lista(obj.consejos), conservacion: texto(obj.conservacion, 1000)
+    ingredientes, pasos, consejos: lista(obj.consejos), conservacion: texto(obj.conservacion, 1000),
+    // Campos extra de las copias de seguridad de Bocao (opcionales)
+    subtitulo: texto(obj.subtitulo, 200), autoria_original: texto(obj.autoria_original, 120), fuente_url: /^https:\/\//.test(String(obj.fuente_url || '')) ? texto(obj.fuente_url, 2000) : null,
+    es_familiar: obj.es_familiar === true,
+    clasificacion: obj.clasificacion && typeof obj.clasificacion === 'object' ? { tipos_plato: lista(obj.clasificacion.tipos_plato, 8), categorias: lista(obj.clasificacion.categorias, 12) } : null
   };
   return { receta: errores.length ? null : receta, errores, avisos };
 }

@@ -134,7 +134,7 @@ function pintarArchivo($app) {
     let datos;
     try { if (a.size > 5e6) throw new Error('El archivo es demasiado grande (máximo 5 MB).'); datos = JSON.parse(await a.text()); }
     catch (e) { $l.innerHTML = `<div class="tarjeta aviso-error"><b>No se puede leer</b><p>${esc(e.message)}</p></div>`; return; }
-    const lista = (Array.isArray(datos) ? datos : Array.isArray(datos.recetas) ? datos.recetas : [datos]).slice(0, 100).map(validarReceta);
+    const lista = (Array.isArray(datos) ? datos : Array.isArray(datos.recetas) ? datos.recetas : [datos]).slice(0, 300).map(validarReceta);
     const buenas = lista.filter((x) => x.receta);
     if (lista.length === 1 && buenas.length === 1) { abrirEnEditor(buenas[0].receta, { metodo: 'JSON' }, { avisos: buenas[0].avisos }); return; }
     const nombres = new Set(((Estado.inicio && Estado.inicio.recetas) || []).map((r) => r.nombre.toLowerCase()));

@@ -4,8 +4,9 @@ import { Estado } from '../estado.js';
 import { SECCIONES } from './inicio.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma } from '../ui.js';
+import { ofrecerArchivos } from '../archivos.js';
 
-const VERSION_WEB = '0.5.3';
+const VERSION_WEB = '0.6.0';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();
@@ -41,6 +42,13 @@ export async function pintarPerfil($app, params, vigente) {
       ? `<p>En <b>Safari</b>: botón <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>. Después abre Bocao desde el icono.</p>`
       : plataforma() === 'Android' ? `<p>En <b>Chrome</b>: menú <b>⋮</b> → <b>Instalar aplicación</b>.</p>` : `<p>Abre <b>bocaoapp.github.io</b> en el móvil para instalarla como una app.</p>`}</div>`}
 
+    <h3 class="seccion">Copia de seguridad</h3>
+    <div class="tarjeta">
+      <p>Descarga todas las recetas que has creado en dos archivos: uno para volver a importarlas en Bocao (<b>JSON</b>) y otro que se abre con Excel (<b>CSV</b>).</p>
+      <p class="suave pequeno">Las fotos no van dentro: siguen guardadas en Bocao.${u.es_propietario ? ' Además, cada copia queda guardada en tu Drive, en la carpeta 08_COPIAS_SEGURIDAD.' : ''}</p>
+      <button class="boton boton-ancho" id="b-copia">${icono('guardar')}Hacer copia de mis recetas</button>
+    </div>
+
     <h3 class="seccion">Dispositivos con la sesión abierta</h3>
     <div class="tarjeta" id="sesiones"><div class="esqueleto esqueleto-bajo"></div></div>
 
@@ -73,6 +81,16 @@ export async function pintarPerfil($app, params, vigente) {
       Estado.actualizarUsuario({ ...Estado.usuario, preferencias: { ...(Estado.usuario.preferencias || {}), ocultas: lista } });
       try { await Api.llamar('perfil.actualizar', { preferencias: { ocultas: lista } }); } catch (e) { aviso('No se ha podido guardar en el servidor; se aplica en este móvil.'); }
     };
+  });
+  document.getElementById('b-copia').onclick = (ev) => ocupado(ev.currentTarget, async () => {
+    try {
+      const d = (await Api.llamar('copias.crear', {})).datos;
+      if (!d.recetas) { aviso('Todavía no has creado ninguna receta'); return; }
+      ofrecerArchivos(`Copia de ${d.recetas === 1 ? '1 receta' : d.recetas + ' recetas'}`, [
+        { blob: new Blob([d.json], { type: 'application/json' }), nombre: d.nombre + '.json', titulo: 'Para Bocao (JSON)', detalle: 'Se importa en Añadir receta › Archivo JSON' },
+        { blob: new Blob(['\ufeff' + d.csv], { type: 'text/csv' }), nombre: d.nombre + '.csv', titulo: 'Para Excel (CSV)', detalle: 'Una fila por receta' }
+      ], 'Guárdalos en un sitio seguro: Archivos, Drive o tu ordenador.');
+    } catch (e) { aviso(textoError(e), 'error'); }
   });
   document.getElementById('b-salir').onclick = (ev) => ocupado(ev.currentTarget, async () => {
     try { await Api.llamar('acceso.cerrarSesion'); } catch (e) { /* aunque falle, se cierra aquí */ }

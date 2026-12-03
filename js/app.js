@@ -16,6 +16,7 @@ import { pintarPerfil } from './vistas/perfil.js';
 import { pintarAdmin } from './vistas/admin.js';
 import { abrirAnadir } from './vistas/anadir.js';
 import { pintarEditor } from './vistas/editor.js';
+import { pintarCocina } from './vistas/cocina.js';
 import { rellenar } from './fotos.js';
 
 const $app = document.getElementById('app');
@@ -33,7 +34,8 @@ const RUTAS = {
   perfil: pintarPerfil,
   admin: pintarAdmin,
   nueva: pintarEditor,
-  editar: pintarEditor
+  editar: pintarEditor,
+  cocinar: pintarCocina
 };
 const PESTANAS = [
   { ruta: 'inicio', icono: 'inicio', texto: 'Inicio' },
@@ -50,7 +52,7 @@ function rutaActual() {
 
 function pintarNav(activa) {
   const enMenus = activa === 'menu' || (activa === 'recetario' && /^#\/recetario\/menus/.test(location.hash));
-  const marcar = enMenus ? 'menus' : ({ receta: 'recetario', coleccion: 'recetario', admin: 'perfil', editar: 'recetario', importar: 'inicio', bandeja: 'inicio' }[activa] || activa);
+  const marcar = enMenus ? 'menus' : ({ receta: 'recetario', cocinar: 'recetario', coleccion: 'recetario', admin: 'perfil', editar: 'recetario', importar: 'inicio', bandeja: 'inicio' }[activa] || activa);
   $nav.innerHTML = PESTANAS.map((p) => `<a href="#/${p.ruta}" ${(p.clave || p.ruta) === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');
   $nav.hidden = false;
 }
@@ -65,6 +67,7 @@ async function navegar() {
   const mia = ++generacion;
   window.scrollTo(0, 0);
   document.body.classList.toggle('en-editor', nombre === 'nueva' || nombre === 'editar');
+  document.body.classList.toggle('en-cocina', nombre === 'cocinar');
   try {
     // Las fotos de las tarjetas se rellenan solas cada vez que cambia el contenido
     await vista($app, params, () => mia === generacion);
@@ -101,7 +104,7 @@ if ('serviceWorker' in navigator) {
   let recargando = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!habiaVersion || recargando) return;
-    const editando = /^#\/(editar|nueva|importar)/.test(location.hash);
+    const editando = /^#\/(editar|nueva|importar|cocinar)/.test(location.hash);
     if (editando) return; // no perder lo que se está escribiendo: se actualizará al volver a abrir
     recargando = true; location.reload();
   });
