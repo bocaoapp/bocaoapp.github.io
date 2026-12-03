@@ -245,7 +245,7 @@ export async function pintarEditor($app, params, vigente) {
     }
   };
 
-  const asa = (tipo, k) => `<span class="asa" data-asa-${tipo} data-indice="${k}" role="button" tabindex="0" aria-label="Mantén pulsado y arrastra para mover (o usa las flechas del teclado)" title="Arrastra para mover">${icono('asa')}</span>`;
+  const asa = (tipo, k) => `<span class="asa-mover" data-asa-${tipo} data-indice="${k}" role="button" tabindex="0" aria-label="Mantén pulsado y arrastra para mover (o usa las flechas del teclado)" title="Arrastra para mover">${icono('asa')}</span>`;
   // Solo «quitar»: para mover está el asa (arrastrar, o con el teclado ↑ ↓ en el ordenador)
   const botonesFila = (k) => `<span class="mover"><button type="button" data-quita-fila="${k}" aria-label="Quitar">${icono('cerrar')}</button></span>`;
   const botonesPaso = (k) => `<span class="mover"><button type="button" data-quita-paso="${k}" aria-label="Quitar paso">${icono('cerrar')}</button></span>`;

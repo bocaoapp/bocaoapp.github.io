@@ -689,12 +689,12 @@ h2.cocina-texto { font-weight: 700; }
 
 /* ---------- 0.6.6 · Arrastrar ingredientes y pasos desde el asa ---------- */
 .fila-ing, .fila-grupo { grid-template-columns: auto 1fr auto; }
-.asa { width: 26px; height: 46px; display: grid; place-items: center; color: var(--c-texto-suave); opacity: .7; cursor: grab;
+.asa-mover { width: 26px; height: 46px; display: grid; place-items: center; color: var(--c-texto-suave); opacity: .7; cursor: grab;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 8px; }
-.asa:hover { opacity: 1; background: var(--c-superficie-2); }
-.asa .ico { width: 18px; height: 18px; }
-.asa .ico circle { fill: currentColor; stroke: none; }
-.paso-cab .asa { height: 34px; margin-right: 4px; }
+.asa-mover:hover { opacity: 1; background: var(--c-superficie-2); }
+.asa-mover .ico { width: 18px; height: 18px; }
+.asa-mover .ico circle { fill: currentColor; stroke: none; }
+.paso-cab .asa-mover { height: 34px; margin-right: 4px; }
 .paso-cab { justify-content: flex-start; }
 .paso-cab .mover { margin-left: auto; }
 .reordenando, .reordenando * { user-select: none; -webkit-user-select: none; cursor: grabbing; }
