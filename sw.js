@@ -1,5 +1,5 @@
 // Bocao · service worker. Guarda la carcasa de la app (abre sin conexión). Nunca guarda respuestas de la API.
-var CACHE = 'bocao-0.6.2';
+var CACHE = 'bocao-0.6.3';
 var CARCASA = ['./', 'index.html', 'tema.css', 'app.css', 'config.js', 'manifest.webmanifest',
   'js/app.js', 'js/api.js', 'js/estado.js', 'js/ui.js', 'js/iconos.js',
   'js/vistas/acceso.js', 'js/vistas/inicio.js', 'js/vistas/recetario.js', 'js/vistas/receta.js', 'js/vistas/compartido.js',

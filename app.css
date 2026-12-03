@@ -658,3 +658,9 @@ h2.cocina-texto { font-weight: 700; }
 .estrellas button.activa { color: #F2A93B; }
 .estrellas button.activa .ico { fill: currentColor; }
 @media (min-width: 900px) { body.en-cocina .app { margin-left: auto; } .cocina-nav, .cocina-temporizadores { max-width: 760px; margin: 0 auto; } }
+
+/* ---------- 0.6.3 · Portada con las esquinas de arriba redondeadas (móvil, iPad y ordenador) ---------- */
+.portada-inicio { border-radius: 34px 34px 0 0; }
+@media (min-width: 600px) { .portada-inicio { border-radius: 44px 44px 0 0; } }
+/* Con el menú lateral, la portada empieza a la misma altura que el menú (16 px desde arriba) */
+@media (min-width: 900px) { .portada-inicio { border-radius: 44px 44px 0 0; margin-top: calc(16px - var(--seguro-arriba) - var(--e-4)); } }
