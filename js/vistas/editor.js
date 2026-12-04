@@ -72,13 +72,16 @@ function pista(texto) {
 export async function pintarEditor($app, params, vigente) {
   const id = params[0] || null;
   let f;
+  let eraEjemplo = false;
   if (id) {
     let r = Estado.receta(id);
     try { r = (await Api.llamar('recetas.ver', { id })).datos; Estado.guardarReceta(r); } catch (e) { if (!r) throw e; }
     if (!vigente()) return;
     if (!r.puede_editar) { aviso('Solo quien creó la receta puede editarla'); location.hash = '#/receta/' + encodeURIComponent(id); return; }
     f = desdeReceta(r);
+    eraEjemplo = !!r.es_demo;
   } else f = vacia();
+  // (eraEjemplo: receta de ejemplo de Bocao; al guardarla pasa a ser tuya)
   // Receta que llega de una importación (web, asistente, archivo o bandeja): se abre para revisarla
   const importada = id ? null : recogerImportada();
   if (importada) f = importada.f;
@@ -102,6 +105,7 @@ export async function pintarEditor($app, params, vigente) {
         <span class="hueco"></span>
       </header>
       <div class="contenido editor-cuerpo">
+        ${eraEjemplo ? `<div class="tarjeta aviso-importada">${icono('info')}<div><b>Es una receta de ejemplo</b><p>Al guardarla pasa a ser tuya: deja de llevar la etiqueta «Ejemplo» y ya no se borrará si quitas los ejemplos.</p></div></div>` : ''}
         ${importada ? `<div class="tarjeta aviso-importada">${icono('info')}<div><b>Receta importada: revísala antes de guardar</b>
           <small>Comprueba ingredientes, cantidades y pasos. Bocao no inventa datos: lo que falte, complétalo tú.</small>
           ${(importada.avisos || []).length ? `<ul>${importada.avisos.slice(0, 6).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
