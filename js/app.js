@@ -17,6 +17,7 @@ import { pintarAdmin } from './vistas/admin.js';
 import { abrirAnadir } from './vistas/anadir.js';
 import { pintarEditor } from './vistas/editor.js';
 import { pintarCocina } from './vistas/cocina.js';
+import { pintarLibro } from './vistas/libros.js';
 import { rellenar } from './fotos.js';
 
 const $app = document.getElementById('app');
@@ -35,7 +36,8 @@ const RUTAS = {
   admin: pintarAdmin,
   nueva: pintarEditor,
   editar: pintarEditor,
-  cocinar: pintarCocina
+  cocinar: pintarCocina,
+  libro: pintarLibro
 };
 const PESTANAS = [
   { ruta: 'inicio', icono: 'inicio', texto: 'Inicio' },
@@ -52,7 +54,7 @@ function rutaActual() {
 
 function pintarNav(activa) {
   const enMenus = activa === 'menu' || (activa === 'recetario' && /^#\/recetario\/menus/.test(location.hash));
-  const marcar = enMenus ? 'menus' : ({ receta: 'recetario', cocinar: 'recetario', coleccion: 'recetario', admin: 'perfil', editar: 'recetario', importar: 'inicio', bandeja: 'inicio' }[activa] || activa);
+  const marcar = enMenus ? 'menus' : ({ receta: 'recetario', cocinar: 'recetario', coleccion: 'recetario', libro: 'recetario', admin: 'perfil', editar: 'recetario', importar: 'inicio', bandeja: 'inicio' }[activa] || activa);
   $nav.innerHTML = PESTANAS.map((p) => `<a href="#/${p.ruta}" ${(p.clave || p.ruta) === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');
   $nav.hidden = false;
 }
@@ -104,7 +106,7 @@ if ('serviceWorker' in navigator) {
   let recargando = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!habiaVersion || recargando) return;
-    const editando = /^#\/(editar|nueva|importar|cocinar)/.test(location.hash);
+    const editando = /^#\/(editar|nueva|importar|cocinar|libro)/.test(location.hash);
     if (editando) return; // no perder lo que se está escribiendo: se actualizará al volver a abrir
     recargando = true; location.reload();
   });

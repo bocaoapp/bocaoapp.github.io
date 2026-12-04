@@ -6,6 +6,7 @@ import { icono } from '../iconos.js';
 import { esc, tarjetaReceta, vacio, abrirHoja, cerrarHoja, aviso, textoError, ocupado, claseFoto } from '../ui.js';
 import { COLORES } from './guardar.js';
 import { pintarListaMenus } from './menu.js';
+import { pintarListaLibros } from './libros.js';
 import { abrirAnadir } from './anadir.js';
 import { catalogo, nombreTipo, nombreCategoria } from '../clasificacion.js';
 
@@ -28,7 +29,7 @@ export function coincide(r, q) {
 }
 
 export async function pintarRecetario($app, params, vigente) {
-  const seccion = params[0] === 'colecciones' ? 'colecciones' : params[0] === 'menus' ? 'menus' : 'recetas';
+  const seccion = params[0] === 'colecciones' ? 'colecciones' : params[0] === 'menus' ? 'menus' : params[0] === 'libros' ? 'libros' : 'recetas';
   let categoria = params[0] === 'cat' ? decodeURIComponent(params[1] || '') : '';
   let tipo = params[0] === 'tipo' ? decodeURIComponent(params[1] || '') : '';
   const activos = new Set(FILTROS.some((f) => f[0] === params[0]) ? [params[0]] : []);
@@ -78,6 +79,7 @@ export async function pintarRecetario($app, params, vigente) {
       <a role="tab" href="#/recetario" aria-selected="${seccion === 'recetas'}">${icono('libro')}Recetas</a>
       <a role="tab" href="#/recetario/colecciones" aria-selected="${seccion === 'colecciones'}">${icono('estrella')}Colecciones</a>
       <a role="tab" href="#/recetario/menus" aria-selected="${seccion === 'menus'}">${icono('cocinar')}Menús</a>
+      <a role="tab" href="#/recetario/libros" aria-selected="${seccion === 'libros'}">${icono('libro')}Libros</a>
     </div>
     ${seccion === 'recetas' ? `
       <label class="buscador"><span class="sr">Buscar</span>${icono('buscar')}<input id="q" type="search" placeholder="Plato, ingrediente, etiqueta o persona" autocomplete="off" value="${esc(consulta)}"></label>
@@ -98,6 +100,8 @@ export async function pintarRecetario($app, params, vigente) {
     pintarColecciones();
   } else if (seccion === 'menus') {
     pintarListaMenus(document.getElementById('lista'), vigente);
+  } else if (seccion === 'libros') {
+    pintarListaLibros(document.getElementById('lista'), vigente);
   } else {
     document.getElementById('s-tipo').onchange = (e) => { tipo = e.target.value; e.target.classList.toggle('activo', !!tipo); pintarLista(); };
     document.getElementById('s-cat').onchange = (e) => { categoria = e.target.value; e.target.classList.toggle('activo', !!categoria); pintarLista(); };
@@ -117,7 +121,7 @@ export async function pintarRecetario($app, params, vigente) {
     };
     pintarLista();
   }
-  const repintar = () => vigente() && (seccion === 'colecciones' ? pintarColecciones() : seccion === 'menus' ? pintarListaMenus(document.getElementById('lista'), vigente) : pintarLista());
+  const repintar = () => vigente() && seccion !== 'libros' && (seccion === 'colecciones' ? pintarColecciones() : seccion === 'menus' ? pintarListaMenus(document.getElementById('lista'), vigente) : pintarLista());
   const quitar = Estado.alCambiar(repintar);
   try { await Estado.refrescar(); } finally { setTimeout(quitar, 0); }
   repintar();

@@ -11,11 +11,11 @@ export const Api = {
   configurada: () => /\/exec$/.test(window.BOCAO_API || ''),
 
   /** Llama a una acción. Resuelve con {datos, ms_total, ms_servidor} o rechaza con {mensaje, codigo}. */
-  async llamar(accion, datos = {}) {
+  async llamar(accion, datos = {}, opciones = {}) {
     if (!Api.configurada()) throw { mensaje: 'Falta la URL del servidor en config.js.', codigo: 'sin_config' };
     const t0 = performance.now();
     const ctrl = new AbortController();
-    const reloj = setTimeout(() => ctrl.abort(), 45000);
+    const reloj = setTimeout(() => ctrl.abort(), opciones.espera || 45000); // los libros PDF pueden tardar más
     let res, tCabecera = 0;
     try {
       const r = await fetch(window.BOCAO_API, {

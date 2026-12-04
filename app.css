@@ -710,3 +710,25 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 
 /* 0.6.8 · Ordenador: la portada deja a la derecha el mismo hueco que el menú a la izquierda (16 px) */
 @media (min-width: 900px) { .portada-inicio { margin-right: calc(16px - var(--e-6)); } }
+
+/* 0.7 · Libros de recetas */
+.pestanas-seccion { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 420px) { .pestanas-seccion a { font-size: 13px; gap: 4px; } .pestanas-seccion a .ico { display: none; } }
+.libro-editor { max-width: 720px; }
+.libro-editor .subtitulo-receta small { font-size: 13px; font-weight: 500; margin-left: 6px; }
+.libro-editor .suave .ico { width: 14px; height: 14px; vertical-align: -2px; }
+.libro-recetas { list-style: none; margin: 0 0 var(--e-3); padding: 0; display: grid; gap: 6px; }
+.libro-recetas li { display: grid; grid-template-columns: 26px 44px 1fr 40px; gap: 10px; align-items: center; padding: 6px 6px 6px 4px;
+  background: var(--c-superficie); border-radius: var(--r-md); box-shadow: var(--sombra-1); }
+.libro-recetas li.arrastrando { box-shadow: var(--sombra-2, 0 8px 24px rgba(0,0,0,.18)); position: relative; z-index: 2; }
+.libro-recetas .mini { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; display: block; }
+.libro-recetas .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.libro-recetas .nombre { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.libro-portadas { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-bottom: var(--e-4); }
+.libro-portadas button { aspect-ratio: 3 / 4; padding: 0; border: 2px solid transparent; border-radius: 12px; overflow: hidden; background: var(--c-superficie-2); }
+.libro-portadas button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.libro-portadas button[aria-checked=true] { border-color: var(--c-primario); box-shadow: 0 0 0 2px var(--c-primario); }
+.libro-portadas .sin-foto span { font-size: 12.5px; font-weight: 700; color: var(--c-texto-suave); }
+.acciones-libro { display: grid; gap: 8px; margin-top: var(--e-4); }
+.elegir-recetas { max-height: 50vh; overflow-y: auto; margin-bottom: var(--e-3); }
+.elegir-recetas .casilla { margin: 0; padding: 8px 2px; border-bottom: 1px solid var(--c-borde, rgba(0,0,0,.06)); font-weight: 500; }
