@@ -53,3 +53,12 @@ export function agruparTareas(tareas, ids, nombre, id) {
   const nueva={id,nombre:nombre.trim()||'Tarea agrupada',texto:seleccion.map(t=>t.texto).filter(Boolean).join('\n'),inicio,duracion,dia:seleccion[0].dia,aviso:seleccion.some(t=>t.aviso),pasos_origen:[...new Set(seleccion.flatMap(t=>t.pasos_origen||[t.id]))]};
   return tareas.flatMap(t=>t.id===seleccion[0].id?[nueva]:ids.includes(t.id)?[]:[t]);
 }
+
+// Desplazamiento/redimensionado relativo al inicio del gesto; conserva las demás tareas.
+export function ajustarBarra(t, modo, deltaMin) {
+  const d=Math.round(deltaMin)*60, inicio=t.inicio, dur=t.duracion;
+  if(modo==='mover'||dur===null) return {...t,inicio:Math.max(0,Math.min(86400,inicio+d))};
+  if(modo==='fin') return {...t,duracion:Math.max(60,Math.min(86400,dur+d))};
+  const fin=inicio+dur, nuevo=Math.max(0,Math.min(fin-60,inicio+d));
+  return {...t,inicio:nuevo,duracion:fin-nuevo};
+}
