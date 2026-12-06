@@ -17,19 +17,23 @@ function asaOrden(indice, nombre) {
     aria-label="Mover ${esc(nombre)}" title="Arrastra o usa las flechas arriba y abajo">${icono('asa')}</button>`;
 }
 
-function enlazarOrden(lista, elementos, guardarOrden) {
-  if (!lista || elementos.length < 2) return;
-  const guardar = async (indices, foco) => {
+function enlazarOrden(lista, elementos, guardarOrden, zonas) {
+  if (!lista || elementos.length < (zonas ? 1 : 2)) return;
+  const guardar = async (ids, foco, destino, platoId) => {
     if (lista.getAttribute('aria-busy') === 'true') return;
     lista.setAttribute('aria-busy', 'true');
     lista.querySelectorAll('[data-asa-menu]').forEach(asa => { asa.disabled = true; });
-    try { await guardarOrden(indices.map(i => elementos[i].id), foco); }
+    try { await guardarOrden(ids, foco, destino, platoId); }
     finally {
       lista.removeAttribute('aria-busy');
       lista.querySelectorAll('[data-asa-menu]').forEach(asa => { asa.disabled = false; });
     }
   };
-  hacerArrastrable(lista, '[data-asa-menu]', indices => guardar(indices));
+  hacerArrastrable(lista, '[data-asa-menu]', (orden, destino, movido) => {
+    if (zonas) guardar(orden.map(li => li.dataset.idPlato), undefined, destino.dataset.apartado,
+      destino === lista ? undefined : movido.dataset.idPlato);
+    else guardar(orden.map(i => elementos[i].id));
+  }, { zonas });
   lista.querySelectorAll('[data-asa-menu]').forEach(asa => {
     asa.onkeydown = e => {
       const inicio = Number(asa.dataset.indice);
@@ -38,7 +42,7 @@ function enlazarOrden(lista, elementos, guardarOrden) {
       e.preventDefault();
       const indices = elementos.map((_, i) => i);
       [indices[inicio], indices[destino]] = [indices[destino], indices[inicio]];
-      guardar(indices, destino);
+      guardar(indices.map(i => elementos[i].id), destino);
     };
   });
 }
@@ -204,17 +208,17 @@ export async function pintarMenu($app, params, vigente) {
           <div><h4>${esc(r.nombre)}</h4><small>${esc(motivo)}</small></div></a>`).join('')}</div>`).join('')}`;
     }
     if (!menu.platos.length) return vacio('cocinar', 'Menú sin platos', menu.mia ? 'Añade platos con el botón de abajo o desde el botón Guardar de cualquier receta.' : 'Este menú aún no tiene platos que puedas ver.');
-    return catalogo().apartados.map(([k, t]) => {
+    return (menu.mia ? '<p class="suave pequeno">Arrastra el asa para ordenar un plato o soltarlo en otro apartado.</p>' : '') + catalogo().apartados.map(([k, t]) => {
       const platos = menu.platos.filter((p) => p.apartado === k);
-      if (!platos.length) return '';
-      const reordenable = menu.mia && platos.length > 1 && !ordenando;
-      return `<h3 class="seccion">${t}</h3><ul class="lista-recetas lista-menu-ordenable" data-apartado="${esc(k)}">${platos.map((p, i) => {
+      if (!platos.length && !menu.mia) return '';
+      const reordenable = menu.mia && !ordenando;
+      return `<section class="apartado-menu"><h3 class="seccion">${esc(t)}</h3><ul class="lista-recetas lista-menu-ordenable" data-apartado="${esc(k)}">${platos.map((p, i) => {
         const r = p.receta, factor = menu.comensales && r.raciones ? menu.comensales / r.raciones : null;
-        return `<li class="fila-plato${reordenable ? ' con-asa' : ''}">${reordenable ? asaOrden(i, r.nombre) : ''}<a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}">
+        return `<li class="fila-plato${reordenable ? ' con-asa' : ''}" data-id-plato="${esc(p.id)}">${reordenable ? asaOrden(i, r.nombre) : ''}<a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}">
           <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
           <div><h4>${esc(r.nombre)}</h4><small>${[r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? icono('raciones') + r.raciones + ' rac.' : '', factor && Math.abs(factor - 1) > 0.01 ? `×${String(Math.round(factor * 10) / 10).replace('.', ',')}` : ''].filter(Boolean).join('<span class="punto">·</span>')}</small></div></a>
           ${menu.mia ? `<button class="boton-icono plano" data-plato="${esc(r.id)}" aria-label="Opciones del plato">${icono('ajustes')}</button>` : ''}</li>`;
-      }).join('')}</ul>`;
+      }).join('')}</ul><p class="apartado-vacio pequeno">Suelta un plato aquí</p></section>`;
     }).join('');
   };
 
@@ -251,19 +255,20 @@ export async function pintarMenu($app, params, vigente) {
     const $a = document.getElementById('b-anadir-plato');
     if ($a) $a.onclick = () => elegirPlato(menu, () => cargar());
     $app.querySelectorAll('[data-plato]').forEach((b) => { b.onclick = () => opcionesPlato(menu, b.dataset.plato, () => cargar()); });
-    if (menu.mia && !ordenando) $app.querySelectorAll('[data-apartado]').forEach(lista => {
+    const zonas = [...$app.querySelectorAll('[data-apartado]')];
+    if (menu.mia && !ordenando) zonas.forEach(lista => {
       const apartado = lista.dataset.apartado;
       const platos = menu.platos.filter(p => p.apartado === apartado);
-      enlazarOrden(lista, platos, async (orden, foco) => {
+      enlazarOrden(lista, platos, async (orden, foco, destino = apartado, platoId) => {
         if (ordenando) return;
         ordenando = true;
         const version = menu.version;
         try {
-          const { datos } = await Api.llamar('menus.ordenarPlatos', { menu_id: id, apartado, orden, version });
-          const porId = new Map(platos.map(p => [p.id, p]));
-          let i = 0;
+          const { datos } = await Api.llamar('menus.ordenarPlatos', { menu_id: id, apartado: destino, orden, version, plato_id: platoId });
           if (menu.version === version) {
-            menu.platos = menu.platos.map(p => p.apartado === apartado ? porId.get(orden[i++]) : p);
+            const porId = new Map(menu.platos.map(p => [p.id, p]));
+            const otros = menu.platos.filter(p => p.apartado !== destino && p.id !== platoId);
+            menu.platos = [...otros, ...orden.map(id => ({ ...porId.get(id), apartado: destino }))];
             menu.version = datos.version;
             escribir(CLAVE_MENU(id), menu);
           }
@@ -275,7 +280,7 @@ export async function pintarMenu($app, params, vigente) {
           pintar();
           if (vigente() && foco !== undefined) $app.querySelector(`[data-apartado="${apartado}"] [data-indice="${foco}"]`)?.focus();
         }
-      });
+      }, zonas);
     });
     $app.querySelectorAll('[data-compra]').forEach((b) => {
       b.onclick = () => { const k = b.dataset.compra; marcados.has(k) ? marcados.delete(k) : marcados.add(k); escribir(CLAVE_COMPRA(id), [...marcados]); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', marcados.has(k)); };

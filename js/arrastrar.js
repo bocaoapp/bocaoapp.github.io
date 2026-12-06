@@ -9,8 +9,9 @@ const MARGEN_SCROLL = 70; // px desde el borde de la pantalla para desplazarse s
  * @param {HTMLElement} lista  contenedor (ul/ol) cuyos hijos directos son las líneas
  * @param {string} selAsa      selector del asa dentro de cada línea; el asa lleva data-indice
  * @param {(orden:number[]) => void} alSoltar
+ * @param {{zonas?: HTMLElement[]}} opciones  listas de destino para mover filas entre apartados
  */
-export function hacerArrastrable(lista, selAsa, alSoltar) {
+export function hacerArrastrable(lista, selAsa, alSoltar, { zonas } = {}) {
   if (!lista) return;
   lista.querySelectorAll(selAsa).forEach((asa) => {
     asa.addEventListener('pointerdown', (e) => {
@@ -21,6 +22,8 @@ export function hacerArrastrable(lista, selAsa, alSoltar) {
       const esDedo = e.pointerType !== 'mouse';
       let activo = false, temporizador = null, desplazado = 0, rafScroll = null, ultimoY = e.clientY;
       const yInicio = e.clientY;
+      const siguienteOriginal = linea.nextElementSibling;
+      let destino = lista;
       let agarre = 0;
 
       const empezar = () => {
@@ -32,6 +35,26 @@ export function hacerArrastrable(lista, selAsa, alSoltar) {
       };
       const colocar = () => {
         const arriba = ultimoY - agarre;
+        if (zonas) {
+          const zona = zonas.find(l => {
+            const r = l.parentElement.getBoundingClientRect();
+            return ultimoY >= r.top && ultimoY <= r.bottom;
+          });
+          if (zona) {
+            const vecino = [...zona.children].find(li => {
+              const r = li.getBoundingClientRect();
+              return li !== linea && ultimoY < r.top + r.height / 2;
+            }) || null;
+            if (zona !== destino || linea.nextElementSibling !== vecino) zona.insertBefore(linea, vecino);
+            destino.classList.remove('reordenando');
+            destino = zona;
+            destino.classList.add('reordenando');
+          }
+          const natural = linea.getBoundingClientRect().top - desplazado;
+          desplazado = arriba - natural;
+          linea.style.transform = `translateY(${desplazado}px)`;
+          return;
+        }
         // Intercambiar con la vecina cuando se pasa de su mitad
         let prev = linea.previousElementSibling, next = linea.nextElementSibling;
         while (prev) { const r = prev.getBoundingClientRect(); if (arriba < r.top + r.height / 2) { lista.insertBefore(linea, prev); prev = linea.previousElementSibling; } else break; }
@@ -65,15 +88,20 @@ export function hacerArrastrable(lista, selAsa, alSoltar) {
         document.removeEventListener('pointercancel', cancelar);
         if (!activo) return;
         activo = false;
-        linea.classList.remove('arrastrando'); lista.classList.remove('reordenando');
+        linea.classList.remove('arrastrando'); destino.classList.remove('reordenando');
         linea.style.transform = '';
-        if (aplicar) {
+        if (zonas) {
+          if (!aplicar) lista.insertBefore(linea, siguienteOriginal);
+          else if (destino !== lista || linea.nextElementSibling !== siguienteOriginal) {
+            alSoltar([...destino.children], destino, linea);
+          }
+        } else if (aplicar) {
           const orden = [...lista.children].map((li) => { const a = li.querySelector(selAsa); return a ? +a.dataset.indice : -1; }).filter((i) => i >= 0);
           if (orden.some((v, k) => v !== k)) alSoltar(orden);
         }
       };
       const soltar = () => terminar(true);
-      const cancelar = () => terminar(true);
+      const cancelar = () => terminar(!zonas);
       document.addEventListener('pointermove', mover, { passive: false });
       document.addEventListener('pointerup', soltar);
       document.addEventListener('pointercancel', cancelar);

@@ -856,3 +856,14 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .fila-plato.con-asa { grid-template-columns: auto minmax(0, 1fr) auto; }
 .asa-menu { width: 44px; flex: 0 0 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; }
 .asa-menu:disabled { opacity: .35; cursor: default; }
+
+.apartado-menu .apartado-vacio { display: none; }
+.apartado-menu > ul:empty + .apartado-vacio {
+  display: block;
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--c-texto-suave);
+  border: 1px dashed var(--c-linea);
+  border-radius: var(--r-md);
+}
+.apartado-menu:has(.reordenando) { outline: 1px solid var(--c-accion); border-radius: var(--r-md); }
