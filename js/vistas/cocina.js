@@ -5,6 +5,7 @@ import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, textoError, abrirHoja, cerrarHoja, minutos } from '../ui.js';
 import { lineaIngrediente, ingredientesDelPaso, tiempoEnTexto, reloj } from '../receta-texto.js';
+import { urlFoto } from '../fotos.js';
 
 const CLAVE = (id) => 'bocao_cocina_' + id;
 
@@ -70,6 +71,7 @@ function soltarPantalla() { try { if (bloqueo) bloqueo.release(); } catch (e) { 
 export async function pintarCocina($app, params, vigente) {
   const id = params[0];
   let r = Estado.receta(id);
+  const desdeCopia = !!r;
   if (!r) {
     $app.innerHTML = '<div class="contenido"><div class="esqueleto esqueleto-bajo"></div></div>';
     try { r = (await Api.llamar('recetas.ver', { id })).datos; Estado.guardarReceta(r); }
@@ -82,8 +84,38 @@ export async function pintarCocina($app, params, vigente) {
   if (previo && previo.paso > 0) aviso(`Sigues donde lo dejaste: ${previo.paso > r.pasos.length ? 'al final' : 'paso ' + previo.paso}`);
   const factor = () => (base && s.raciones ? s.raciones / base : 1);
   const total = r.pasos.length; // paso 0 = preparar ingredientes; 1..total = pasos; total+1 = terminado
+  let pasosActualizados;
   guardar(id, s);
   mantenerEncendida();
+
+  function mostrarFotoPaso() {
+    const bloque = $app.querySelector('.cocina-foto');
+    const paso = r.pasos[s.paso - 1];
+    if (!bloque || !paso) return;
+    const actual = pasosActualizados?.find(p => p.id === paso.id) || pasosActualizados?.[s.paso - 1];
+    const coincide = actual && (actual.id === paso.id ||
+      (actual.texto === paso.texto && actual.seccion === paso.seccion));
+    const foto = coincide ? actual.foto_archivo_id : paso.foto_archivo_id;
+    if ((bloque.dataset.archivo || '') === (foto || '')) return;
+    bloque.dataset.archivo = foto || '';
+    bloque.hidden = !foto;
+    const img = bloque.querySelector('img');
+    const estado = bloque.querySelector('p');
+    img.hidden = true;
+    img.removeAttribute('src');
+    if (!foto) return;
+    estado.hidden = false;
+    estado.textContent = 'Cargando foto del paso…';
+    const vigenteFoto = () => vigente() && bloque.isConnected && bloque.dataset.archivo === foto;
+    urlFoto(foto, 'media').catch(() => urlFoto(foto, 'mini')).then(url => {
+      if (!vigenteFoto()) return;
+      img.src = url;
+      img.hidden = false;
+      estado.hidden = true;
+    }).catch(() => {
+      if (vigenteFoto()) estado.textContent = 'No se ha podido cargar la foto del paso.';
+    });
+  }
 
   const temporizadoresHtml = () => {
     const ahora = Date.now();
@@ -120,11 +152,11 @@ export async function pintarCocina($app, params, vigente) {
     const seg = p.temporizador_seg || tiempoEnTexto(p.texto);
     return `${p.seccion ? `<p class="cocina-etiqueta">${esc(p.seccion)}</p>` : ''}
       <p class="cocina-texto">${esc(p.texto)}</p>
+      <div class="cocina-foto" hidden><img alt="Foto del paso ${s.paso}" hidden><p class="suave pequeno" role="status"></p></div>
       ${p.temperatura_c ? `<div class="chips"><span class="chip">🌡️ ${p.temperatura_c} °C</span></div>` : ''}
       ${seg ? `<button class="boton boton-sec cocina-tempo" data-iniciar="${seg}">${icono('temporizador')}Temporizador de ${minutos(Math.round(seg / 60)) || seg + ' s'}${p.temporizador_seg ? '' : ' <small>(según el texto)</small>'}</button>` : ''}
       ${suyos.length ? `<div class="cocina-ings"><p class="cocina-etiqueta">En este paso</p><ul>${suyos.map((i) => { const l = lineaIngrediente(i, factor()); return `<li><b>${esc(l.cant)}</b> ${esc(i.nombre)}${l.extra ? ` <small>(${esc(l.extra)})</small>` : ''}</li>`; }).join('')}</ul></div>` : ''}
-      ${p.consejo ? `<aside class="consejo">${icono('idea')}<div><b>Consejo</b><p>${esc(p.consejo)}</p></div></aside>` : ''}
-      ${p.foto_archivo_id ? `<div class="cocina-foto"><img data-foto="${esc(p.foto_archivo_id)}" data-tam="media" alt=""></div>` : ''}`;
+      ${p.consejo ? `<aside class="consejo">${icono('idea')}<div><b>Consejo</b><p>${esc(p.consejo)}</p></div></aside>` : ''}`;
   };
 
   const pintar = () => {
@@ -146,6 +178,7 @@ export async function pintarCocina($app, params, vigente) {
     </section>`;
     document.getElementById('barra-progreso').style.width = Math.round(progreso * 100) + '%'; // (estilos en línea prohibidos por la CSP)
     enlazar();
+    mostrarFotoPaso();
   };
 
   const ir = (n) => { s.paso = Math.max(0, Math.min(total + 1, n)); guardar(id, s); pintar(); window.scrollTo(0, 0); };
@@ -267,4 +300,12 @@ export async function pintarCocina($app, params, vigente) {
   const alCambio = () => setTimeout(alSalir, 0);
   window.addEventListener('hashchange', alCambio);
   pintar();
+  if (desdeCopia) {
+    Api.llamar('recetas.ver', { id }).then(({ datos }) => {
+      if (!vigente()) return;
+      pasosActualizados = datos.pasos;
+      Estado.guardarReceta(datos);
+      mostrarFotoPaso();
+    }).catch(() => {}); // La sesión puede continuar con la copia local.
+  }
 }
