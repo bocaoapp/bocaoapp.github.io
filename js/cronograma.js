@@ -43,3 +43,13 @@ export function planInicial(pasos = []) {
 }
 export function finPlan(tareas){return Math.max(0,...tareas.filter(t=>t.dia!=='anterior').map(t=>t.inicio+(t.duracion||0)));}
 export function horaInicio(hora,total){const [h,m]=hora.split(':').map(Number);const n=h*60+m-Math.ceil(total/60),v=((n%1440)+1440)%1440;return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')+(n<0?' (día anterior)':'');}
+
+/** Agrupa tareas del mismo día sin tocar los pasos de la receta. Los intervalos solapados no se suman. */
+export function agruparTareas(tareas, ids, nombre, id) {
+  const seleccion=tareas.filter(t=>ids.includes(t.id));
+  if(seleccion.length<2 || seleccion.some(t=>t.dia!==seleccion[0].dia)) throw new Error('Selecciona al menos dos tareas del mismo día.');
+  const inicio=Math.min(...seleccion.map(t=>t.inicio));
+  const duracion=seleccion.some(t=>t.duracion===null)?null:Math.max(...seleccion.map(t=>t.inicio+t.duracion))-inicio;
+  const nueva={id,nombre:nombre.trim()||'Tarea agrupada',texto:seleccion.map(t=>t.texto).filter(Boolean).join('\n'),inicio,duracion,dia:seleccion[0].dia,aviso:seleccion.some(t=>t.aviso),pasos_origen:[...new Set(seleccion.flatMap(t=>t.pasos_origen||[t.id]))]};
+  return tareas.flatMap(t=>t.id===seleccion[0].id?[nueva]:ids.includes(t.id)?[]:[t]);
+}

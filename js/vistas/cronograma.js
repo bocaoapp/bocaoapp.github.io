@@ -1,5 +1,5 @@
 // Gantt editable. Ajustes personales locales, nunca modifica la receta del servidor.
-import { planInicial, finPlan, horaInicio, transcurrido, relojCronograma, estadoInicial } from '../cronograma.js';
+import { agruparTareas, planInicial, finPlan, horaInicio, transcurrido, relojCronograma, estadoInicial } from '../cronograma.js';
 import { esc, aviso } from '../ui.js';
 import { Estado } from '../estado.js';
 import { prepararSonido, pitar } from './cocina.js';
@@ -7,7 +7,7 @@ export function pintarCronograma(panel, receta){
   const u=Estado.usuario;
   const clave=u&&u.id?'bocao_gantt_'+u.id+'_'+receta.id:null;
   const firma=JSON.stringify((receta.pasos||[]).map(p=>[p.id,p.texto,p.temporizador_seg]));
-  let tareas=planInicial(receta.pasos||[]), hora='', s=estadoInicial(), avisados=new Set(), hechos=new Set(), edicion=false;
+  let tareas=planInicial(receta.pasos||[]), hora='', s=estadoInicial(), avisados=new Set(), hechos=new Set(), edicion=false, seleccion=new Set();
   try {const v=clave&&JSON.parse(localStorage.getItem(clave)||'null'); if(v&&v.firma===firma&&Array.isArray(v.tareas)){tareas=v.tareas;hora=v.hora||'';}} catch(e){}
   const guardar=()=>{try{if(clave)localStorage.setItem(clave,JSON.stringify({firma,tareas,hora}));}catch(e){aviso('No se pudieron guardar los ajustes.');}};
   const activo=()=>s.desde!==null||s.acumulado>0;
@@ -21,7 +21,7 @@ export function pintarCronograma(panel, receta){
     <div class="campo"><label for="cr-servir">Hora de servir</label><input id="cr-servir" type="time" value="${esc(hora)}"><p id="cr-inicio" class="suave"></p></div>
     ${grafico}
     <div class="fila-botones"><button class="boton boton-sec" id="cr-editar" ${activo()?'disabled':''}>${edicion?'Terminar edición':'Editar tareas'}</button><button class="boton boton-sec" id="cr-restaurar" ${activo()?'disabled':''}>Restaurar plan</button></div>
-    ${edicion?`<p class="suave pequeno">Inicio y duración en minutos. Los intervalos pueden solaparse.</p>${tareas.map((t,i)=>`<div class="cr-editor" data-cr-fila="${i}"><label>Nombre<input data-cr="nombre" maxlength="80" value="${esc(t.nombre)}"></label><p class="suave pequeno">${esc(t.texto)}</p><div class="cr-campos"><label>Inicio<input data-cr="inicio" type="number" min="0" max="1440" step="0.5" value="${min(t.inicio)}"></label><label>Duración<input data-cr="duracion" type="number" min="0" max="1440" step="0.5" value="${t.duracion===null?'':min(t.duracion)}"></label><label>Día<select data-cr="dia"><option value="hoy" ${t.dia==='hoy'?'selected':''}>Hoy</option><option value="anterior" ${t.dia==='anterior'?'selected':''}>Anterior</option></select></label></div><label><input data-cr="aviso" type="checkbox" ${t.aviso?'checked':''}> Aviso sonoro</label></div>`).join('')}`:''}
+    ${edicion?`<p class="suave pequeno">Inicio y duración en minutos. Los intervalos pueden solaparse. Selecciona varias tareas del mismo día para agruparlas. Eliminar aquí no modifica Elaboración.</p><div class="fila-botones"><button class="boton boton-sec" id="cr-agrupar">Agrupar selección</button><button class="boton boton-sec" id="cr-anadir">Añadir tarea</button></div>${tareas.map((t,i)=>`<div class="cr-editor" data-cr-fila="${i}"><div class="fila-botones"><label><input data-cr-seleccion type="checkbox" ${seleccion.has(t.id)?'checked':''}> Seleccionar</label><button class="boton boton-sec" data-cr-eliminar type="button">Eliminar tarea</button></div><label>Nombre<input data-cr="nombre" maxlength="80" value="${esc(t.nombre)}"></label><p class="suave pequeno">${esc(t.texto)}</p><div class="cr-campos"><label>Inicio<input data-cr="inicio" type="number" min="0" max="1440" step="0.5" value="${min(t.inicio)}"></label><label>Duración<input data-cr="duracion" type="number" min="0" max="1440" step="0.5" value="${t.duracion===null?'':min(t.duracion)}"></label><label>Día<select data-cr="dia"><option value="hoy" ${t.dia==='hoy'?'selected':''}>Hoy</option><option value="anterior" ${t.dia==='anterior'?'selected':''}>Anterior</option></select></label></div><label><input data-cr="aviso" type="checkbox" ${t.aviso?'checked':''}> Aviso sonoro</label></div>`).join('')}`:''}
     ${anterior.length?`<h3>Día anterior</h3><ul>${anterior.map(t=>`<li>${esc(t.nombre)}: ${esc(t.texto)}</li>`).join('')}</ul>`:''}
     <p id="cr-reloj" class="reloj-grande"></p><p id="cr-estado" aria-live="polite"></p>
     <div class="fila-botones"><button id="cr-pausa" class="boton" ${edicion?'disabled':''}>Empezar</button><button id="cr-reset" class="boton boton-sec">Reiniciar reloj</button></div>
@@ -30,9 +30,13 @@ export function pintarCronograma(panel, receta){
     const q=id=>panel.querySelector('#'+id);
     const actualHora=()=>{q('cr-inicio').textContent=hora?'Inicio orientativo: '+horaInicio(hora,total)+(hoy.some(t=>t.duracion===null)?' · añade margen para las tareas sin duración':''):'';};
     q('cr-servir').onchange=e=>{hora=e.target.value;guardar();actualHora();};actualHora();
-    q('cr-editar').onclick=()=>{edicion=!edicion;dibujar();};
-    q('cr-restaurar').onclick=()=>{if(confirm('¿Restaurar el plan inicial?')){tareas=planInicial(receta.pasos||[]);guardar();dibujar();}};
-    panel.querySelectorAll('[data-cr-fila]').forEach(el=>{el.onchange=e=>{const campo=e.target.dataset.cr;if(!campo)return;const t=tareas[Number(el.dataset.crFila)],v=e.target.value;if(campo==='inicio'||campo==='duracion'){if(v===''&&campo==='duracion')t.duracion=null;else if(v!==''&&Number.isFinite(Number(v)))t[campo]=Math.round(Math.max(0,Math.min(1440,Number(v)))*60);}else if(campo==='aviso')t.aviso=e.target.checked;else t[campo]=v;guardar();dibujar();};});
+    q('cr-editar').onclick=()=>{edicion=!edicion;seleccion.clear();dibujar();};
+    q('cr-restaurar').onclick=()=>{if(confirm('¿Restaurar el plan inicial?')){tareas=planInicial(receta.pasos||[]);seleccion.clear();guardar();dibujar();}};
+    if(edicion){
+      q('cr-agrupar').onclick=()=>{try{const elegidas=tareas.filter(t=>seleccion.has(t.id));if(elegidas.length<2||elegidas.some(t=>t.dia!==elegidas[0].dia)){aviso('Selecciona al menos dos tareas del mismo día.');return;}const nombre=prompt('Nombre de la tarea agrupada',elegidas[0].nombre);if(nombre===null)return;tareas=agruparTareas(tareas,[...seleccion],nombre.slice(0,80),crypto.randomUUID());seleccion.clear();guardar();dibujar();}catch(e){aviso(e.message);}};
+      q('cr-anadir').onclick=()=>{tareas.push({id:crypto.randomUUID(),nombre:'Nueva tarea',texto:'',inicio:0,duracion:null,dia:'hoy',aviso:true,pasos_origen:[]});guardar();dibujar();};
+    }
+    panel.querySelectorAll('[data-cr-fila]').forEach(el=>{const t=tareas[Number(el.dataset.crFila)];el.querySelector('[data-cr-seleccion]').onchange=e=>{e.target.checked?seleccion.add(t.id):seleccion.delete(t.id);};el.querySelector('[data-cr-eliminar]').onclick=()=>{if(confirm('¿Eliminar esta tarea solo del cronograma?')){tareas=tareas.filter(x=>x.id!==t.id);seleccion.delete(t.id);guardar();dibujar();}};el.onchange=e=>{const campo=e.target.dataset.cr;if(!campo)return;const t=tareas[Number(el.dataset.crFila)],v=e.target.value;if(campo==='inicio'||campo==='duracion'){if(v===''&&campo==='duracion')t.duracion=null;else if(v!==''&&Number.isFinite(Number(v)))t[campo]=Math.round(Math.max(0,Math.min(1440,Number(v)))*60);}else if(campo==='aviso')t.aviso=e.target.checked;else t[campo]=v;guardar();dibujar();};});
     panel.querySelectorAll('[data-cr-tarea]').forEach(el=>{el.querySelector('input').onchange=e=>{e.target.checked?hechos.add(el.dataset.crTarea):hechos.delete(el.dataset.crTarea);};});
     q('cr-pausa').onclick=()=>{prepararSonido();if(s.desde!==null){s.acumulado=transcurrido(s);s.desde=null;}else s.desde=Date.now();dibujar();};
     q('cr-reset').onclick=()=>{s=estadoInicial();avisados.clear();hechos.clear();dibujar();};
