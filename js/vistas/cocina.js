@@ -22,7 +22,7 @@ const olvidar = (id) => { try { localStorage.removeItem(CLAVE(id)); } catch (e) 
 
 /* ---------- Sonido y vibración del temporizador ---------- */
 let audio = null;
-function prepararSonido() {
+export function prepararSonido() {
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { audio = null; }
 }
 /* Sonidos de la alarma: se elige en el reloj de arriba (se recuerda en este móvil). Todos pasan por un compresor
@@ -46,7 +46,7 @@ function nota(destino, t, frec, dur, armonicos) {
     o.connect(g).connect(destino); o.start(t); o.stop(t + dur + 0.02);
   });
 }
-function pitar(tipo = sonidoElegido()) {
+export function pitar(tipo = sonidoElegido()) {
   if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400, 150, 400]);
   if (!audio) return;
   const t = audio.currentTime, d = salidaFuerte();

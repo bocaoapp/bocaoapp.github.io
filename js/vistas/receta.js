@@ -7,6 +7,7 @@ import { abrirGuardar } from './guardar.js';
 import { urlFoto } from '../fotos.js';
 import { abrirCompartir } from './compartir.js';
 import { cocinaGuardada } from './cocina.js';
+import { abrirCronograma } from './cronograma.js';
 import { nombreTipo, nombreCategoria } from '../clasificacion.js';
 
 const DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
@@ -89,6 +90,7 @@ export async function pintarReceta($app, params, vigente) {
         <h2 class="subtitulo-receta">Ingredientes</h2>
         <ul class="ingredientes">${ingredientes || '<li class="suave">Sin ingredientes.</li>'}</ul>
         <h2 class="subtitulo-receta">Elaboración</h2>
+        ${r.pasos.length ? `<button class="boton boton-sec boton-ancho" id="b-cronograma">${icono('temporizador')}Cronograma</button>` : ''}
         <ol class="pasos-ficha">${pasos || '<li class="suave">Sin pasos.</li>'}</ol>
         ${r.conservacion ? `<h2 class="subtitulo-receta">Conservación</h2><p>${esc(r.conservacion)}</p>` : ''}
         ${r.consejos ? `<h2 class="subtitulo-receta">Consejos</h2><p class="texto-largo">${esc(r.consejos)}</p>` : ''}
@@ -100,6 +102,7 @@ export async function pintarReceta($app, params, vigente) {
     if ($m) { $m.onclick = () => { if (raciones > 1) { raciones--; pintar(); } }; $p.onclick = () => { if (raciones < 99) { raciones++; pintar(); } }; }
     $app.querySelectorAll('[data-ing]').forEach((b) => { b.onclick = () => { const k = b.dataset.ing; hechos.has(k) ? hechos.delete(k) : hechos.add(k); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', hechos.has(k)); }; });
     document.getElementById('b-guardar').onclick = () => abrirGuardar(r, () => pintar());
+    const cr = document.getElementById('b-cronograma'); if (cr) cr.onclick = () => abrirCronograma(r);
     document.getElementById('b-compartir').onclick = () => abrirCompartir(r, raciones);
     const todas = [r.foto_archivo_id, ...galeria, ...r.pasos.map((p) => p.foto_archivo_id)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
     $app.querySelectorAll('[data-visor]').forEach((el) => { el.onclick = () => abrirVisor(todas, Math.max(0, todas.indexOf(el.dataset.visor))); });
