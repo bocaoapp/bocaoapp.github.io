@@ -743,3 +743,10 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 
 /* Gantt táctil, escala horizontal independiente y filas compactas */
 .cr-herramientas{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap}.cr-herramientas div{display:flex;align-items:center;gap:5px}.cr-herramientas button{border:1px solid var(--c-linea);border-radius:8px;background:var(--c-superficie);color:var(--c-texto);min-height:36px;padding:5px 10px}.cr-herramientas span{font-size:12px}.cr-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--c-linea);border-radius:10px;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.cr-interactivo{display:block;max-width:none;user-select:none;touch-action:pan-x pan-y}.cr-mover{cursor:grab;touch-action:none}.cr-tirador{cursor:ew-resize;touch-action:none}#cr-detalle{align-items:end}#cr-detalle[hidden]{display:none}#cr-detalle label{font-size:12px;min-width:0}#cr-detalle b{display:block;overflow-wrap:anywhere}#cr-detalle input{width:100%;min-width:0;padding:8px;border:1px solid var(--c-linea);border-radius:8px;background:var(--c-superficie);color:var(--c-texto)}
+
+/* El contenedor mide el ancho de la ficha; el SVG solo desborda al ampliar. */
+#ficha-cronograma, .cr-scroll { min-width: 0; }
+.cr-scroll { width: 100%; box-sizing: border-box; }
+.cr-sincronizacion { margin: 8px 0 12px; }
+.cr-sincronizacion button { margin: 0 4px 4px 0; }
+.cr-sincronizacion [hidden] { display: none; }

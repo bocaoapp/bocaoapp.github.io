@@ -62,3 +62,15 @@ export function ajustarBarra(t, modo, deltaMin) {
   const fin=inicio+dur, nuevo=Math.max(0,Math.min(fin-60,inicio+d));
   return {...t,inicio:nuevo,duracion:fin-nuevo};
 }
+
+// Ajusta el eje de tiempo a la anchura del contenedor a 1×. Las filas conservan su altura.
+export function escalaGantt(disponible, total, zoom) {
+  const x0 = Math.min(96, Math.round(disponible * .32));
+  const margen = 24;
+  const ancho = Math.round(x0 + Math.max(1, disponible - x0) * zoom);
+  const objetivo = zoom >= 2 ? 5 : zoom >= .9 ? 10 : 15;
+  const max = Math.max(objetivo, Math.ceil(total / 60 / objetivo) * objetivo);
+  const eje = Math.max(1, ancho - x0 - margen);
+  const paso = objetivo * Math.max(1, Math.ceil((max / objetivo) / Math.max(1, Math.floor(eje / 36))));
+  return { escala: eje / (max * 60), x0, paso, max, ancho };
+}
