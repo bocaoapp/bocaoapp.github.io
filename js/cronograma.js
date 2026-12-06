@@ -41,7 +41,31 @@ export function planInicial(pasos = []) {
   }
   return salida;
 }
-export function finPlan(tareas){return Math.max(0,...tareas.filter(t=>t.dia!=='anterior').map(t=>t.inicio+(t.duracion||0)));}
+export function tareasDelDia(tareas, dia = 'hoy') {
+  return tareas.filter(t => (t.dia === 'anterior' ? 'anterior' : 'hoy') === dia);
+}
+export function finPlan(tareas, dia = 'hoy') {
+  return Math.max(0, ...tareasDelDia(tareas, dia).map(t => t.inicio + (t.duracion || 0)));
+}
+
+export function partesDuracion(segundos) {
+  if (segundos === null) return { horas: '', minutos: '' };
+  return { horas: Math.floor(segundos / 3600), minutos: Number(((segundos % 3600) / 60).toFixed(3)) };
+}
+
+export function segundosDuracion(horas, minutos) {
+  if (horas === '' && minutos === '') return null;
+  const h = Number(horas), m = Number(minutos);
+  const segundos = Math.round(h * 3600 + m * 60);
+  if (!Number.isInteger(h) || h < 0 || !Number.isSafeInteger(segundos) || m < 0 || m >= 60) return undefined;
+  return segundos;
+}
+
+export function duracionLegible(segundos) {
+  const horas = Math.floor(segundos / 3600), minutos = Math.floor((segundos % 3600) / 60);
+  const resto = segundos % 60;
+  return [horas && horas + ' h', minutos && minutos + ' min', resto && resto + ' s'].filter(Boolean).join(' ') || '0 min';
+}
 export function horaInicio(hora,total){const [h,m]=hora.split(':').map(Number);const n=h*60+m-Math.ceil(total/60),v=((n%1440)+1440)%1440;return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')+(n<0?' (día anterior)':'');}
 
 /** Agrupa tareas del mismo día sin tocar los pasos de la receta. Los intervalos solapados no se suman. */
@@ -58,7 +82,7 @@ export function agruparTareas(tareas, ids, nombre, id) {
 export function ajustarBarra(t, modo, deltaMin) {
   const d=Math.round(deltaMin)*60, inicio=t.inicio, dur=t.duracion;
   if(modo==='mover'||dur===null) return {...t,inicio:Math.max(0,Math.min(86400,inicio+d))};
-  if(modo==='fin') return {...t,duracion:Math.max(60,Math.min(86400,dur+d))};
+  if(modo==='fin') return {...t,duracion:Math.max(60,Math.min(Number.MAX_SAFE_INTEGER-inicio,dur+d))};
   const fin=inicio+dur, nuevo=Math.max(0,Math.min(fin-60,inicio+d));
   return {...t,inicio:nuevo,duracion:fin-nuevo};
 }

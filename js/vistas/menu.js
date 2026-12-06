@@ -5,11 +5,43 @@ import { icono } from '../iconos.js';
 import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, claseFoto, cantidad, unidad, minutos } from '../ui.js';
 import { catalogo, nombreApartado, apartadoDe } from '../clasificacion.js';
 import { normalizar, coincide } from './recetario.js';
+import { hacerArrastrable } from '../arrastrar.js';
 
 const CLAVE_MENU = (id) => 'bocao_menu_' + id;
 const CLAVE_COMPRA = (id) => 'bocao_compra_' + id;
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* lleno */ } };
+
+function asaOrden(indice, nombre) {
+  return `<button class="asa-mover asa-menu" type="button" data-asa-menu data-indice="${indice}"
+    aria-label="Mover ${esc(nombre)}" title="Arrastra o usa las flechas arriba y abajo">${icono('asa')}</button>`;
+}
+
+function enlazarOrden(lista, elementos, guardarOrden) {
+  if (!lista || elementos.length < 2) return;
+  const guardar = async (indices, foco) => {
+    if (lista.getAttribute('aria-busy') === 'true') return;
+    lista.setAttribute('aria-busy', 'true');
+    lista.querySelectorAll('[data-asa-menu]').forEach(asa => { asa.disabled = true; });
+    try { await guardarOrden(indices.map(i => elementos[i].id), foco); }
+    finally {
+      lista.removeAttribute('aria-busy');
+      lista.querySelectorAll('[data-asa-menu]').forEach(asa => { asa.disabled = false; });
+    }
+  };
+  hacerArrastrable(lista, '[data-asa-menu]', indices => guardar(indices));
+  lista.querySelectorAll('[data-asa-menu]').forEach(asa => {
+    asa.onkeydown = e => {
+      const inicio = Number(asa.dataset.indice);
+      const destino = inicio + (e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0);
+      if (destino === inicio || destino < 0 || destino >= elementos.length) return;
+      e.preventDefault();
+      const indices = elementos.map((_, i) => i);
+      [indices[inicio], indices[destino]] = [indices[destino], indices[inicio]];
+      guardar(indices, destino);
+    };
+  });
+}
 
 export function fechaBonita(f) {
   if (!f) return '';
@@ -27,11 +59,29 @@ export function tarjetaMenu(m) {
 
 /** Lista de menús (pestaña del Recetario). */
 export function pintarListaMenus($c, vigente) {
-  const menus = Estado.menus;
-  $c.innerHTML = `${menus.length ? `<div class="lista-menus">${menus.map(tarjetaMenu).join('')}</div>`
+  const usuarioId = Estado.usuario?.id;
+  const porId = new Map(Estado.menus.map(m => [m.id, m]));
+  const orden = Estado.usuario?.preferencias?.orden_menus || [];
+  const menus = [...new Set([...orden, ...porId.keys()])].filter(id => porId.has(id)).map(id => porId.get(id));
+  $c.innerHTML = `${menus.length ? `<ul class="lista-menus lista-menu-ordenable" id="orden-menus">${menus.map((m, i) =>
+    `<li class="fila-menu-ordenable">${menus.length > 1 ? asaOrden(i, m.nombre) : ''}${tarjetaMenu(m)}</li>`).join('')}</ul>`
     : vacio('cocinar', 'Aún no hay menús', 'Crea uno para una ocasión (Navidad, un cumpleaños…): eliges los platos, cuántos seréis y Bocao te prepara la lista de la compra.')}
     <button class="boton boton-ancho separado" id="b-nuevo-menu">${icono('mas')}Nuevo menú</button>`;
   document.getElementById('b-nuevo-menu').onclick = () => editarMenu(null, (id) => { location.hash = '#/menu/' + encodeURIComponent(id); });
+  enlazarOrden($c.querySelector('#orden-menus'), menus, async (orden, foco) => {
+    try {
+      await Api.llamar('menus.ordenarLista', { orden });
+      if (Estado.usuario?.id === usuarioId && usuarioId) {
+        Estado.actualizarUsuario({ ...Estado.usuario, preferencias: { ...Estado.usuario.preferencias, orden_menus: orden } });
+      }
+    } catch (e) {
+      aviso(textoError(e), 'error');
+      if (e.codigo === 'conflicto') await Estado.refrescar(true).catch(() => {});
+    }
+    if (!vigente()) return;
+    pintarListaMenus($c, vigente);
+    if (foco !== undefined) $c.querySelector(`[data-asa-menu][data-indice="${foco}"]`)?.focus();
+  });
 }
 
 /** Crear o editar los datos de un menú. alTerminar(id) */
@@ -123,6 +173,7 @@ export async function pintarMenu($app, params, vigente) {
   const id = decodeURIComponent(params[0] || '');
   let pestana = params[1] === 'compra' ? 'compra' : params[1] === 'plan' ? 'plan' : 'platos';
   let menu = leer(CLAVE_MENU(id), null);
+  let ordenando = false;
   let tGuardar = null;
   const marcados = new Set(leer(CLAVE_COMPRA(id), []));
 
@@ -156,13 +207,14 @@ export async function pintarMenu($app, params, vigente) {
     return catalogo().apartados.map(([k, t]) => {
       const platos = menu.platos.filter((p) => p.apartado === k);
       if (!platos.length) return '';
-      return `<h3 class="seccion">${t}</h3><div class="lista-recetas">${platos.map((p) => {
+      const reordenable = menu.mia && platos.length > 1 && !ordenando;
+      return `<h3 class="seccion">${t}</h3><ul class="lista-recetas lista-menu-ordenable" data-apartado="${esc(k)}">${platos.map((p, i) => {
         const r = p.receta, factor = menu.comensales && r.raciones ? menu.comensales / r.raciones : null;
-        return `<div class="fila-plato"><a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}">
+        return `<li class="fila-plato${reordenable ? ' con-asa' : ''}">${reordenable ? asaOrden(i, r.nombre) : ''}<a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}">
           <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
           <div><h4>${esc(r.nombre)}</h4><small>${[r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? icono('raciones') + r.raciones + ' rac.' : '', factor && Math.abs(factor - 1) > 0.01 ? `×${String(Math.round(factor * 10) / 10).replace('.', ',')}` : ''].filter(Boolean).join('<span class="punto">·</span>')}</small></div></a>
-          ${menu.mia ? `<button class="boton-icono plano" data-plato="${esc(r.id)}" aria-label="Opciones del plato">${icono('ajustes')}</button>` : ''}</div>`;
-      }).join('')}</div>`;
+          ${menu.mia ? `<button class="boton-icono plano" data-plato="${esc(r.id)}" aria-label="Opciones del plato">${icono('ajustes')}</button>` : ''}</li>`;
+      }).join('')}</ul>`;
     }).join('');
   };
 
@@ -199,6 +251,32 @@ export async function pintarMenu($app, params, vigente) {
     const $a = document.getElementById('b-anadir-plato');
     if ($a) $a.onclick = () => elegirPlato(menu, () => cargar());
     $app.querySelectorAll('[data-plato]').forEach((b) => { b.onclick = () => opcionesPlato(menu, b.dataset.plato, () => cargar()); });
+    if (menu.mia && !ordenando) $app.querySelectorAll('[data-apartado]').forEach(lista => {
+      const apartado = lista.dataset.apartado;
+      const platos = menu.platos.filter(p => p.apartado === apartado);
+      enlazarOrden(lista, platos, async (orden, foco) => {
+        if (ordenando) return;
+        ordenando = true;
+        const version = menu.version;
+        try {
+          const { datos } = await Api.llamar('menus.ordenarPlatos', { menu_id: id, apartado, orden, version });
+          const porId = new Map(platos.map(p => [p.id, p]));
+          let i = 0;
+          if (menu.version === version) {
+            menu.platos = menu.platos.map(p => p.apartado === apartado ? porId.get(orden[i++]) : p);
+            menu.version = datos.version;
+            escribir(CLAVE_MENU(id), menu);
+          }
+        } catch (e) {
+          aviso(textoError(e), 'error');
+          if (e.codigo === 'conflicto') await cargar().catch(() => {});
+        } finally {
+          ordenando = false;
+          pintar();
+          if (vigente() && foco !== undefined) $app.querySelector(`[data-apartado="${apartado}"] [data-indice="${foco}"]`)?.focus();
+        }
+      });
+    });
     $app.querySelectorAll('[data-compra]').forEach((b) => {
       b.onclick = () => { const k = b.dataset.compra; marcados.has(k) ? marcados.delete(k) : marcados.add(k); escribir(CLAVE_COMPRA(id), [...marcados]); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', marcados.has(k)); };
     });

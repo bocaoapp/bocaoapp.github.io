@@ -1,5 +1,5 @@
 // Gantt editable con plan personal y reloj de sesión.
-import { ajustarBarra, agruparTareas, reordenarTarea, planInicial, finPlan, horaInicio, transcurrido, relojCronograma, estadoInicial, escalaGantt } from '../cronograma.js';
+import { ajustarBarra, agruparTareas, reordenarTarea, planInicial, tareasDelDia, finPlan, horaInicio, transcurrido, relojCronograma, estadoInicial, escalaGantt, partesDuracion, segundosDuracion, duracionLegible } from '../cronograma.js';
 import { esc, aviso } from '../ui.js';
 import { Estado } from '../estado.js';
 import { Api } from '../api.js';
@@ -8,6 +8,28 @@ import { prepararSonido, pitar } from './cocina.js';
 
 const FILA_GANTT = 35;
 const INICIO_FILAS = 25;
+
+function camposDuracion(duracion, desactivado = false) {
+  const { horas, minutos } = partesDuracion(duracion);
+  return `<fieldset class="cr-duracion-campos" ${desactivado ? 'disabled' : ''}>
+    <legend>Duración</legend>
+    <label>Horas<input data-cr="duracion" data-cr-horas type="number" min="0" step="1" value="${horas}"></label>
+    <label>Minutos<input data-cr="duracion" data-cr-minutos type="number" min="0" max="59.999" step="any" value="${minutos}"></label>
+  </fieldset>`;
+}
+
+function mostrarDuracion(campos, duracion) {
+  const { horas, minutos } = partesDuracion(duracion);
+  campos.querySelector('[data-cr-horas]').value = horas;
+  campos.querySelector('[data-cr-minutos]').value = minutos;
+}
+
+function leerDuracion(campos) {
+  const horas = campos.querySelector('[data-cr-horas]');
+  const minutos = campos.querySelector('[data-cr-minutos]');
+  if (!horas.validity.valid || !minutos.validity.valid) return undefined;
+  return segundosDuracion(horas.value, minutos.value);
+}
 
 export function pintarCronograma(panel, receta, consultado = false){
   const u=Estado.usuario;
@@ -36,12 +58,20 @@ export function pintarCronograma(panel, receta, consultado = false){
     pintarEstadoSync();
   };
   const activo=()=>s.desde!==null||s.acumulado>0;
+  let diaGantt = 'hoy';
   const min=n=>String(Math.round(n/6)/10);
   let zoom=1, elegida=null, historial=[], scrollX=0, gesto=null;
   const fotoPlan = () => JSON.stringify({ tareas, firmaPlan });
   const recordar=()=>{historial.push(fotoPlan());if(historial.length>30)historial.shift();};
   const qg=id=>panel.querySelector('#'+id);
   const conservarScroll=()=>{const el=qg('cr-scroll');if(el)scrollX=el.scrollLeft;};
+  const cambiarDia = (dia, id = null) => {
+    diaGantt = dia;
+    elegida = id;
+    scrollX = 0;
+    dibujarGrafico();
+    qg('cr-scroll').scrollLeft = 0;
+  };
   const puedeRecibir = () => panel.isConnected && !activo() && !edicion && !gesto &&
     !panel.querySelector('input:focus, select:focus, textarea:focus');
   const actualizarSync = () => { if (panel.isConnected && !document.hidden) sync?.actualizar(); };
@@ -65,18 +95,27 @@ export function pintarCronograma(panel, receta, consultado = false){
   };
   const dibujarGrafico=()=>{
     const svg=qg('cr-svg');if(!svg)return;
-    const hoy=tareas.filter(t=>t.dia!=='anterior'), total=finPlan(tareas);
+    const visibles = tareasDelDia(tareas, diaGantt), total = finPlan(tareas, diaGantt);
+    const conReloj = diaGantt === 'hoy' && activo();
+    qg('cr-vista-hoy').setAttribute('aria-pressed', diaGantt === 'hoy');
+    qg('cr-vista-anterior').setAttribute('aria-pressed', diaGantt === 'anterior');
+    qg('cr-vacio').hidden = !!visibles.length;
+    qg('cr-vacio').textContent = diaGantt === 'hoy' ? 'No hay tareas para hoy.' : 'No hay tareas para el día anterior.';
+    qg('cr-scroll').hidden = !visibles.length;
+    qg('cr-detalle').hidden = !visibles.some(t => t.id === elegida);
+    qg('cr-zoom').textContent = Math.round(zoom * 100) + '%';
+    if (!visibles.length) return;
     const disponible = qg('cr-scroll').clientWidth;
     if (!disponible) return;
     const medidas = gesto?.medidas || escalaGantt(disponible, total, zoom);
     const { escala, x0, paso, max, ancho } = medidas;
-    const alto = 37 + hoy.length * FILA_GANTT;
+    const alto = 37 + visibles.length * FILA_GANTT;
     svg.medidasGantt = medidas;
     svg.setAttribute('width',ancho);svg.setAttribute('height',alto);svg.setAttribute('viewBox','0 0 '+ancho+' '+alto);
     const tiempo=transcurrido(s);
-    svg.innerHTML=Array.from({length:Math.floor(max/paso)+1},(_,i)=>{const m=i*paso,x=x0+m*60*escala;return `<line x1="${x}" x2="${x}" y1="23" y2="${alto-4}" stroke="currentColor" opacity=".14"/><text x="${x}" y="15" font-size="10" text-anchor="middle" fill="currentColor">${m}′</text>`;}).join('')+hoy.map((t,i)=>{
-      const y=INICIO_FILAS+i*FILA_GANTT,x=x0+t.inicio*escala,w=Math.max(8,(t.duracion||0)*escala), color=i%3===1?'cr-b2':i%3===2?'cr-b3':'', etiqueta=min(t.inicio)+'–'+(t.duracion===null?'?':min(t.inicio+t.duracion))+'′', progreso=activo()&&t.duracion!==null?Math.max(0,Math.min(t.duracion,tiempo-t.inicio))*escala:0;
-      const fila = !activo() && hoy.length > 1
+    svg.innerHTML=Array.from({length:Math.floor(max/paso)+1},(_,i)=>{const m=i*paso,x=x0+m*60*escala;const etiqueta=m<60?m+'′':Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'');return `<line x1="${x}" x2="${x}" y1="23" y2="${alto-4}" stroke="currentColor" opacity=".14"/><text x="${x}" y="15" font-size="10" text-anchor="middle" fill="currentColor">${etiqueta}</text>`;}).join('')+visibles.map((t,i)=>{
+      const y=INICIO_FILAS+i*FILA_GANTT,x=x0+t.inicio*escala,w=Math.max(8,(t.duracion||0)*escala), color=i%3===1?'cr-b2':i%3===2?'cr-b3':'', etiqueta=min(t.inicio)+'–'+(t.duracion===null?'?':min(t.inicio+t.duracion))+'′', progreso=conReloj&&t.duracion!==null?Math.max(0,Math.min(t.duracion,tiempo-t.inicio))*escala:0;
+      const fila = !activo() && visibles.length > 1
         ? `<g class="cr-reordenar" data-cr-bar="${esc(t.id)}" data-cr-fila-gantt>
              <title>Arrastra arriba o abajo para reordenar ${esc(t.nombre)}</title>
              <rect x="0" y="${y}" width="${x0}" height="30" fill="${gesto?.modo === 'orden' && gesto.id === t.id ? 'currentColor' : 'transparent'}" fill-opacity="0.12"/>
@@ -84,11 +123,15 @@ export function pintarCronograma(panel, receta, consultado = false){
              <text x="18" y="${y+17}" fill="currentColor" font-size="10" pointer-events="none">${esc(t.nombre.slice(0,11))}</text>
            </g>`
         : `<text x="5" y="${y+17}" fill="currentColor" font-size="11">${esc(t.nombre.slice(0,14))}</text>`;
-      return `${fila}<g data-cr-bar="${esc(t.id)}"><title>${esc(t.nombre)} · ${etiqueta} · ${t.duracion===null?'sin duración':min(t.duracion)+' min'}</title><rect class="cr-barra cr-mover ${color}" data-cr-modo="mover" x="${x}" y="${y}" width="${w}" height="26" rx="5" stroke="${elegida===t.id?'currentColor':'none'}" stroke-width="1.5"/><rect data-cr-progreso="${esc(t.id)}" x="${x}" y="${y}" width="${progreso}" height="26" rx="5" fill="#000" opacity=".23" pointer-events="none"/><text x="${w>=65?x+w/2:x+w+4}" y="${y+17}" text-anchor="${w>=65?'middle':'start'}" fill="${w>=65?'#fff':'currentColor'}" font-size="10" pointer-events="none">${w>=65?etiqueta:t.duracion===null?'?':min(t.duracion)+'′'}</text>${t.duracion!==null&&w>=30?`<rect class="cr-tirador" data-cr-modo="inicio" x="${x}" y="${y}" width="10" height="26" fill="transparent"/><rect class="cr-tirador" data-cr-modo="fin" x="${x+w-10}" y="${y}" width="10" height="26" fill="transparent"/><path d="M${x+5} ${y+7}v12 M${x+w-5} ${y+7}v12" stroke="#fff" opacity=".8" pointer-events="none"/>`:''}</g>`;
-    }).join('')+`<line id="cr-linea" x1="${x0+Math.min(tiempo,total)*escala}" x2="${x0+Math.min(tiempo,total)*escala}" y1="23" y2="${alto-4}" stroke="currentColor" stroke-width="2" visibility="${activo()?'visible':'hidden'}" pointer-events="none"/>`;
-    const t=tareas.find(t=>t.id===elegida&&t.dia!=='anterior');
-    const detalles=qg('cr-detalle');if(detalles){detalles.hidden=!t;if(t&&!detalles.contains(document.activeElement)){qg('cr-nombre').textContent=t.nombre;qg('cr-inicio-rapido').value=min(t.inicio);qg('cr-duracion-rapida').value=t.duracion===null?'':min(t.duracion);}}
-    qg('cr-zoom').textContent=Math.round(zoom*100)+'%';
+      return `${fila}<g data-cr-bar="${esc(t.id)}"><title>${esc(t.nombre)} · ${etiqueta} · ${t.duracion===null?'sin duración':duracionLegible(t.duracion)}</title><rect class="cr-barra cr-mover ${color}" data-cr-modo="mover" x="${x}" y="${y}" width="${w}" height="26" rx="5" stroke="${elegida===t.id?'currentColor':'none'}" stroke-width="1.5"/><rect data-cr-progreso="${esc(t.id)}" x="${x}" y="${y}" width="${progreso}" height="26" rx="5" fill="#000" opacity=".23" pointer-events="none"/><text x="${w>=65?x+w/2:x+w+4}" y="${y+17}" text-anchor="${w>=65?'middle':'start'}" fill="${w>=65?'#fff':'currentColor'}" font-size="10" pointer-events="none">${w>=65?etiqueta:t.duracion===null?'?':min(t.duracion)+'′'}</text>${t.duracion!==null&&w>=30?`<rect class="cr-tirador" data-cr-modo="inicio" x="${x}" y="${y}" width="10" height="26" fill="transparent"/><rect class="cr-tirador" data-cr-modo="fin" x="${x+w-10}" y="${y}" width="10" height="26" fill="transparent"/><path d="M${x+5} ${y+7}v12 M${x+w-5} ${y+7}v12" stroke="#fff" opacity=".8" pointer-events="none"/>`:''}</g>`;
+    }).join('')+`<line id="cr-linea" x1="${x0+Math.min(tiempo,total)*escala}" x2="${x0+Math.min(tiempo,total)*escala}" y1="23" y2="${alto-4}" stroke="currentColor" stroke-width="2" visibility="${conReloj?'visible':'hidden'}" pointer-events="none"/>`;
+    const t = visibles.find(t => t.id === elegida);
+    const detalles = qg('cr-detalle');
+    if(t && !detalles.contains(document.activeElement)) {
+      qg('cr-nombre').textContent = t.nombre;
+      qg('cr-inicio-rapido').value = min(t.inicio);
+      mostrarDuracion(detalles, t.duracion);
+    }
   };
   const vincularGrafico=()=>{
     const svg=qg('cr-svg'), sc=qg('cr-scroll');
@@ -103,7 +146,7 @@ export function pintarCronograma(panel, receta, consultado = false){
         medidas: svg.medidasGantt, modo, pointer: e.pointerId, antes: fotoPlan(), cambio: false };
       if (modo === 'orden') {
         gesto.originales = tareas;
-        gesto.indices = tareas.flatMap((t, i) => t.dia === 'anterior' ? [] : [i]);
+        gesto.indices = tareas.flatMap((t, i) => (t.dia === 'anterior' ? 'anterior' : 'hoy') === diaGantt ? [i] : []);
         gesto.origen = gesto.indices.indexOf(tareas.indexOf(t));
         gesto.destino = gesto.origen;
       }
@@ -137,11 +180,42 @@ export function pintarCronograma(panel, receta, consultado = false){
     svg.addEventListener('lostpointercapture',e=>terminar(e,true));
     for(const [id,d] of [['cr-menos',-.25],['cr-mas',.25]])qg(id).onclick=()=>{zoom=Math.max(.5,Math.min(3,zoom+d));conservarScroll();dibujar();};
     qg('cr-zoom').onclick=()=>{zoom=1;scrollX=0;dibujar();};
-    qg('cr-deshacer').onclick=()=>{if(activo()||!historial.length)return;({ tareas, firmaPlan } = JSON.parse(historial.pop()));seleccion.clear();guardar();conservarScroll();dibujar();};
-    for(const [id,campo] of [['cr-inicio-rapido','inicio'],['cr-duracion-rapida','duracion']])qg(id).onchange=e=>{
-      if(activo())return;const t=tareas.find(t=>t.id===elegida);if(!t)return;
-      const v=e.target.value;if(v===''&&campo!=='duracion')return;if(v!==''&&!Number.isFinite(Number(v)))return;
-      recordar();t[campo]=v===''?null:Math.round(Math.max(0,Math.min(1440,Number(v)))*60);guardar();conservarScroll();dibujar();
+    qg('cr-deshacer').onclick = () => {
+      if (activo() || !historial.length) return;
+      ({ tareas, firmaPlan } = JSON.parse(historial.pop()));
+      const tarea = tareas.find(t => t.id === elegida);
+      if (tarea?.dia && tarea.dia !== diaGantt) cambiarDia(tarea.dia, tarea.id);
+      seleccion.clear();
+      guardar();
+      conservarScroll();
+      dibujar();
+    };
+    qg('cr-vista-hoy').onclick = () => cambiarDia('hoy');
+    qg('cr-vista-anterior').onclick = () => cambiarDia('anterior');
+    qg('cr-detalle').onchange = e => {
+      if (activo()) return;
+      const t = tareas.find(t => t.id === elegida);
+      if (!t) return;
+      const campo = e.target.dataset.cr || 'inicio';
+      const valor = campo === 'duracion' ? leerDuracion(qg('cr-detalle')) : e.target.valueAsNumber * 60;
+      if (valor === undefined || (valor !== null && !Number.isFinite(valor))) {
+        if (campo === 'duracion') mostrarDuracion(qg('cr-detalle'), t.duracion);
+        else e.target.value = min(t.inicio);
+        return;
+      }
+      recordar();
+      t[campo] = campo === 'inicio' ? Math.round(Math.max(0, Math.min(86400, valor))) : valor;
+      guardar();
+      const tarjeta = panel.querySelector(`[data-cr-fila="${tareas.indexOf(t)}"]`);
+      if (campo === 'duracion' && tarjeta) mostrarDuracion(tarjeta, t.duracion);
+      if (campo === 'inicio') {
+        e.target.value = min(t.inicio);
+        if (tarjeta) tarjeta.querySelector('[data-cr="inicio"]').value = min(t.inicio);
+      }
+      actualizarResumen();
+      dibujarGrafico();
+      qg('cr-deshacer').disabled = false;
+      actualizar();
     };
     dibujarGrafico();
     sc.scrollLeft=scrollX;
@@ -151,7 +225,7 @@ export function pintarCronograma(panel, receta, consultado = false){
     const anterior = tareas.filter(t => t.dia === 'anterior');
     const total = finPlan(tareas);
     const faltaDuracion = hoy.some(t => t.duracion === null);
-    qg('cr-duracion').innerHTML = `Duración programada: <b>${relojCronograma(total)} min</b>${faltaDuracion ? ' + tareas sin duración' : ''}. Estimación, revisa los tiempos.`;
+    qg('cr-duracion').innerHTML = `Duración programada para hoy: <b>${duracionLegible(total)}</b>${faltaDuracion ? ' + tareas sin duración' : ''}. Estimación, revisa los tiempos.`;
     qg('cr-inicio').textContent = hora ? 'Inicio orientativo: ' + horaInicio(hora, total) +
       (faltaDuracion ? ' · añade margen para las tareas sin duración' : '') : '';
     qg('cr-dia-anterior').hidden = !anterior.length;
@@ -170,7 +244,7 @@ export function pintarCronograma(panel, receta, consultado = false){
       </details>
       ${firmaPlan !== firma ? '<p class="suave pequeno">La elaboración ha cambiado desde que se guardó este plan. Puedes revisarlo o restaurar el plan inicial.</p>' : ''}
     </div>` : '';
-    const grafico=`<div class="cr-herramientas"><b>Gantt</b><div><button id="cr-menos" aria-label="Reducir zoom">−</button><button id="cr-zoom" type="button" aria-label="Ajustar el Gantt al ancho disponible"></button><button id="cr-mas" aria-label="Ampliar zoom">+</button><button id="cr-deshacer" ${activo()||!historial.length?'disabled':''}>Deshacer</button></div></div><div class="cr-scroll" id="cr-scroll"><svg id="cr-svg" class="cr-interactivo" role="group" aria-label="Cronograma interactivo"></svg></div><p class="suave pequeno">Desliza por el fondo para navegar. Arrastra el asa junto al nombre para reordenar la fila. Mueve la barra para cambiar su inicio o arrastra sus extremos para cambiar la duración.</p><div id="cr-detalle" class="cr-campos" hidden><label>Tarea<b id="cr-nombre"></b></label><label>Inicio (min)<input id="cr-inicio-rapido" type="number" min="0" max="1440" step="1" ${activo()?'disabled':''}></label><label>Duración (min)<input id="cr-duracion-rapida" type="number" min="0" max="1440" step="1" ${activo()?'disabled':''}></label></div>`;
+    const grafico=`<div class="cr-herramientas"><b>Gantt</b><div><button id="cr-menos" aria-label="Reducir zoom">−</button><button id="cr-zoom" type="button" aria-label="Ajustar el Gantt al ancho disponible"></button><button id="cr-mas" aria-label="Ampliar zoom">+</button><button id="cr-deshacer" ${activo()||!historial.length?'disabled':''}>Deshacer</button></div></div><div class="cr-vistas" role="group" aria-label="Día del Gantt"><button type="button" id="cr-vista-anterior">Día anterior</button><button type="button" id="cr-vista-hoy">Hoy</button></div><p class="suave pequeno" id="cr-vacio" hidden></p><div class="cr-scroll" id="cr-scroll"><svg id="cr-svg" class="cr-interactivo" role="group" aria-label="Cronograma interactivo"></svg></div><p class="suave pequeno">Desliza por el fondo para navegar. Arrastra el asa junto al nombre para reordenar la fila. Mueve la barra para cambiar su inicio o arrastra sus extremos para cambiar la duración.</p><div id="cr-detalle" class="cr-campos" hidden><label>Tarea<b id="cr-nombre"></b></label><label>Inicio (min)<input id="cr-inicio-rapido" type="number" min="0" max="1440" step="1" ${activo()?'disabled':''}></label>${camposDuracion(null, activo())}</div>`;
     const recuperacionAbierta = qg('cr-recuperacion')?.open;
     panel.innerHTML=`<section class="cronograma"><h2 class="subtitulo-receta">Plan de cocina</h2><p id="cr-duracion" class="suave"></p>
     <div class="campo"><label for="cr-servir">Hora de servir</label><input id="cr-servir" type="time" value="${esc(hora)}"><p id="cr-inicio" class="suave"></p></div>
@@ -191,7 +265,7 @@ export function pintarCronograma(panel, receta, consultado = false){
         ${t.texto ? `<p class="suave pequeno">${esc(t.texto)}</p>` : ''}
         <div class="cr-campos">
           <label>Inicio (min)<input data-cr="inicio" type="number" min="0" max="1440" step="0.5" value="${min(t.inicio)}"></label>
-          <label>Duración (min)<input data-cr="duracion" type="number" min="0" max="1440" step="0.5" value="${t.duracion===null?'':min(t.duracion)}"></label>
+          ${camposDuracion(t.duracion)}
           <label>Día<select data-cr="dia"><option value="hoy" ${t.dia==='hoy'?'selected':''}>Hoy</option><option value="anterior" ${t.dia==='anterior'?'selected':''}>Día anterior</option></select></label>
         </div>
         <label class="cr-aviso-tarea">
@@ -235,7 +309,7 @@ export function pintarCronograma(panel, receta, consultado = false){
       q('cr-anadir').onclick = () => {
         recordar();
         elegida = crypto.randomUUID();
-        tareas.unshift({id:elegida,nombre:'Nueva tarea',texto:'',inicio:0,duracion:null,dia:'hoy',aviso:true,pasos_origen:[]});
+        tareas.unshift({id:elegida,nombre:'Nueva tarea',texto:'',inicio:0,duracion:null,dia:diaGantt,aviso:true,pasos_origen:[]});
         guardar();
         conservarScroll();
         dibujar();
@@ -277,6 +351,11 @@ export function pintarCronograma(panel, receta, consultado = false){
           panel.querySelector(`[data-cr-fila="${destino}"] [data-cr="posicion"]`).focus();
           return;
         }
+        const duracion = campo === 'duracion' ? leerDuracion(el) : undefined;
+        if (campo === 'duracion' && duracion === undefined) {
+          mostrarDuracion(el, t.duracion);
+          return;
+        }
         recordar();
         if (campo === 'aviso') {
           t.aviso = target.checked;
@@ -285,18 +364,18 @@ export function pintarCronograma(panel, receta, consultado = false){
           q('cr-deshacer').disabled = false;
           return;
         }
-        if (campo === 'inicio' || campo === 'duracion') {
-          if (target.value === '' && campo === 'duracion') t.duracion = null;
-          else if (target.value !== '' && Number.isFinite(Number(target.value))) {
-            t[campo] = Math.round(Math.max(0, Math.min(1440, Number(target.value))) * 60);
-          }
-          target.value = t[campo] === null ? '' : min(t[campo]);
+        if (campo === 'duracion') {
+          t.duracion = duracion;
+        } else if (campo === 'inicio') {
+          if (Number.isFinite(target.valueAsNumber)) t.inicio = Math.round(Math.max(0, Math.min(1440, target.valueAsNumber)) * 60);
+          target.value = min(t.inicio);
         } else t[campo] = target.value;
         if (campo === 'nombre') el.setAttribute('aria-label', 'Tarea ' + t.nombre);
         guardar();
         actualizarAgrupacion();
         actualizarResumen();
-        dibujarGrafico();
+        if (campo === 'dia') cambiarDia(t.dia, t.id);
+        else dibujarGrafico();
         q('cr-deshacer').disabled = false;
         actualizar();
       };
@@ -315,7 +394,7 @@ export function pintarCronograma(panel, receta, consultado = false){
     const tiempo=transcurrido(s), total=finPlan(tareas);
     q('cr-reloj').textContent=relojCronograma(tiempo)+' / '+relojCronograma(total);
     q('cr-pausa').textContent=s.desde!==null?'Pausar':s.acumulado?'Continuar':'Empezar';
-    const svg=q('cr-svg');if(svg?.medidasGantt){const { escala, x0 } = svg.medidasGantt, linea=q('cr-linea');if(linea){const x=x0+Math.min(tiempo,total)*escala;linea.setAttribute('x1',x);linea.setAttribute('x2',x);linea.setAttribute('visibility',activo()?'visible':'hidden');}svg.querySelectorAll('[data-cr-progreso]').forEach(el=>{const t=tareas.find(t=>t.id===el.dataset.crProgreso);if(t)el.setAttribute('width',activo()&&t.duracion!==null?Math.max(0,Math.min(t.duracion,tiempo-t.inicio))*escala:0);});}
+    const svg=q('cr-svg');if(diaGantt === 'hoy' && svg?.medidasGantt){const { escala, x0 } = svg.medidasGantt, linea=q('cr-linea');if(linea){const x=x0+Math.min(tiempo,total)*escala;linea.setAttribute('x1',x);linea.setAttribute('x2',x);linea.setAttribute('visibility',activo()?'visible':'hidden');}svg.querySelectorAll('[data-cr-progreso]').forEach(el=>{const t=tareas.find(t=>t.id===el.dataset.crProgreso);if(t)el.setAttribute('width',activo()&&t.duracion!==null?Math.max(0,Math.min(t.duracion,tiempo-t.inicio))*escala:0);});}
     const activos=[], alertas=[];
     for(const t of tareas.filter(x=>x.dia!=='anterior')){
       const iniciado=tiempo>=t.inicio, final=t.duracion!==null&&tiempo>=t.inicio+t.duracion;
