@@ -63,6 +63,16 @@ export function ajustarBarra(t, modo, deltaMin) {
   return {...t,inicio:nuevo,duracion:fin-nuevo};
 }
 
+/** Mueve una tarea a una posición de la lista sin alterar sus tiempos. */
+export function reordenarTarea(tareas, id, destino) {
+  const origen = tareas.findIndex(t => t.id === id);
+  if (origen < 0 || !Number.isInteger(destino) || destino < 0 || destino >= tareas.length || destino === origen) return tareas;
+  const ordenadas = tareas.slice();
+  const [tarea] = ordenadas.splice(origen, 1);
+  ordenadas.splice(destino, 0, tarea);
+  return ordenadas;
+}
+
 // Ajusta el eje de tiempo a la anchura del contenedor a 1×. Las filas conservan su altura.
 export function escalaGantt(disponible, total, zoom) {
   const x0 = Math.min(96, Math.round(disponible * .32));

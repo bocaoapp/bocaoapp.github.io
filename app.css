@@ -815,3 +815,8 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
   font-weight: 600;
   cursor: pointer;
 }
+
+.cr-reordenar { cursor: grab; touch-action: none; }
+.cr-reordenar:active { cursor: grabbing; }
+.cr-editor .cr-posicion-tarea { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.cr-editor .cr-posicion-tarea input { width: 4.5rem; min-height: 44px; }
