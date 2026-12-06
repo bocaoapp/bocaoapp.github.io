@@ -28,8 +28,7 @@ export function pintarCronograma(panel, receta, consultado = false){
   };
   cargarPlan();
   const guardar = () => {
-    sync?.guardar({ firma: firmaPlan, tareas, hora }, visto);
-    visto = sync?.plan;
+    if (sync?.guardar({ firma: firmaPlan, tareas, hora }, visto)) visto = sync.plan;
     pintarEstadoSync();
   };
   const activo=()=>s.desde!==null||s.acumulado>0;
@@ -41,16 +40,15 @@ export function pintarCronograma(panel, receta, consultado = false){
   const conservarScroll=()=>{const el=qg('cr-scroll');if(el)scrollX=el.scrollLeft;};
   const puedeRecibir = () => panel.isConnected && !activo() && !edicion && !gesto &&
     !panel.querySelector('input:focus, select:focus, textarea:focus');
-  const actualizarSync = () => { if (panel.isConnected && !document.hidden) sync?.actualizar(puedeRecibir); };
+  const actualizarSync = () => { if (panel.isConnected && !document.hidden) sync?.actualizar(); };
   const pintarEstadoSync = () => {
     const estado = qg('cr-sync');
     if (!estado || !sync) return;
-    if (estado.textContent !== sync.mensaje) estado.textContent = sync.mensaje;
-    qg('cr-conflicto').hidden = !sync.conflicto;
-    qg('cr-reintentar').hidden = sync.conflicto;
-    qg('cr-usar-servidor').disabled = activo() || !!gesto;
-    qg('cr-conservar-local').disabled = activo() || !!gesto;
-    qg('cr-copia').hidden = !sync.recuperacion && !sync.conflicto;
+    const mensaje = sync.plan !== visto && sync.mensaje === 'Sincronizado'
+      ? 'Hay una versión nueva. Se mostrará cuando termines de editar o reinicies el reloj.'
+      : sync.mensaje;
+    if (estado.textContent !== mensaje) estado.textContent = mensaje;
+    qg('cr-copia').hidden = !sync.recuperacion;
   };
   const dibujarGrafico=()=>{
     const svg=qg('cr-svg');if(!svg)return;
@@ -112,11 +110,6 @@ export function pintarCronograma(panel, receta, consultado = false){
     const hoy=tareas.filter(t=>t.dia!=='anterior'), anterior=tareas.filter(t=>t.dia==='anterior');
     const sincronizacion = sync ? `<div class="cr-sincronizacion">
       <p class="suave pequeno" id="cr-sync" role="status"></p>
-      <button class="boton boton-sec" id="cr-reintentar" type="button">Sincronizar ahora</button>
-      <div id="cr-conflicto" hidden>
-        <button class="boton boton-sec" id="cr-usar-servidor" type="button">Usar versión sincronizada</button>
-        <button class="boton boton-sec" id="cr-conservar-local" type="button">Sincronizar mis cambios</button>
-      </div>
       <button class="boton boton-sec" id="cr-copia" type="button" hidden>Descargar copia de recuperación</button>
       ${firmaPlan !== firma ? '<p class="suave pequeno">La elaboración ha cambiado desde que se guardó este plan. Puedes revisarlo o restaurar el plan inicial.</p>' : ''}
     </div>` : '';
@@ -136,23 +129,8 @@ export function pintarCronograma(panel, receta, consultado = false){
     const actualHora=()=>{q('cr-inicio').textContent=hora?'Inicio orientativo: '+horaInicio(hora,total)+(hoy.some(t=>t.duracion===null)?' · añade margen para las tareas sin duración':''):'';};
     q('cr-servir').onchange=e=>{hora=e.target.value;guardar();actualHora();};actualHora();
     if (sync) {
-      q('cr-reintentar').onclick = () => {
-        q('cr-reintentar').blur();
-        actualizarSync();
-        pintarEstadoSync();
-      };
-      for (const [id, local] of [['cr-usar-servidor', false], ['cr-conservar-local', true]]) {
-        q(id).onclick = () => {
-          sync.resolver(local);
-          if (!sync.conflicto && !local) aplicarRemoto();
-          else visto = sync.plan;
-          pintarEstadoSync();
-        };
-      }
       q('cr-copia').onclick = () => {
-        const copias = JSON.parse(sync.recuperacion || '[]');
-        if (sync.conflicto) copias.push({ firma: firmaPlan, tareas, hora });
-        const url = URL.createObjectURL(new Blob([JSON.stringify(copias, null, 2)], { type: 'application/json' }));
+        const url = URL.createObjectURL(new Blob([sync.recuperacion], { type: 'application/json' }));
         const a = document.createElement('a');
         a.href = url;
         a.download = 'Bocao-cronograma-recuperacion.json';

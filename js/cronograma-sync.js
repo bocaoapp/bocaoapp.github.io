@@ -18,11 +18,12 @@ export function sincronizarCronograma(claveAnterior, recetaId, sesion, llamar, s
   let persistido = leer(clave);
   let estado = { version: 0, plan: null, pendiente: null };
   let estadoMensaje = 'Consultando cronograma…';
-  let falloLocal = false, remoto = null, ocupado = false, temporizador;
+  let falloLocal = false, falloRecuperacion = false, ocupado = false, temporizador;
   let recuperacion = leer(clave + '_recuperacion');
   try {
     const guardado = JSON.parse(persistido);
-    if (guardado && Number.isSafeInteger(guardado.version) && planValido(guardado.plan)) {
+    if (guardado && Number.isSafeInteger(guardado.version) &&
+        (planValido(guardado.plan) || (guardado.version === 0 && guardado.plan === null))) {
       estado = guardado;
     } else {
       const plan = JSON.parse(leer(claveAnterior));
@@ -36,16 +37,23 @@ export function sincronizarCronograma(claveAnterior, recetaId, sesion, llamar, s
   }
 
   function respaldar(plan) {
+    if (!plan) return true;
     try {
       const copias = JSON.parse(leer(clave + '_recuperacion')) || [];
-      if (copias.length && JSON.stringify(copias.at(-1)) === JSON.stringify(plan)) return true;
-      recuperacion = JSON.stringify([...copias, plan]);
+      const memoria = JSON.parse(recuperacion) || [];
+      const unicas = new Set([...copias, ...memoria, plan].map(p => JSON.stringify(p)));
+      recuperacion = JSON.stringify(Array.from(unicas, p => JSON.parse(p)));
       almacen.setItem(clave + '_recuperacion', recuperacion);
+      falloRecuperacion = false;
       return true;
-    } catch { return false; }
+    } catch {
+      falloRecuperacion = true;
+      return false;
+    }
   }
 
   function persistir(edicion = false) {
+    if (falloRecuperacion) return; // Conserva en disco el borrador anterior si no se pudo archivar.
     try {
       const actual = almacen.getItem(clave);
       if (actual !== persistido) {
@@ -67,21 +75,25 @@ export function sincronizarCronograma(claveAnterior, recetaId, sesion, llamar, s
   }
 
   function guardar(plan, visto = estado.plan) {
-    // Una lectura puede terminar entre el último pintado y la primera edición.
-    if (visto !== estado.plan && !estado.pendiente) remoto = { version: estado.version, plan: estado.plan };
+    // Un editor que aún muestra la revisión anterior no puede escribir sobre la nueva.
+    if (visto !== estado.plan && !estado.pendiente) {
+      respaldar(plan);
+      return false;
+    }
     // Copia inmutable: el editor modifica las tareas durante el siguiente gesto.
     estado = { ...estado, plan: JSON.parse(JSON.stringify(plan)), pendiente: crypto.randomUUID() };
     persistir(true);
     estadoMensaje = 'Cambios pendientes de sincronizar';
-    if (!remoto) programar();
+    programar();
+    return true;
   }
 
-  async function actualizar(puedeRecibir = () => true) {
-    if (ocupado || remoto || !sesionVigente()) return;
+  async function actualizar() {
+    if (ocupado || !sesionVigente()) return;
     clearTimeout(temporizador);
     const envio = estado;
     ocupado = true;
-    estadoMensaje = envio.pendiente ? 'Guardando…' : 'Consultando cronograma…';
+    if (envio.pendiente) estadoMensaje = 'Guardando…';
     let confirmado = false;
     try {
       const { datos } = await llamar(envio.pendiente ? 'cronogramas.guardar' : 'cronogramas.ver', {
@@ -89,14 +101,16 @@ export function sincronizarCronograma(claveAnterior, recetaId, sesion, llamar, s
         ...(envio.pendiente ? { version: envio.version, operacion_id: envio.pendiente, plan: envio.plan } : {})
       });
       if (datos.conflicto) {
-        remoto = datos;
+        respaldar(estado.plan);
+        estado = { version: datos.version, plan: datos.plan, pendiente: null };
+        persistir();
       } else if (envio.pendiente) {
         estado = { ...estado, version: datos.version, pendiente: estado === envio ? null : estado.pendiente };
         persistir();
         confirmado = true;
-      } else if (estado === envio && puedeRecibir() && datos.version !== estado.version) {
+      } else if (estado === envio && datos.version !== estado.version) {
         estado = { version: datos.version, plan: datos.plan, pendiente: null };
-        if (estado.plan) persistir();
+        persistir();
       }
       estadoMensaje = estado.pendiente ? 'Cambios pendientes de sincronizar' : 'Sincronizado';
     } catch (e) {
@@ -105,33 +119,17 @@ export function sincronizarCronograma(claveAnterior, recetaId, sesion, llamar, s
         : e.mensaje || 'Error al sincronizar';
     } finally {
       ocupado = false;
-      if (!remoto && estado.pendiente && (confirmado || estado !== envio)) programar();
+      if (estado.pendiente && (confirmado || estado !== envio)) programar();
     }
-  }
-
-  function resolver(conservarLocal) {
-    if (!remoto) return;
-    if (!respaldar(conservarLocal ? remoto.plan : estado.plan)) {
-      falloLocal = true;
-      return;
-    }
-    estado = conservarLocal
-      ? { ...estado, version: remoto.version, pendiente: crypto.randomUUID() }
-      : { version: remoto.version, plan: remoto.plan, pendiente: null };
-    remoto = null;
-    persistir(true);
-    if (estado.pendiente) programar();
-    estadoMensaje = estado.pendiente ? 'Cambios pendientes de sincronizar' : 'Sincronizado';
   }
 
   const controlador = {
-    sesion, guardar, actualizar, resolver,
+    sesion, guardar, actualizar,
     get plan() { return estado.plan; },
-    get conflicto() { return !!remoto; },
     get recuperacion() { return recuperacion; },
     get mensaje() {
-      const mensaje = remoto ? 'Hay dos versiones. Elige cuál conservar.' : estadoMensaje;
-      return falloLocal ? mensaje + ' · El navegador no ha podido guardar una copia local.' : mensaje;
+      if (falloRecuperacion) return 'Descarga la copia de recuperación antes de cerrar la app.';
+      return falloLocal ? estadoMensaje + ' · El navegador no ha podido guardar una copia local.' : estadoMensaje;
     }
   };
   sesiones.set(clave, controlador);
