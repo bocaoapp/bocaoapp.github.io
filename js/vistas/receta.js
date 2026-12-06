@@ -7,7 +7,7 @@ import { abrirGuardar } from './guardar.js';
 import { urlFoto } from '../fotos.js';
 import { abrirCompartir } from './compartir.js';
 import { cocinaGuardada } from './cocina.js';
-import { abrirCronograma } from './cronograma.js';
+import { pintarCronograma } from './cronograma.js';
 import { nombreTipo, nombreCategoria } from '../clasificacion.js';
 
 const DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
@@ -17,6 +17,7 @@ export async function pintarReceta($app, params, vigente) {
   let r = Estado.receta(id);
   let raciones = null;
   const hechos = new Set();
+  let pestana = 'ingredientes';
 
   const pintar = () => {
     if (!vigente()) return;
@@ -87,13 +88,12 @@ export async function pintarReceta($app, params, vigente) {
         ${base ? `<div class="raciones"><span>Raciones${raciones !== base ? ` <small>(original: ${base})</small>` : ''}</span>
           <div class="contador"><button id="menos" aria-label="Menos raciones">−</button><b>${raciones}</b><button id="mas" aria-label="Más raciones">+</button></div></div>` : ''}
         ${acciones()}
-        <h2 class="subtitulo-receta">Ingredientes</h2>
-        <ul class="ingredientes">${ingredientes || '<li class="suave">Sin ingredientes.</li>'}</ul>
-        <h2 class="subtitulo-receta">Elaboración</h2>
-        ${r.pasos.length ? `<button class="boton boton-sec boton-ancho" id="b-cronograma">${icono('temporizador')}Cronograma</button>` : ''}
-        <ol class="pasos-ficha">${pasos || '<li class="suave">Sin pasos.</li>'}</ol>
+        <div class="segmentado ficha-pestanas" aria-label="Contenido de la receta">${[['ingredientes','Ingredientes'],['elaboracion','Elaboración'],['cronograma','Cronograma']].map(([k,n])=>`<button data-ficha-tab="${k}" aria-pressed="${pestana===k}">${n}</button>`).join('')}</div>
+        ${pestana==='ingredientes' ? `<ul class="ingredientes">${ingredientes || '<li class="suave">Sin ingredientes.</li>'}</ul>` : ''}
+        ${pestana==='elaboracion' ? `<ol class="pasos-ficha">${pasos || '<li class="suave">Sin pasos.</li>'}</ol>
         ${r.conservacion ? `<h2 class="subtitulo-receta">Conservación</h2><p>${esc(r.conservacion)}</p>` : ''}
-        ${r.consejos ? `<h2 class="subtitulo-receta">Consejos</h2><p class="texto-largo">${esc(r.consejos)}</p>` : ''}
+        ${r.consejos ? `<h2 class="subtitulo-receta">Consejos</h2><p class="texto-largo">${esc(r.consejos)}</p>` : ''}` : ''}
+        ${pestana==='cronograma' ? '<div id="ficha-cronograma"></div>' : ''}
         ${r.fuente_url ? enlaceOrigen(r.fuente_url) : ''}
         ${r.puede_editar ? `<a class="boton boton-sec boton-ancho" href="#/editar/${encodeURIComponent(r.id)}">${icono('editar')}Editar receta</a>` : ''}
       </div>
@@ -102,7 +102,8 @@ export async function pintarReceta($app, params, vigente) {
     if ($m) { $m.onclick = () => { if (raciones > 1) { raciones--; pintar(); } }; $p.onclick = () => { if (raciones < 99) { raciones++; pintar(); } }; }
     $app.querySelectorAll('[data-ing]').forEach((b) => { b.onclick = () => { const k = b.dataset.ing; hechos.has(k) ? hechos.delete(k) : hechos.add(k); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', hechos.has(k)); }; });
     document.getElementById('b-guardar').onclick = () => abrirGuardar(r, () => pintar());
-    const cr = document.getElementById('b-cronograma'); if (cr) cr.onclick = () => abrirCronograma(r);
+    $app.querySelectorAll('[data-ficha-tab]').forEach(btn => { btn.onclick = () => { pestana = btn.dataset.fichaTab; pintar(); }; });
+    const cr = document.getElementById('ficha-cronograma'); if (cr) pintarCronograma(cr,r);
     document.getElementById('b-compartir').onclick = () => abrirCompartir(r, raciones);
     const todas = [r.foto_archivo_id, ...galeria, ...r.pasos.map((p) => p.foto_archivo_id)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
     $app.querySelectorAll('[data-visor]').forEach((el) => { el.onclick = () => abrirVisor(todas, Math.max(0, todas.indexOf(el.dataset.visor))); });

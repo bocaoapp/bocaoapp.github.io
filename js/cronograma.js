@@ -20,3 +20,26 @@ export function estadoInicial() { return { indice: 0, acumulado: 0, desde: null,
 export function avanzar(s, total) {
   return { ...estadoInicial(), indice: Math.min(total, s.indice + 1) };
 }
+
+export function planInicial(pasos = []) {
+  let cursor=0, origen=null, bloque=[];
+  const salida=[];
+  for(const p of crearCronograma(pasos)){
+    const h=p.texto.match(/^\s*minuto\s+(\d+)\s*:/i);
+    if(h && Number(h[1])===0){origen=cursor;bloque=[];}
+    const inicio=h && origen!==null ? origen+Number(h[1])*60 : cursor;
+    const tarea={...p,nombre:p.seccion ? p.seccion+' · '+p.orden : 'Paso '+p.orden, inicio, dia:'hoy', aviso:true};
+    const fin=p.texto.match(/cocci[oó]n total[^.]*?:\s*(\d+)\s*minutos/i);
+    if(h && Number(h[1])===0 && fin) tarea.duracion=Number(fin[1])*60;
+    if(h && origen!==null){
+      if(/^\s*minuto\s+\d+\s*:\s*apagar/i.test(p.texto)){
+        for(const x of bloque.slice(1)) x.duracion=Math.max(0,inicio-x.inicio);
+        origen=null;
+      } else bloque.push(tarea);
+    } else {origen=null;}
+    salida.push(tarea);cursor=Math.max(cursor,inicio+(tarea.duracion||0));
+  }
+  return salida;
+}
+export function finPlan(tareas){return Math.max(0,...tareas.filter(t=>t.dia!=='anterior').map(t=>t.inicio+(t.duracion||0)));}
+export function horaInicio(hora,total){const [h,m]=hora.split(':').map(Number);const n=h*60+m-Math.ceil(total/60),v=((n%1440)+1440)%1440;return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')+(n<0?' (día anterior)':'');}
