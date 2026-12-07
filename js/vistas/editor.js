@@ -14,6 +14,13 @@ const leerBorrador = (id) => { try { return JSON.parse(localStorage.getItem(CLAV
 const guardarBorrador = (id, b) => { try { localStorage.setItem(CLAVE_BORRADOR(id), JSON.stringify(b)); } catch (e) { /* lleno */ } };
 const borrarBorrador = (id) => { try { localStorage.removeItem(CLAVE_BORRADOR(id)); } catch (e) { /* nada */ } };
 
+function imagenPegada(ev) {
+  const datos = ev.clipboardData;
+  if (!datos) return;
+  return Array.from(datos.files || []).find(f => f.type.startsWith('image/')) ||
+    Array.from(datos.items || []).find(i => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
+}
+
 function vacia() {
   return { id: null, version: null, nombre: '', subtitulo: '', descripcion: '', autoria_original: '', raciones: 4, t_preparacion_min: '', t_coccion_min: '', t_reposo_min: '',
     dificultad: '', es_familiar: false, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '', consejos: '', conservacion: '', fuente_url: '', etiquetas: '', tipos_plato: [], categorias: [], galeria: [],
@@ -116,7 +123,7 @@ export async function pintarEditor($app, params, vigente) {
 
         <input type="file" id="f-foto" accept="image/*" hidden>
         <input type="file" id="f-extra" accept="image/*" hidden>
-        <section class="fotos-editor" aria-label="Fotos">
+        <section class="fotos-editor" id="fotos-editor" aria-label="Fotos">
           <div class="galeria-cab"><b>Fotos</b><small class="suave">${hayPortada() ? `La primera es la portada · ${(f.galeria || []).filter(vivo).length}/${MAX_GALERIA} más · toca una para cambiarla` : 'Empieza por la foto de portada; luego puedes añadir hasta 8 más'}</small></div>
           <div class="galeria-tiras">
             ${hayPortada() ? `<button type="button" class="mini-foto mini-portada ${estadoFoto === 'subiendo' ? 'subiendo' : ''} ${estadoFoto === 'error' ? 'con-error' : ''}" id="b-portada" aria-label="Foto de portada: opciones">
@@ -126,6 +133,7 @@ export async function pintarEditor($app, params, vigente) {
             ${!hayPortada() ? `<button type="button" class="galeria-anadir anadir-portada" id="b-anadir-foto">${icono('camara')}<span>Foto de portada</span></button>`
               : (f.galeria || []).filter(vivo).length < MAX_GALERIA ? `<button type="button" class="galeria-anadir" id="b-anadir-foto">${icono('camara')}<span>Añadir fotos</span></button>` : ''}
           </div>
+          <p class="suave pequeno" tabindex="0">Haz clic aquí y pega una imagen para usarla como portada.</p>
         </section>
 
         <input class="input-titulo" id="nombre" placeholder="Nombre de la receta" maxlength="150" value="${esc(f.nombre)}" autocomplete="off" required>
@@ -347,16 +355,25 @@ export async function pintarEditor($app, params, vigente) {
     on('#b-grupo', () => { leerFormulario(); f.filas.push({ tipo: 'grupo', texto: '' }, { tipo: 'ing', texto: '' }); repintar(`[data-fila="${f.filas.length - 2}"]`); });
     on('#b-paso', () => { leerFormulario(); f.pasos.push({ texto: '', min: '', temp: '', consejo: '', foto: '' }); repintar(`[data-paso="${f.pasos.length - 1}"][data-c="texto"]`); });
     on('#b-pegar', () => pegarLista());
+    const pegarPortada = (ev) => {
+      const archivo = imagenPegada(ev);
+      if (!archivo) return;
+      ev.preventDefault();
+      if (estadoFoto === 'subiendo') { aviso('Espera a que termine de subirse la portada'); return; }
+      elegirFoto(archivo);
+    };
+    $app.querySelector('#fotos-editor').onpaste = pegarPortada;
     on('#b-anadir-foto', () => {
       if (!hayPortada()) { document.getElementById('f-foto').click(); return; }
       destinoExtra = { tipo: 'galeria' }; $extraIn().multiple = true; $extraIn().click();
     });
     on('#b-portada', () => {
       if (estadoFoto === 'error' && reintentarFoto) { reintentarFoto(); return; }
-      const panel = abrirHoja(`<h2>Foto de portada</h2><ul class="opciones">
+      const panel = abrirHoja(`<h2>Foto de portada</h2><p class="suave pequeno" tabindex="0">También puedes pegar aquí una imagen copiada.</p><ul class="opciones">
         <li><button class="opcion" data-acc="cambiar"><span class="opcion-ico">${icono('camara')}</span><div><b>Cambiar la portada</b><small>Elige otra foto y encuádrala</small></div></button></li>
         <li><button class="opcion" data-acc="quitar"><span class="opcion-ico">${icono('papelera')}</span><div><b>Quitar la portada</b><small>${(f.galeria || []).filter(esIdReal).length ? 'La primera de «más fotos» pasará a ser la portada' : 'La receta se quedará sin foto'}</small></div></button></li></ul>
         <button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
+      panel.onpaste = pegarPortada;
       panel.querySelector('[data-cerrar]').onclick = cerrarHoja;
       panel.querySelector('[data-acc="cambiar"]').onclick = () => { cerrarHoja(); document.getElementById('f-foto').click(); };
       panel.querySelector('[data-acc="quitar"]').onclick = () => {
@@ -391,10 +408,7 @@ export async function pintarEditor($app, params, vigente) {
     on('[data-foto-paso]', (b) => { destinoExtra = { tipo: 'paso', paso: f.pasos[+b.dataset.fotoPaso] }; $extra.multiple = false; $extra.click(); });
     $app.querySelectorAll('.paso-editor').forEach((fila) => {
       fila.onpaste = (ev) => {
-        const datos = ev.clipboardData;
-        if (!datos) return;
-        const archivo = Array.from(datos.files || []).find(f => f.type.startsWith('image/')) ||
-          Array.from(datos.items || []).find(i => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
+        const archivo = imagenPegada(ev);
         if (!archivo) return;
         const campo = fila.querySelector('[data-paso][data-c="texto"]');
         const paso = f.pasos[+campo.dataset.paso];
@@ -429,6 +443,7 @@ export async function pintarEditor($app, params, vigente) {
   const elegirFoto = async (archivo) => {
     let fuente;
     try { fuente = await cargarImagen(archivo); } catch (e) { aviso('No se puede abrir esa imagen', 'error'); return; }
+    if (!vigente()) return;
     const W = fuente.width, H = fuente.height;
     const panel = abrirHoja(`<h2 class="hoja-titulo">Encuadra la foto</h2>
       <div class="recorte" id="recorte"><canvas id="lienzo"></canvas></div>
