@@ -12,9 +12,9 @@ const INICIO_FILAS = 25;
 function camposDuracion(duracion, desactivado = false) {
   const { horas, minutos } = partesDuracion(duracion);
   return `<fieldset class="cr-duracion-campos" ${desactivado ? 'disabled' : ''}>
-    <legend>Duración</legend>
-    <label>Horas<input data-cr="duracion" data-cr-horas type="number" min="0" step="1" value="${horas}"></label>
-    <label>Minutos<input data-cr="duracion" data-cr-minutos type="number" min="0" max="59.999" step="any" value="${minutos}"></label>
+    <legend class="sr">Duración</legend>
+    <label>Duración (h)<input data-cr="duracion" data-cr-horas type="number" min="0" step="1" value="${horas}"></label>
+    <label>Duración (min)<input data-cr="duracion" data-cr-minutos type="number" min="0" max="59.999" step="any" value="${minutos}"></label>
   </fieldset>`;
 }
 
@@ -78,11 +78,12 @@ export function pintarCronograma(panel, receta, consultado = false){
   const actualizarAgrupacion = () => {
     const elegidas = tareas.filter(t => seleccion.has(t.id));
     const grupo = qg('cr-agrupar');
-    grupo.disabled = elegidas.length < 2 || elegidas.some(t => t.dia !== elegidas[0].dia);
-    qg('cr-seleccion-estado').textContent = elegidas.length === 0 ? 'Selecciona tareas del mismo día para agruparlas.'
-      : grupo.disabled && elegidas.length > 1 ? 'Las tareas seleccionadas son de días distintos.'
-      : elegidas.length === 1 ? '1 tarea seleccionada. Selecciona otra del mismo día.'
-      : elegidas.length + ' tareas seleccionadas.';
+    const mezcladas = elegidas.some(t => t.dia !== elegidas[0].dia);
+    qg('cr-barra-agrupar').hidden = !elegidas.length;
+    grupo.disabled = elegidas.length < 2 || mezcladas;
+    qg('cr-seleccion-estado').textContent = elegidas.length === 1 ? '1 tarea seleccionada' : elegidas.length + ' tareas seleccionadas';
+    qg('cr-seleccion-ayuda').textContent = mezcladas ? 'Las tareas deben ser del mismo día.'
+      : elegidas.length === 1 ? 'Selecciona otra tarea del mismo día.' : '';
   };
   const pintarEstadoSync = () => {
     const estado = qg('cr-sync');
@@ -255,9 +256,15 @@ export function pintarCronograma(panel, receta, consultado = false){
       <h3 id="cr-tareas-titulo">Editar tareas del cronograma</h3>
       <div class="fila-botones">
         <button class="boton boton-sec" id="cr-anadir" type="button">Añadir tarea</button>
-        <button class="boton boton-sec" id="cr-agrupar" type="button" aria-describedby="cr-seleccion-estado">Agrupar selección</button>
       </div>
-      <p class="suave pequeno" id="cr-seleccion-estado" role="status"></p>
+      <p class="suave pequeno">Selecciona tareas del mismo día para agruparlas.</p>
+      <div class="cr-barra-agrupar" id="cr-barra-agrupar" hidden>
+        <div role="status">
+          <strong id="cr-seleccion-estado"></strong>
+          <p class="suave pequeno" id="cr-seleccion-ayuda"></p>
+        </div>
+        <button class="boton" id="cr-agrupar" type="button" aria-describedby="cr-seleccion-estado cr-seleccion-ayuda">Agrupar</button>
+      </div>
       ${tareas.map((t,i)=>`<article class="cr-editor" data-cr-fila="${i}" aria-label="Tarea ${esc(t.nombre)}">
         <label class="cr-nombre-tarea">Nombre de la tarea
           <input data-cr="nombre" maxlength="80" value="${esc(t.nombre)}">
@@ -305,7 +312,26 @@ export function pintarCronograma(panel, receta, consultado = false){
     q('cr-restaurar').onclick=()=>{if(confirm('¿Restaurar el plan inicial?')){recordar();tareas=planInicial(receta.pasos||[]);firmaPlan=firma;seleccion.clear();guardar();dibujar();}};
     if(edicion){
       actualizarAgrupacion();
-      q('cr-agrupar').onclick=()=>{try{const elegidas=tareas.filter(t=>seleccion.has(t.id));if(elegidas.length<2||elegidas.some(t=>t.dia!==elegidas[0].dia)){aviso('Selecciona al menos dos tareas del mismo día.');return;}const nombre=prompt('Nombre de la tarea agrupada',elegidas[0].nombre);if(nombre===null)return;recordar();tareas=agruparTareas(tareas,[...seleccion],nombre.slice(0,80),crypto.randomUUID());seleccion.clear();guardar();dibujar();}catch(e){aviso(e.message);}};
+      q('cr-agrupar').onclick = () => {
+        const primera = tareas.find(t => seleccion.has(t.id));
+        if (!primera || q('cr-agrupar').disabled) return;
+        const nombre = prompt('Nombre de la tarea agrupada', primera.nombre);
+        if (nombre === null) return;
+        try {
+          const id = crypto.randomUUID();
+          const agrupadas = agruparTareas(tareas, [...seleccion], nombre.slice(0, 80), id);
+          recordar();
+          tareas = agrupadas;
+          seleccion.clear();
+          guardar();
+          conservarScroll();
+          dibujar();
+          const indice = tareas.findIndex(t => t.id === id);
+          const tarjeta = panel.querySelector(`[data-cr-fila="${indice}"]`);
+          tarjeta.querySelector('[data-cr="nombre"]').focus({ preventScroll: true });
+          tarjeta.scrollIntoView({ block: 'center' });
+        } catch (e) { aviso(e.message); }
+      };
       q('cr-anadir').onclick = () => {
         recordar();
         elegida = crypto.randomUUID();
