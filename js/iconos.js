@@ -1,5 +1,7 @@
 // Iconos de trazo al estilo Lucide (ISC), dibujados para Bocao.
 export const P = {
+  campana: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+  campanaSilenciada: '<path d="m3 3 18 18M6 8c0 7-3 7-3 9h14M10 21h4M10 2.4A6 6 0 0 1 18 8c0 2.6.4 4.2 1 5.3"/>',
   inicio: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
   libro: '<path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2Z"/><path d="M6 21h13v-3"/>',
   mas: '<path d="M12 5v14M5 12h14"/>',

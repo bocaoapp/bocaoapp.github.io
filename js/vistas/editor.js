@@ -158,6 +158,7 @@ export async function pintarEditor($app, params, vigente) {
         <div class="fila"><button type="button" class="boton boton-sec boton-peq" id="b-ing">${icono('mas')}Ingrediente</button><button type="button" class="boton boton-sec boton-peq" id="b-grupo">${icono('mas')}Grupo</button><button type="button" class="boton boton-sec boton-peq" id="b-pegar">${icono('texto')}Pegar lista</button></div>
 
         <h2 class="subtitulo-receta">Elaboración</h2>
+        <p class="suave ayuda">Puedes pegar una imagen copiada directamente en el texto del paso.</p>
         <ol class="pasos-editor" id="pasos">${f.pasos.map((p, k) => `<li class="tarjeta paso-editor">
           <div class="paso-cab">${asa('paso', k)}<span class="numero">${k + 1}</span>${botonesPaso(k, f.pasos.length)}</div>
           <div class="paso-texto-foto">
@@ -207,6 +208,7 @@ export async function pintarEditor($app, params, vigente) {
   /* ---------- Fotos extra (galería y pasos): se suben en segundo plano ---------- */
   const locales = new Map(); // 'local:n' → { url, estado }
   const subidasExtra = new Set();
+  const pasosCargando = new WeakSet();
   let nLocal = 0, destinoExtra = null, reintentarFoto = null;
   const $extraIn = () => document.getElementById('f-extra');
   const vivo = (k) => esIdReal(k) || locales.has(k);
@@ -221,16 +223,19 @@ export async function pintarEditor($app, params, vigente) {
     f.pasos.forEach((p) => { if (p.foto === de) p.foto = a; });
   };
   const anadirExtra = async (archivos, destino) => {
+    const subidas = [];
     for (const archivo of archivos) {
       if (destino.tipo === 'galeria' && (f.galeria || []).filter(vivo).length >= MAX_GALERIA) { aviso(`Como mucho ${MAX_GALERIA} fotos más`); break; }
       let fuente;
       try { fuente = await cargarImagen(archivo); } catch (e) { aviso('No se puede abrir esa imagen', 'error'); continue; }
+      if (!vigente() || (destino.paso && !f.pasos.includes(destino.paso))) break;
       const datos = reducir(fuente);
       if (Math.max(fuente.width, fuente.height) < 1000) aviso('Hay una foto pequeña: en pantallas grandes se verá algo borrosa. Si es una captura, hazla a pantalla completa.');
       const k = 'local:' + (++nLocal);
       locales.set(k, { url: datos.mini, estado: 'subiendo' });
       leerFormulario();
-      if (destino.tipo === 'galeria') f.galeria = [...(f.galeria || []), k]; else f.pasos[destino.k].foto = k;
+      const anterior = destino.paso?.foto || '';
+      if (destino.tipo === 'galeria') f.galeria = [...(f.galeria || []), k]; else destino.paso.foto = k;
       pintar(); anotar();
       const prom = subir(datos, destino.tipo === 'galeria' ? 'GALERIA' : 'PASO')
         .then((nuevo) => {
@@ -243,10 +248,32 @@ export async function pintarEditor($app, params, vigente) {
             const x = el.querySelector('[data-quita-galeria]'); if (x) x.dataset.quitaGaleria = nuevo;
           }
         })
-        .catch(() => { locales.delete(k); sustituir(k, ''); leerFormulario(); pintar(); aviso('Una foto no se ha podido subir. Vuelve a añadirla.', 'error'); })
-        .finally(() => subidasExtra.delete(prom));
-      subidasExtra.add(prom);
+        .catch(() => {
+          locales.delete(k);
+          sustituir(k, anterior);
+          if (vigente()) {
+            leerFormulario(); pintar(); anotar();
+            aviso('Una foto no se ha podido subir. Vuelve a añadirla.', 'error');
+          }
+        });
+      subidas.push(prom);
     }
+    await Promise.allSettled(subidas);
+  };
+  const cargarExtra = (archivos, destino) => {
+    const paso = destino.paso;
+    if (paso && pasosCargando.has(paso)) {
+      aviso('Espera a que termine de subirse la foto de este paso.');
+      return;
+    }
+    if (paso) pasosCargando.add(paso);
+    const trabajo = anadirExtra(archivos, destino).catch(() => {
+      if (vigente()) aviso('No se ha podido preparar la imagen.', 'error');
+    }).finally(() => {
+      subidasExtra.delete(trabajo);
+      if (paso) pasosCargando.delete(paso);
+    });
+    subidasExtra.add(trabajo);
   };
 
   const asa = (tipo, k) => `<span class="asa-mover" data-asa-${tipo} data-indice="${k}" role="button" tabindex="0" aria-label="Mantén pulsado y arrastra para mover (o usa las flechas del teclado)" title="Arrastra para mover">${icono('asa')}</span>`;
@@ -360,8 +387,21 @@ export async function pintarEditor($app, params, vigente) {
     on('#b-foto-web', () => elegirFoto(dataUrlABlob(importada.foto)));
     document.getElementById('f-foto').onchange = (ev) => { const a = ev.target.files[0]; ev.target.value = ''; if (a) elegirFoto(a); };
     const $extra = $extraIn();
-    $extra.onchange = (ev) => { const a = [...ev.target.files]; ev.target.value = ''; if (a.length && destinoExtra) anadirExtra(a, destinoExtra); };
-    on('[data-foto-paso]', (b) => { destinoExtra = { tipo: 'paso', k: +b.dataset.fotoPaso }; $extra.multiple = false; $extra.click(); });
+    $extra.onchange = (ev) => { const a = [...ev.target.files]; ev.target.value = ''; if (a.length && destinoExtra) cargarExtra(a, destinoExtra); };
+    on('[data-foto-paso]', (b) => { destinoExtra = { tipo: 'paso', paso: f.pasos[+b.dataset.fotoPaso] }; $extra.multiple = false; $extra.click(); });
+    $app.querySelectorAll('.paso-editor').forEach((fila) => {
+      fila.onpaste = (ev) => {
+        const datos = ev.clipboardData;
+        if (!datos) return;
+        const archivo = Array.from(datos.files || []).find(f => f.type.startsWith('image/')) ||
+          Array.from(datos.items || []).find(i => i.kind === 'file' && i.type.startsWith('image/'))?.getAsFile();
+        if (!archivo) return;
+        const campo = fila.querySelector('[data-paso][data-c="texto"]');
+        const paso = f.pasos[+campo.dataset.paso];
+        ev.preventDefault();
+        cargarExtra([archivo], { tipo: 'paso', paso });
+      };
+    });
     on('[data-quita-galeria]', (b) => { leerFormulario(); f.galeria = (f.galeria || []).filter((k) => k !== b.dataset.quitaGaleria); repintar(); });
     on('[data-quita-foto-paso]', (b) => { leerFormulario(); f.pasos[+b.dataset.quitaFotoPaso].foto = ''; repintar(); });
     on('#b-recuperar', () => { f = borrador.f; borrador = null; pintar(); anotar(); aviso('Cambios recuperados'); });

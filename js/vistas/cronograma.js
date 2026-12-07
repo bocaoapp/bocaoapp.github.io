@@ -1,6 +1,7 @@
 // Gantt editable con plan personal y reloj de sesión.
 import { ajustarBarra, agruparTareas, reordenarTarea, planInicial, tareasDelDia, finPlan, horaInicio, transcurrido, relojCronograma, estadoInicial, escalaGantt, partesDuracion, segundosDuracion, duracionLegible } from '../cronograma.js';
 import { esc, aviso } from '../ui.js';
+import { icono } from '../iconos.js';
 import { Estado } from '../estado.js';
 import { Api } from '../api.js';
 import { sincronizarCronograma } from '../cronograma-sync.js';
@@ -266,19 +267,19 @@ export function pintarCronograma(panel, receta, consultado = false){
         <button class="boton" id="cr-agrupar" type="button" aria-describedby="cr-seleccion-estado cr-seleccion-ayuda">Agrupar</button>
       </div>
       ${tareas.map((t,i)=>`<article class="cr-editor" data-cr-fila="${i}" aria-label="Tarea ${esc(t.nombre)}">
-        <label class="cr-nombre-tarea">Nombre de la tarea
-          <input data-cr="nombre" maxlength="80" value="${esc(t.nombre)}">
-        </label>
+        <div class="cr-cabecera-tarea">
+          <label class="cr-nombre-tarea">Nombre de la tarea
+            <input data-cr="nombre" maxlength="80" value="${esc(t.nombre)}">
+          </label>
+          <button type="button" class="boton-icono cr-aviso-tarea" data-cr-aviso aria-label="Aviso sonoro" aria-pressed="${t.aviso}"
+            title="${t.aviso ? 'Silenciar aviso sonoro' : 'Activar aviso sonoro'}">${icono(t.aviso ? 'campana' : 'campanaSilenciada')}</button>
+        </div>
         ${t.texto ? `<p class="suave pequeno">${esc(t.texto)}</p>` : ''}
         <div class="cr-campos">
           <label>Inicio (min)<input data-cr="inicio" type="number" min="0" max="1440" step="0.5" value="${min(t.inicio)}"></label>
           ${camposDuracion(t.duracion)}
           <label>Día<select data-cr="dia"><option value="hoy" ${t.dia==='hoy'?'selected':''}>Hoy</option><option value="anterior" ${t.dia==='anterior'?'selected':''}>Día anterior</option></select></label>
         </div>
-        <label class="cr-aviso-tarea">
-          <span>Aviso sonoro</span><small aria-hidden="true">${t.aviso?'Activado':'Desactivado'}</small>
-          <input data-cr="aviso" type="checkbox" role="switch" ${t.aviso?'checked':''}>
-        </label>
         <footer class="cr-acciones-tarea">
           <label class="cr-posicion-tarea">Posición
             <input data-cr="posicion" type="number" min="1" max="${tareas.length}" step="1" value="${i+1}">
@@ -346,6 +347,16 @@ export function pintarCronograma(panel, receta, consultado = false){
     }
     panel.querySelectorAll('[data-cr-fila]').forEach(el => {
       const t = tareas[Number(el.dataset.crFila)];
+      const campana = el.querySelector('[data-cr-aviso]');
+      campana.onclick = () => {
+        recordar();
+        t.aviso = !t.aviso;
+        campana.setAttribute('aria-pressed', t.aviso);
+        campana.title = t.aviso ? 'Silenciar aviso sonoro' : 'Activar aviso sonoro';
+        campana.innerHTML = icono(t.aviso ? 'campana' : 'campanaSilenciada');
+        guardar();
+        q('cr-deshacer').disabled = false;
+      };
       el.querySelector('[data-cr-seleccion]').onchange = e => {
         e.target.checked ? seleccion.add(t.id) : seleccion.delete(t.id);
         actualizarAgrupacion();
@@ -383,13 +394,6 @@ export function pintarCronograma(panel, receta, consultado = false){
           return;
         }
         recordar();
-        if (campo === 'aviso') {
-          t.aviso = target.checked;
-          el.querySelector('.cr-aviso-tarea small').textContent = t.aviso ? 'Activado' : 'Desactivado';
-          guardar();
-          q('cr-deshacer').disabled = false;
-          return;
-        }
         if (campo === 'duracion') {
           t.duracion = duracion;
         } else if (campo === 'inicio') {

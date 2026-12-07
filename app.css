@@ -767,35 +767,16 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .cr-editor .cr-nombre-tarea input { font-size: 1.15rem; font-weight: 750; margin-top: 4px; }
 .cr-editor .cr-campos { margin-block: 12px; }
 .cr-editor .cr-campos input, .cr-editor .cr-campos select { margin-top: 4px; min-height: 44px; }
-.cr-editor .cr-aviso-tarea, .cr-editor .cr-seleccion-tarea {
+.cr-editor .cr-seleccion-tarea {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
   cursor: pointer;
 }
-.cr-aviso-tarea small { margin-inline-start: auto; font-weight: 500; color: var(--c-texto-suave); }
-.cr-aviso-tarea input {
-  appearance: none;
-  flex: 0 0 38px;
-  height: 22px;
-  margin: 0;
-  border: 1px solid var(--c-texto-suave);
-  border-radius: 12px;
-  background: var(--c-superficie-2);
-  cursor: pointer;
-}
-.cr-aviso-tarea input::before {
-  content: '';
-  display: block;
-  width: 14px;
-  height: 14px;
-  margin: 3px;
-  border-radius: 50%;
-  background: var(--c-texto-suave);
-}
-.cr-aviso-tarea input:checked { background: var(--c-ok); border-color: var(--c-ok); }
-.cr-aviso-tarea input:checked::before { transform: translateX(16px); background: var(--c-fondo); }
+.cr-cabecera-tarea { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.cr-aviso-tarea { width: 44px; height: 44px; }
+.cr-aviso-tarea[aria-pressed=true] { color: var(--c-ok); background: var(--c-ok-suave); }
 .cr-acciones-tarea {
   display: flex;
   flex-wrap: wrap;
