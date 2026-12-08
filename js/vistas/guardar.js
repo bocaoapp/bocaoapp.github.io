@@ -13,8 +13,9 @@ const ESTADOS = [['', 'Sin marcar'], ['PENDIENTE', 'Por probar'], ['PROBADA', 'P
 export function abrirGuardar(r, alCambiar) {
   let estado = r.estado_personal || '';
   let favorita = !!r.favorita;
-  const enColecciones = new Set(r.colecciones || []);
-  const mias = () => Estado.colecciones.filter((c) => c.mia);
+  const enColecciones = new Set([...(r.colecciones || []), ...Estado.colecciones.filter((c) => c.recetas.includes(r.id)).map((c) => c.id)]);
+  // Tus colecciones y las compartidas contigo con permiso de editar (0.10)
+  const mias = () => Estado.colecciones.filter((c) => c.mia || c.permiso === 'EDITAR');
 
   const marcar = async (cambios) => {
     Object.assign(r, cambios);
@@ -29,10 +30,10 @@ export function abrirGuardar(r, alCambiar) {
       <div><label class="etiqueta-campo">Para ti, esta receta está…</label>
         <div class="segmentado segmentado-4" role="radiogroup">${ESTADOS.map(([k, t]) => `<button role="radio" data-estado="${k}" aria-checked="${estado === k}">${t}</button>`).join('')}</div></div>
       <div><label class="etiqueta-campo">Tus colecciones</label>
-        <div class="lista-colecciones">${mias().map((c) => `<label class="casilla"><input type="checkbox" data-col="${esc(c.id)}" ${enColecciones.has(c.id) ? 'checked' : ''}><span class="punto-color color-${esc(c.color)}"></span>${esc(c.nombre)}</label>`).join('') || '<p class="suave">Aún no tienes colecciones.</p>'}</div>
+        <div class="lista-colecciones">${mias().map((c) => `<label class="casilla"><input type="checkbox" data-col="${esc(c.id)}" ${enColecciones.has(c.id) ? 'checked' : ''}><span class="punto-color color-${esc(c.color)}"></span>${esc(c.nombre)}${c.mia ? '' : ` <small class="suave">· de ${esc(c.propietario)}</small>`}</label>`).join('') || '<p class="suave">Aún no tienes colecciones.</p>'}</div>
         <form class="fila nueva-col" id="g-nueva"><input id="g-nombre" maxlength="60" placeholder="Nueva colección (p. ej. Navidad)"><button class="boton boton-sec boton-peq" id="g-crear">${icono('mas')}Crear</button></form></div>
       <div><label class="etiqueta-campo">Tus menús <small class="suave">(irá a ${esc(nombreApartado(apartadoDe(r)).toLowerCase())})</small></label>
-        <div class="lista-colecciones">${Estado.menus.filter((m) => m.mia).map((m) => `<label class="casilla"><input type="checkbox" data-menu="${esc(m.id)}" ${m.recetas.includes(r.id) ? 'checked' : ''}>${icono('cocinar')}${esc(m.nombre)}</label>`).join('') || '<p class="suave">Aún no tienes menús.</p>'}</div>
+        <div class="lista-colecciones">${Estado.menus.filter((m) => m.mia || m.permiso === 'EDITAR').map((m) => `<label class="casilla"><input type="checkbox" data-menu="${esc(m.id)}" ${m.recetas.includes(r.id) ? 'checked' : ''}>${icono('cocinar')}${esc(m.nombre)}${m.mia ? '' : ` <small class="suave">· de ${esc(m.propietario)}</small>`}</label>`).join('') || '<p class="suave">Aún no tienes menús.</p>'}</div>
         <button class="boton boton-sec boton-peq separado" id="g-nuevo-menu">${icono('mas')}Nuevo menú con esta receta</button></div>
       <div><label class="etiqueta-campo" for="g-notas">Notas privadas (solo las ves tú)</label>
         <textarea id="g-notas" rows="3" maxlength="3000" placeholder="La próxima vez, menos sal…">${esc(r.notas_privadas || '')}</textarea>

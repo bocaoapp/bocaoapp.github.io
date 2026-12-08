@@ -6,6 +6,7 @@ import { icono } from '../iconos.js';
 import { esc, tarjetaReceta, vacio, abrirHoja, cerrarHoja, aviso, textoError, ocupado, claseFoto } from '../ui.js';
 import { COLORES } from './guardar.js';
 import { pintarListaMenus } from './menu.js';
+import { textoCompartido, montarCompartir } from './compartir-con.js';
 import { pintarListaLibros } from './libros.js';
 import { abrirAnadir } from './anadir.js';
 import { catalogo, nombreTipo, nombreCategoria } from '../clasificacion.js';
@@ -127,34 +128,35 @@ export async function pintarRecetario($app, params, vigente) {
   repintar();
 }
 
-export function tarjetaColeccion(c, porId) {
+export function tarjetaColeccion(c, porIdBase) {
+  // 0.10: también las recetas privadas que solo se ven desde una colección compartida
+  const porId = { ...Object.fromEntries(((Estado.inicio && Estado.inicio.recetas_compartidas) || []).map((r) => [r.id, r])), ...porIdBase };
   const fotos = c.recetas.map((id) => porId[id]).filter(Boolean).slice(0, 3);
   const n = c.recetas.filter((id) => porId[id]).length;
   return `<a class="tarjeta-coleccion color-${esc(c.color)}" href="#/coleccion/${encodeURIComponent(c.id)}">
     <span class="mosaico-fotos n-${fotos.length}">${fotos.map((r) => `<span class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</span>`).join('') || icono('estrella')}</span>
-    <b>${esc(c.nombre)}</b><small>${n} receta${n === 1 ? '' : 's'}${c.mia ? (c.visibilidad === 'TODOS' ? ' · la ven todos' : ' · privada') : ' · de ' + esc(c.propietario)}</small></a>`;
+    <b>${esc(c.nombre)}</b><small>${n} receta${n === 1 ? '' : 's'} · ${esc(textoCompartido(c, true))}</small></a>`;
 }
 
-/** Crear o editar una colección (nombre, color y quién la ve). */
+/** Crear o editar una colección (nombre, descripción, color y quién la ve). */
 export function editarColeccion(c, alTerminar) {
   let color = (c && c.color) || COLORES[Estado.colecciones.filter((x) => x.mia).length % COLORES.length];
-  let vis = (c && c.visibilidad) || 'PRIVADA';
   const panel = abrirHoja(`<h2 class="hoja-titulo">${c ? 'Editar colección' : 'Nueva colección'}</h2>
     <div class="campo"><label for="c-nombre">Nombre</label><input id="c-nombre" maxlength="60" value="${esc(c ? c.nombre : '')}" placeholder="Navidad, para el táper, de la abuela…"></div>
     <div class="campo"><label for="c-desc">Descripción (opcional)</label><input id="c-desc" maxlength="300" value="${esc(c ? c.descripcion || '' : '')}"></div>
     <div><label class="etiqueta-campo">Color</label>
     <div class="colores">${COLORES.map((k) => `<button class="punto-color grande color-${k}" data-color="${k}" aria-pressed="${k === color}" aria-label="${k}"></button>`).join('')}</div></div>
-    <div><label class="etiqueta-campo">¿Quién la ve?</label>
-    <div class="segmentado" role="radiogroup"><button role="radio" data-v="PRIVADA" aria-checked="${vis === 'PRIVADA'}">${icono('candado')}Solo yo</button><button role="radio" data-v="TODOS" aria-checked="${vis === 'TODOS'}">${icono('usuarios')}Todos</button></div>
-    <p class="suave separado">Aunque la vean todos, cada persona solo verá las recetas que ya tiene permiso para ver.</p></div>
+    ${!c || c.mia ? '<div id="c-compartir"></div>' : ''}
     <button class="boton boton-ancho" id="c-guardar">Guardar</button><button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
+  const $cc = panel.querySelector('#c-compartir');
+  const compartir = $cc ? montarCompartir($cc, 'coleccion', c ? c.id : '') : null;
   panel.querySelectorAll('[data-color]').forEach((b) => { b.onclick = () => { color = b.dataset.color; panel.querySelectorAll('[data-color]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }; });
-  panel.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { vis = b.dataset.v; panel.querySelectorAll('[data-v]').forEach((x) => x.setAttribute('aria-checked', x === b)); }; });
   panel.querySelector('#c-guardar').onclick = (ev) => ocupado(ev.currentTarget, async () => {
     const nombre = panel.querySelector('#c-nombre').value.trim();
     if (!nombre) { aviso('Ponle un nombre', 'error'); return; }
     try {
-      await Api.llamar('colecciones.guardar', { id: c ? c.id : undefined, nombre, descripcion: panel.querySelector('#c-desc').value, color, visibilidad: vis });
+      const res = await Api.llamar('colecciones.guardar', { id: c ? c.id : undefined, nombre, descripcion: panel.querySelector('#c-desc').value, color });
+      if (compartir) await compartir.guardar(res.datos.coleccion.id);
       await Estado.refrescar(true);
       cerrarHoja();
       aviso(c ? 'Colección guardada' : 'Colección creada');

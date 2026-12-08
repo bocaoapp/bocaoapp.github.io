@@ -71,12 +71,12 @@ export async function pintarReceta($app, params, vigente) {
         <a class="boton-icono flotante izq" href="#/recetario" aria-label="Volver">${icono('atras')}</a>
         <span class="flotante der fila">
           ${r.puede_editar ? `<a class="boton-icono" href="#/editar/${encodeURIComponent(r.id)}" aria-label="Editar">${icono('editar')}</a>` : ''}
-          <button class="boton-icono ${r.favorita || (r.colecciones || []).length ? 'activo' : ''}" id="b-guardar" aria-label="Guardar">${icono(r.favorita ? 'corazon' : 'guardar')}</button>
+          ${r.solo_compartida ? '' : `<button class="boton-icono ${r.favorita || (r.colecciones || []).length ? 'activo' : ''}" id="b-guardar" aria-label="Guardar">${icono(r.favorita ? 'corazon' : 'guardar')}</button>`}
         </span>
       </div>
       <div class="hoja-ficha">
         <span class="asa"></span>
-        <p class="procedencia">${r.autoria_original ? `Receta de <b>${esc(r.autoria_original)}</b> · ` : ''}añadida por ${esc(r.autor || 'ti')} · ${{ PRIVADA: 'solo tú', PERSONAS: 'compartida con algunas personas', TODOS: 'visible para todos' }[r.visibilidad] || ''}</p>
+        <p class="procedencia">${r.autoria_original ? `Receta de <b>${esc(r.autoria_original)}</b> · ` : ''}añadida por ${esc(r.autor || 'ti')} · ${r.solo_compartida ? 'la ves porque está en un menú o una colección que te han compartido' : { PRIVADA: 'solo tú', PERSONAS: 'compartida con algunas personas', TODOS: 'visible para todos' }[r.visibilidad] || ''}</p>
         <h1 class="titulo-receta">${esc(r.nombre)}</h1>
         ${r.subtitulo ? `<p class="subtitulo-receta-txt">${esc(r.subtitulo)}</p>` : ''}
         <div class="chips">${chips}${r.estado_personal ? `<span class="chip chip-acento">${{ PENDIENTE: 'Por probar', PROBADA: 'Probada', HABITUAL: 'Habitual' }[r.estado_personal]}</span>` : ''}</div>
@@ -101,7 +101,8 @@ export async function pintarReceta($app, params, vigente) {
     const $m = document.getElementById('menos'), $p = document.getElementById('mas');
     if ($m) { $m.onclick = () => { if (raciones > 1) { raciones--; pintar(); } }; $p.onclick = () => { if (raciones < 99) { raciones++; pintar(); } }; }
     $app.querySelectorAll('[data-ing]').forEach((b) => { b.onclick = () => { const k = b.dataset.ing; hechos.has(k) ? hechos.delete(k) : hechos.add(k); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', hechos.has(k)); }; });
-    document.getElementById('b-guardar').onclick = () => abrirGuardar(r, () => pintar());
+    const $g = document.getElementById('b-guardar');
+    if ($g) $g.onclick = () => abrirGuardar(r, () => pintar());
     $app.querySelectorAll('[data-ficha-tab]').forEach(btn => { btn.onclick = () => { pestana = btn.dataset.fichaTab; pintar(); }; });
     const cr = document.getElementById('ficha-cronograma'); if (cr) pintarCronograma(cr,r);
     document.getElementById('b-compartir').onclick = () => abrirCompartir(r, raciones);

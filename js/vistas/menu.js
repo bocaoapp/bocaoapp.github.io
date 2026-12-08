@@ -1,5 +1,6 @@
 // Menús: lista, vista de un menú (platos por apartados, comensales), lista de la compra unida y plan de preparación.
 import { Api } from '../api.js';
+import { montarCompartir, textoCompartido } from './compartir-con.js';
 import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, claseFoto, cantidad, unidad, minutos } from '../ui.js';
@@ -57,7 +58,7 @@ export function fechaBonita(f) {
 export function tarjetaMenu(m) {
   return `<a class="fila-menu" href="#/menu/${encodeURIComponent(m.id)}">
     <span class="icono-menu">${icono('cocinar')}</span>
-    <div><b>${esc(m.nombre)}</b><small>${[m.fecha ? fechaBonita(m.fecha) : '', m.comensales ? m.comensales + ' comensales' : '', m.recetas.length + ' plato' + (m.recetas.length === 1 ? '' : 's'), m.mia ? '' : 'de ' + esc(m.propietario)].filter(Boolean).join(' · ')}</small></div>
+    <div><b>${esc(m.nombre)}</b><small>${[m.fecha ? fechaBonita(m.fecha) : '', m.comensales ? m.comensales + ' comensales' : '', m.recetas.length + ' plato' + (m.recetas.length === 1 ? '' : 's'), m.mia && m.visibilidad !== 'TODOS' && !m.compartido_con ? '' : esc(textoCompartido(m))].filter(Boolean).join(' · ')}</small></div>
     ${icono('siguiente')}</a>`;
 }
 
@@ -90,25 +91,24 @@ export function pintarListaMenus($c, vigente) {
 
 /** Crear o editar los datos de un menú. alTerminar(id) */
 export function editarMenu(m, alTerminar, recetaInicial) {
-  let vis = (m && m.visibilidad) || 'PRIVADA';
   const panel = abrirHoja(`<h2 class="hoja-titulo">${m ? 'Editar menú' : 'Nuevo menú'}</h2>
     <div class="campo"><label for="m-nombre">Nombre</label><input id="m-nombre" maxlength="80" value="${esc(m ? m.nombre : '')}" placeholder="Nochebuena 2026"></div>
     <div class="rejilla-campos"><div class="campo"><label for="m-fecha">Fecha (opcional)</label><input id="m-fecha" type="date" value="${esc(m ? m.fecha || '' : '')}"></div>
     <div class="campo"><label for="m-com">Comensales</label><input id="m-com" type="number" inputmode="numeric" min="1" max="200" value="${esc(m ? m.comensales || '' : '')}" placeholder="12"></div></div>
     <div class="campo"><label for="m-notas">Notas (opcional)</label><textarea id="m-notas" rows="2" maxlength="1500" placeholder="Quién trae qué, horarios…">${esc(m ? m.notas || '' : '')}</textarea></div>
-    <div><label class="etiqueta-campo">¿Quién lo ve?</label>
-    <div class="segmentado" role="radiogroup"><button role="radio" data-v="PRIVADA" aria-checked="${vis === 'PRIVADA'}">${icono('candado')}Solo yo</button><button role="radio" data-v="TODOS" aria-checked="${vis === 'TODOS'}">${icono('usuarios')}Todos</button></div>
-    <p class="suave separado">Cada persona solo verá los platos cuyas recetas ya puede ver.</p></div>
+    ${!m || m.mia ? '<div id="m-compartir"></div>' : ''}
     <button class="boton boton-ancho" id="m-guardar">${m ? 'Guardar' : 'Crear menú'}</button>
-    ${m ? `<button class="boton boton-contorno boton-ancho peligro" id="m-borrar">${icono('papelera')}Borrar menú</button>` : ''}
+    ${m && m.mia ? `<button class="boton boton-contorno boton-ancho peligro" id="m-borrar">${icono('papelera')}Borrar menú</button>` : ''}
     <button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
-  panel.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { vis = b.dataset.v; panel.querySelectorAll('[data-v]').forEach((x) => x.setAttribute('aria-checked', x === b)); }; });
+  const $mc = panel.querySelector('#m-compartir');
+  const compartir = $mc ? montarCompartir($mc, 'menu', m ? m.id : '') : null;
   panel.querySelector('#m-guardar').onclick = (ev) => ocupado(ev.currentTarget, async () => {
     const nombre = panel.querySelector('#m-nombre').value.trim();
     if (!nombre) { aviso('Ponle un nombre', 'error'); return; }
     try {
       const res = await Api.llamar('menus.guardar', { id: m ? m.id : undefined, nombre, fecha: panel.querySelector('#m-fecha').value, comensales: panel.querySelector('#m-com').value,
-        notas: panel.querySelector('#m-notas').value, visibilidad: vis, receta_id: recetaInicial || undefined });
+        notas: panel.querySelector('#m-notas').value, receta_id: recetaInicial || undefined });
+      if (compartir) await compartir.guardar(res.datos.menu.id);
       await Estado.refrescar(true);
       cerrarHoja();
       aviso(m ? 'Menú guardado' : 'Menú creado');
@@ -178,13 +178,14 @@ export async function pintarMenu($app, params, vigente) {
   let pestana = params[1] === 'compra' ? 'compra' : params[1] === 'plan' ? 'plan' : 'platos';
   let menu = leer(CLAVE_MENU(id), null);
   let ordenando = false;
+  const puedeEditar = () => !!menu && (menu.mia || menu.permiso === 'EDITAR');
   let tGuardar = null;
   const marcados = new Set(leer(CLAVE_COMPRA(id), []));
 
   const guardarComensales = () => {
     clearTimeout(tGuardar);
     tGuardar = setTimeout(async () => {
-      try { await Api.llamar('menus.guardar', { id: menu.id, nombre: menu.nombre, fecha: menu.fecha, comensales: menu.comensales, notas: menu.notas, visibilidad: menu.visibilidad }); Estado.refrescar(true).catch(() => {}); }
+      try { await Api.llamar('menus.guardar', { id: menu.id, nombre: menu.nombre, fecha: menu.fecha, comensales: menu.comensales, notas: menu.notas }); Estado.refrescar(true).catch(() => {}); }
       catch (e) { aviso(textoError(e), 'error'); }
     }, 800);
   };
@@ -207,17 +208,17 @@ export async function pintarMenu($app, params, vigente) {
           <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
           <div><h4>${esc(r.nombre)}</h4><small>${esc(motivo)}</small></div></a>`).join('')}</div>`).join('')}`;
     }
-    if (!menu.platos.length) return vacio('cocinar', 'Menú sin platos', menu.mia ? 'Añade platos con el botón de abajo o desde el botón Guardar de cualquier receta.' : 'Este menú aún no tiene platos que puedas ver.');
-    return (menu.mia ? '<p class="suave pequeno">Arrastra el asa para ordenar un plato o soltarlo en otro apartado.</p>' : '') + catalogo().apartados.map(([k, t]) => {
+    if (!menu.platos.length) return vacio('cocinar', 'Menú sin platos', puedeEditar() ? 'Añade platos con el botón de abajo o desde el botón Guardar de cualquier receta.' : 'Este menú aún no tiene platos que puedas ver.');
+    return (puedeEditar() ? '<p class="suave pequeno">Arrastra el asa para ordenar un plato o soltarlo en otro apartado.</p>' : '') + catalogo().apartados.map(([k, t]) => {
       const platos = menu.platos.filter((p) => p.apartado === k);
-      if (!platos.length && !menu.mia) return '';
-      const reordenable = menu.mia && !ordenando;
+      if (!platos.length && !puedeEditar()) return '';
+      const reordenable = puedeEditar() && !ordenando;
       return `<section class="apartado-menu"><h3 class="seccion">${esc(t)}</h3><ul class="lista-recetas lista-menu-ordenable" data-apartado="${esc(k)}">${platos.map((p, i) => {
         const r = p.receta, factor = menu.comensales && r.raciones ? menu.comensales / r.raciones : null;
         return `<li class="fila-plato${reordenable ? ' con-asa' : ''}" data-id-plato="${esc(p.id)}">${reordenable ? asaOrden(i, r.nombre) : ''}<a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}">
           <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
           <div><h4>${esc(r.nombre)}</h4><small>${[r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? icono('raciones') + r.raciones + ' rac.' : '', factor && Math.abs(factor - 1) > 0.01 ? `×${String(Math.round(factor * 10) / 10).replace('.', ',')}` : ''].filter(Boolean).join('<span class="punto">·</span>')}</small></div></a>
-          ${menu.mia ? `<button class="boton-icono plano" data-plato="${esc(r.id)}" aria-label="Opciones del plato">${icono('ajustes')}</button>` : ''}</li>`;
+          ${puedeEditar() ? `<button class="boton-icono plano" data-plato="${esc(r.id)}" aria-label="Opciones del plato">${icono('ajustes')}</button>` : ''}</li>`;
       }).join('')}</ul><p class="apartado-vacio pequeno">Suelta un plato aquí</p></section>`;
     }).join('');
   };
@@ -227,12 +228,12 @@ export async function pintarMenu($app, params, vigente) {
     if (!menu) { $app.innerHTML = '<div class="contenido"><div class="esqueleto esqueleto-alto"></div><div class="esqueleto esqueleto-bajo"></div></div>'; return; }
     $app.innerHTML = `<div class="contenido">
       <div class="barra-superior"><a class="boton-icono" href="#/recetario/menus" aria-label="Volver">${icono('atras')}</a>
-        ${menu.mia ? `<button class="boton-icono" id="b-editar-menu" aria-label="Editar menú">${icono('editar')}</button>` : ''}</div>
+        ${puedeEditar() ? `<button class="boton-icono" id="b-editar-menu" aria-label="Editar menú">${icono('editar')}</button>` : ''}</div>
       <section class="heroe heroe-menu">
-        <span class="etiqueta">${menu.fecha ? esc(fechaBonita(menu.fecha)) : 'Menú'}${menu.mia ? '' : ' · de ' + esc(menu.propietario)}</span>
+        <span class="etiqueta">${menu.fecha ? esc(fechaBonita(menu.fecha)) : 'Menú'}${menu.mia && menu.visibilidad !== 'TODOS' && !menu.compartido_con ? '' : ' · ' + esc(textoCompartido(menu))}</span>
         <h1 class="heroe-titulo">${esc(menu.nombre)}</h1>
         <div class="raciones raciones-heroe"><span>Comensales</span>
-          <div class="contador"><button id="c-menos" aria-label="Menos comensales" ${menu.mia ? '' : 'disabled'}>−</button><b>${menu.comensales || '—'}</b><button id="c-mas" aria-label="Más comensales" ${menu.mia ? '' : 'disabled'}>+</button></div></div>
+          <div class="contador"><button id="c-menos" aria-label="Menos comensales" ${puedeEditar() ? '' : 'disabled'}>−</button><b>${menu.comensales || '—'}</b><button id="c-mas" aria-label="Más comensales" ${puedeEditar() ? '' : 'disabled'}>+</button></div></div>
         ${menu.notas ? `<p class="notas-menu">${esc(menu.notas)}</p>` : ''}
       </section>
       <div class="segmentado segmentado-3" role="tablist">
@@ -240,7 +241,7 @@ export async function pintarMenu($app, params, vigente) {
       </div>
       <div id="contenido-menu">${contenido()}</div>
       ${menu.platos_ocultos ? `<p class="nota">${icono('candado')}<span>${menu.platos_ocultos} plato(s) de este menú son recetas que no puedes ver.</span></p>` : ''}
-      ${menu.mia && pestana === 'platos' ? `<button class="boton boton-ancho" id="b-anadir-plato">${icono('mas')}Añadir plato</button>` : ''}
+      ${puedeEditar() && pestana === 'platos' ? `<button class="boton boton-ancho" id="b-anadir-plato">${icono('mas')}Añadir plato</button>` : ''}
     </div>`;
     enlazar();
   };
@@ -249,14 +250,14 @@ export async function pintarMenu($app, params, vigente) {
     $app.querySelectorAll('[data-pestana]').forEach((b) => { b.onclick = () => { pestana = b.dataset.pestana; history.replaceState(null, '', `#/menu/${encodeURIComponent(id)}${pestana === 'platos' ? '' : '/' + pestana}`); pintar(); }; });
     const cambiar = (d) => { menu.comensales = Math.max(1, Math.min(200, (menu.comensales || 0) + d)); escribir(CLAVE_MENU(id), menu); pintar(); guardarComensales(); };
     const $m = document.getElementById('c-menos'), $p = document.getElementById('c-mas');
-    if (menu.mia) { $m.onclick = () => cambiar(-1); $p.onclick = () => cambiar(+1); }
+    if (puedeEditar()) { $m.onclick = () => cambiar(-1); $p.onclick = () => cambiar(+1); }
     const $e = document.getElementById('b-editar-menu');
     if ($e) $e.onclick = () => editarMenu(menu, () => cargar());
     const $a = document.getElementById('b-anadir-plato');
     if ($a) $a.onclick = () => elegirPlato(menu, () => cargar());
     $app.querySelectorAll('[data-plato]').forEach((b) => { b.onclick = () => opcionesPlato(menu, b.dataset.plato, () => cargar()); });
     const zonas = [...$app.querySelectorAll('[data-apartado]')];
-    if (menu.mia && !ordenando) zonas.forEach(lista => {
+    if (puedeEditar() && !ordenando) zonas.forEach(lista => {
       const apartado = lista.dataset.apartado;
       const platos = menu.platos.filter(p => p.apartado === apartado);
       enlazarOrden(lista, platos, async (orden, foco, destino = apartado, platoId) => {

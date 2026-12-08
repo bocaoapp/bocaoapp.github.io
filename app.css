@@ -872,3 +872,11 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
   border-radius: var(--r-md);
 }
 .apartado-menu:has(.reordenando) { outline: 1px solid var(--c-accion); border-radius: var(--r-md); }
+
+/* 0.10 · Compartir menús y colecciones */
+.compartir-personas { display: grid; gap: 8px; margin: var(--e-3) 0; }
+.compartir-fila { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--c-borde, rgba(0,0,0,.06)); }
+.compartir-fila .nombre { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compartir-fila .segmentado.compacto { width: 210px; }
+.compartir-fila .segmentado.compacto button { font-size: 13px; padding: 6px 4px; }
+@media (max-width: 380px) { .compartir-fila { grid-template-columns: 1fr; } .compartir-fila .segmentado.compacto { width: 100%; } }
