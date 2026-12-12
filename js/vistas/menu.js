@@ -65,14 +65,29 @@ export function tarjetaMenu(m) {
 }
 
 /** Lista de menús (pestaña del Recetario). */
+/** Pestañas de arriba de «Menús» (barra de abajo): el plan de la semana y los menús para ocasiones. */
+export const pestanasMenus = (activa) => `<div class="segmentado pestanas-seccion pestanas-2" role="tablist">
+  <a role="tab" href="#/semana" aria-selected="${activa === 'semana'}">${icono('calendario')}Semana</a>
+  <a role="tab" href="#/menus" aria-selected="${activa === 'menus'}">${icono('cocinar')}Menús</a></div>`;
+
+/** #/menus: los menús para comidas y celebraciones. */
+export async function pintarMenus($app, params, vigente) {
+  $app.innerHTML = `<div class="contenido contenido-semana">${pestanasMenus('menus')}
+    <div class="cab-compra"><div><h1 class="titulo-pagina">Menús</h1><p class="suave">Para comidas y celebraciones</p></div></div>
+    <div id="lista"></div></div>`;
+  const repintar = () => vigente() && pintarListaMenus(document.getElementById('lista'), vigente);
+  repintar();
+  const quitar = Estado.alCambiar(repintar);
+  try { await Estado.refrescar(); } finally { setTimeout(quitar, 0); }
+  repintar();
+}
+
 export function pintarListaMenus($c, vigente) {
   const usuarioId = Estado.usuario?.id;
   const porId = new Map(Estado.menus.map(m => [m.id, m]));
   const orden = Estado.usuario?.preferencias?.orden_menus || [];
   const menus = [...new Set([...orden, ...porId.keys()])].filter(id => porId.has(id)).map(id => porId.get(id));
-  $c.innerHTML = `<a class="fila-menu fila-semana" href="#/semana"><span class="icono-menu">${icono('calendario')}</span>
-      <div><b>Plan de la semana</b><small>Comidas y cenas de lunes a domingo</small></div>${icono('siguiente')}</a>
-    ${menus.length ? `<ul class="lista-menus lista-menu-ordenable" id="orden-menus">${menus.map((m, i) =>
+  $c.innerHTML = `${menus.length ? `<ul class="lista-menus lista-menu-ordenable" id="orden-menus">${menus.map((m, i) =>
     `<li class="fila-menu-ordenable">${menus.length > 1 ? asaOrden(i, m.nombre) : ''}${tarjetaMenu(m)}</li>`).join('')}</ul>`
     : vacio('cocinar', 'Aún no hay menús', 'Crea uno para una ocasión (Navidad, un cumpleaños…): eliges los platos, cuántos seréis y Bocao te prepara la lista de la compra.')}
     <button class="boton boton-ancho separado" id="b-nuevo-menu">${icono('mas')}Nuevo menú</button>`;
@@ -122,7 +137,7 @@ export function editarMenu(m, alTerminar, recetaInicial) {
   const $b = panel.querySelector('#m-borrar');
   if ($b) $b.onclick = (ev) => ocupado(ev.currentTarget, async () => {
     if (!confirm('¿Borrar este menú? Las recetas no se tocan.')) return;
-    try { await Api.llamar('menus.borrar', { id: m.id }); await Estado.refrescar(true); cerrarHoja(); aviso('Menú borrado'); location.hash = '#/recetario/menus'; }
+    try { await Api.llamar('menus.borrar', { id: m.id }); await Estado.refrescar(true); cerrarHoja(); aviso('Menú borrado'); location.hash = '#/menus'; }
     catch (e) { aviso(textoError(e), 'error'); }
   });
 }
@@ -233,7 +248,7 @@ export async function pintarMenu($app, params, vigente) {
     if (!vigente()) return;
     if (!menu) { $app.innerHTML = '<div class="contenido"><div class="esqueleto esqueleto-alto"></div><div class="esqueleto esqueleto-bajo"></div></div>'; return; }
     $app.innerHTML = `<div class="contenido">
-      <div class="barra-superior"><a class="boton-icono" href="#/recetario/menus" aria-label="Volver">${icono('atras')}</a>
+      <div class="barra-superior"><a class="boton-icono" href="#/menus" aria-label="Volver">${icono('atras')}</a>
         ${puedeEditar() ? `<button class="boton-icono" id="b-editar-menu" aria-label="Editar menú">${icono('editar')}</button>` : ''}</div>
       <section class="heroe heroe-menu">
         <span class="etiqueta">${menu.fecha ? esc(fechaBonita(menu.fecha)) : 'Menú'}${menu.mia && menu.visibilidad !== 'TODOS' && !menu.compartido_con ? '' : ' · ' + esc(textoCompartido(menu))}</span>
@@ -342,7 +357,7 @@ export async function pintarMenu($app, params, vigente) {
     } catch (e) {
       if (e.codigo === 'red' && menu) { if (!silencioso) aviso('Sin conexión: ves la última copia guardada'); return; }
       if (silencioso) return;
-      if (e.codigo === 'no_encontrado') { if (vigente()) $app.innerHTML = `<div class="contenido">${vacio('cocinar', 'Menú no disponible', esc(e.mensaje))}<a class="boton boton-sec boton-ancho" href="#/recetario/menus">Ver menús</a></div>`; return; }
+      if (e.codigo === 'no_encontrado') { if (vigente()) $app.innerHTML = `<div class="contenido">${vacio('cocinar', 'Menú no disponible', esc(e.mensaje))}<a class="boton boton-sec boton-ancho" href="#/menus">Ver menús</a></div>`; return; }
       throw e;
     }
   };

@@ -1045,3 +1045,6 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .hoja-panel { grid-template-columns: minmax(0, 1fr); }
 .hoja-panel .pildoras { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 .anadir-compra input { min-width: 0; }
+
+/* 0.12.2 · Recetario con 3 pestañas; Menús con Semana y Menús */
+.pestanas-seccion.pestanas-3 { grid-template-columns: repeat(3, 1fr); }

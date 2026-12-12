@@ -7,7 +7,7 @@ import { icono } from '../iconos.js';
 import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, claseFoto, minutos } from '../ui.js';
 import { montarCompartir } from './compartir-con.js';
 import { coincide } from './recetario.js';
-import { fechaBonita } from './menu.js';
+import { fechaBonita, pestanasMenus } from './menu.js';
 
 const CLAVE_COPIA = 'bocao_plan_copia';
 const CLAVE_PLAN = 'bocao_plan_id';
@@ -70,10 +70,7 @@ export async function pintarSemana($app, params, vigente) {
     const vacia = datos.dias.every((d) => !d.comida.length && !d.cena.length);
     const platos = datos.dias.reduce((n, d) => n + [...d.comida, ...d.cena].filter((e) => e.tipo !== 'nota').length, 0);
     $app.innerHTML = `<div class="contenido contenido-semana">
-      <div class="segmentado pestanas-seccion pestanas-2" role="tablist">
-        <a role="tab" href="#/semana" aria-selected="true">${icono('calendario')}Semana</a>
-        <a role="tab" href="#/recetario/menus" aria-selected="false">${icono('cocinar')}Menús</a>
-      </div>
+      ${pestanasMenus('semana')}
       <div class="cab-compra"><div><h1 class="titulo-pagina">Plan de la semana</h1><p class="suave">${esc(sub)}</p></div>
         ${pl.mia ? `<button class="boton-icono" id="b-quien" aria-label="Quién ve el plan">${icono('usuarios')}</button>` : ''}</div>
       ${planes.length > 1 ? `<div class="chips-listas" role="tablist">${planes.map((x) => `<button class="chip" role="tab" data-plan="${esc(x.id)}" aria-selected="${x.id === pl.id}">${x.mia ? 'Mi plan' : 'De ' + esc(x.propietario)}</button>`).join('')}</div>` : ''}

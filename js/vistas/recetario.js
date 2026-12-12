@@ -5,7 +5,6 @@ import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, tarjetaReceta, vacio, abrirHoja, cerrarHoja, aviso, textoError, ocupado, claseFoto } from '../ui.js';
 import { COLORES } from './guardar.js';
-import { pintarListaMenus } from './menu.js';
 import { textoCompartido, montarCompartir } from './compartir-con.js';
 import { pintarListaLibros } from './libros.js';
 import { abrirAnadir } from './anadir.js';
@@ -30,7 +29,8 @@ export function coincide(r, q) {
 }
 
 export async function pintarRecetario($app, params, vigente) {
-  const seccion = params[0] === 'colecciones' ? 'colecciones' : params[0] === 'menus' ? 'menus' : params[0] === 'libros' ? 'libros' : 'recetas';
+  if (params[0] === 'menus') { location.replace('#/menus'); return; } // enlaces antiguos
+  const seccion = params[0] === 'colecciones' ? 'colecciones' : params[0] === 'libros' ? 'libros' : 'recetas';
   let categoria = params[0] === 'cat' ? decodeURIComponent(params[1] || '') : '';
   let tipo = params[0] === 'tipo' ? decodeURIComponent(params[1] || '') : '';
   const activos = new Set(FILTROS.some((f) => f[0] === params[0]) ? [params[0]] : []);
@@ -76,10 +76,9 @@ export async function pintarRecetario($app, params, vigente) {
 
   $app.innerHTML = `<div class="contenido">
     <div class="fila-titulo"><h1 class="titulo-pagina">Recetario</h1><button class="boton boton-peq" id="b-nueva-receta">${icono('mas')}Añadir</button></div>
-    <div class="segmentado pestanas-seccion" role="tablist">
+    <div class="segmentado pestanas-seccion pestanas-3" role="tablist">
       <a role="tab" href="#/recetario" aria-selected="${seccion === 'recetas'}">${icono('libro')}Recetas</a>
       <a role="tab" href="#/recetario/colecciones" aria-selected="${seccion === 'colecciones'}">${icono('estrella')}Colecciones</a>
-      <a role="tab" href="#/recetario/menus" aria-selected="${seccion === 'menus'}">${icono('cocinar')}Menús</a>
       <a role="tab" href="#/recetario/libros" aria-selected="${seccion === 'libros'}">${icono('libro')}Libros</a>
     </div>
     ${seccion === 'recetas' ? `
@@ -99,8 +98,6 @@ export async function pintarRecetario($app, params, vigente) {
   document.getElementById('b-nueva-receta').onclick = abrirAnadir;
   if (seccion === 'colecciones') {
     pintarColecciones();
-  } else if (seccion === 'menus') {
-    pintarListaMenus(document.getElementById('lista'), vigente);
   } else if (seccion === 'libros') {
     pintarListaLibros(document.getElementById('lista'), vigente);
   } else {
@@ -122,7 +119,7 @@ export async function pintarRecetario($app, params, vigente) {
     };
     pintarLista();
   }
-  const repintar = () => vigente() && seccion !== 'libros' && (seccion === 'colecciones' ? pintarColecciones() : seccion === 'menus' ? pintarListaMenus(document.getElementById('lista'), vigente) : pintarLista());
+  const repintar = () => vigente() && seccion !== 'libros' && (seccion === 'colecciones' ? pintarColecciones() : pintarLista());
   const quitar = Estado.alCambiar(repintar);
   try { await Estado.refrescar(); } finally { setTimeout(quitar, 0); }
   repintar();
