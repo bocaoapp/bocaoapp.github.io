@@ -962,3 +962,14 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
   .m-heroe, .m-ico-cap, .m-consejo, .m-ui, .m-pasos li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .m-indice .m-tarjeta { box-shadow: none; border: 1px solid #ddd; }
 }
+
+/* 0.11.2 · Títulos de sección de la compra más visibles */
+.seccion-compra { display: flex; align-items: center; gap: 10px; margin: var(--e-5) 0 var(--e-2); padding: 0 2px 8px; border-bottom: 2px solid var(--c-accion-suave);
+  font-size: 17px; font-weight: 800; letter-spacing: -.2px; color: var(--c-texto); }
+.seccion-compra:first-of-type { margin-top: 0; }
+.seccion-compra .ico-seccion { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--c-accion-suave); color: var(--c-accion); flex: none; }
+.seccion-compra .ico-seccion .ico { width: 19px; height: 19px; }
+.seccion-compra .cuenta { margin-left: auto; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; display: grid; place-items: center; background: var(--c-accion); color: var(--c-sobre-accion); font-size: 14px; font-weight: 800; }
+.seccion-compra .cuenta .ico { width: 15px; height: 15px; }
+.seccion-compra.completa { color: var(--c-texto-suave); }
+.seccion-compra.completa .cuenta { background: var(--c-ok-suave, var(--c-superficie-2)); color: var(--c-ok, var(--c-texto-suave)); }

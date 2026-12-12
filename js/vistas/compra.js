@@ -13,6 +13,8 @@ const CLAVE_LISTA = 'bocao_compra_lista';
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
 const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* lleno o privado */ } };
 
+const ICONO_SECCION = { fruteria: 'hoja', carniceria: 'cocinar', pescaderia: 'gota', lacteos: 'huevo', panaderia: 'trigo', despensa: 'bandeja', congelados: 'estrella', bebidas: 'gota', otros: 'carrito' };
+
 const POR_UNIDADES = ['', 'unidad', 'diente', 'lata', 'sobre', 'manojo', 'rama', 'hoja', 'loncha', 'rebanada', 'vaso', 'puñado'];
 const BASE = { kg: ['g', 1000], g: ['g', 1], l: ['ml', 1000], ml: ['ml', 1], cl: ['ml', 10], dl: ['ml', 100] };
 
@@ -116,7 +118,9 @@ export async function pintarCompra($app, params, vigente) {
     const tengo = datos.items.filter((x) => x.en_despensa && !x.comprado);
     const secciones = datos.secciones.map(([k, t]) => {
       const its = pendientes.filter((x) => x.seccion === k).sort((a, b) => (a.comprado - b.comprado) || a.nombre.localeCompare(b.nombre, 'es'));
-      return its.length ? `<h3 class="seccion">${esc(t)} <small class="suave">${its.filter((x) => !x.comprado).length || ''}</small></h3><ul class="lista-compra">${its.map(linea).join('')}</ul>` : '';
+      const faltan = its.filter((x) => !x.comprado).length;
+      return its.length ? `<h3 class="seccion-compra${faltan ? '' : ' completa'}"><span class="ico-seccion">${icono(ICONO_SECCION[k] || 'carrito')}</span><span>${esc(t)}</span>
+        <span class="cuenta">${faltan ? faltan : icono('check')}</span></h3><ul class="lista-compra">${its.map(linea).join('')}</ul>` : '';
     }).join('');
     const comprados = datos.items.filter((x) => x.comprado).length;
     return `${puede() ? `<form class="anadir-compra" id="f-anadir"><input id="c-nuevo" autocomplete="off" enterkeyhint="done" placeholder="Añadir… (p. ej. 2 l de leche)" aria-label="Añadir a la lista">

@@ -154,7 +154,7 @@ export const CAPITULOS = [
         '*Escribiendo:* arriba de {carrito} **Compra**. Puedes poner varias cosas separadas por comas y la cantidad delante o detrás: «2 l de leche, papel de cocina, huevos 12».',
         '*Desde una receta:* {carrito} **Compra**, eliges las raciones y desmarcas lo que no quieras.',
         '*Desde un menú:* en su pestaña **Compra**, **Pasar a mi lista de la compra**.'
-      ], consejo: 'Lo repetido se suma aunque venga en kilos y gramos o en plural. Debajo de cada cosa ves de qué receta o menú viene.' },
+      ], consejo: 'Lo repetido se suma aunque venga en kilos y gramos o en plural, y lo que una receta pone «al gusto» se junta con lo que otra pide con cantidad. Debajo de cada cosa ves de qué receta o menú viene.' },
       { titulo: 'En el súper', lista: [
         'La lista se ordena por secciones: frutería, carnicería, pescadería, lácteos y huevos, panadería, despensa, congelados y bebidas.',
         'Toca el círculo para marcar lo que ya has cogido.',
