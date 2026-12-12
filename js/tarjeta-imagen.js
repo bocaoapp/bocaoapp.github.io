@@ -75,7 +75,8 @@ export async function crearTarjetas(r, { raciones, pasos = true } = {}) {
   const n = raciones || base;
   const datos = [n ? `${n} ${n === 1 ? 'ración' : 'raciones'}` : '', r.t_total_min ? minutos(r.t_total_min) : '', r.dificultad ? DIFICULTAD[r.dificultad] || r.dificultad : ''].filter(Boolean).join('   ·   ');
 
-  const ings = (r.ingredientes || []).map((i) => lineaIngrediente(i, factor).texto);
+  // En la tarjeta, sin las notas entre paréntesis («(sin piel)», «(opcional)»): así caben en una línea
+  const ings = (r.ingredientes || []).map((i) => lineaIngrediente(i, factor).texto.replace(/\s*\([^)]*\)?/g, '').trim());
   medir.font = f(400, 32);
   const colW = (W - 40) / 2;
   const dosCol = ings.length > 4;

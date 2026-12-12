@@ -65,6 +65,20 @@ function abrirWhatsApp(r, raciones) {
   };
 }
 
+const puedeCopiarImagen = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
+
+/** JPEG → PNG (el portapapeles solo admite PNG). */
+async function aPng(jpeg) {
+  const img = new Image();
+  const url = URL.createObjectURL(jpeg);
+  try {
+    img.src = url; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return await new Promise((ok) => c.toBlob(ok, 'image/png'));
+  } finally { URL.revokeObjectURL(url); }
+}
+
 /** Tarjeta en imagen: vista previa, con o sin pasos, y compartir (WhatsApp, Fotos…) o descargar. */
 function abrirImagen(r, raciones) {
   let conPasos = true, blobs = [], urls = [], turno = 0;
@@ -77,14 +91,15 @@ function abrirImagen(r, raciones) {
     <div class="vista-tarjeta" id="t-vista"><div class="esqueleto esqueleto-alto"></div></div>
     <div class="fila-botones">
       <button class="boton" id="t-compartir" disabled>${icono('compartir')}Compartir</button>
+      ${puedeCopiarImagen ? `<button class="boton boton-sec" id="t-copiar" disabled>${icono('texto')}Copiar</button>` : ''}
       <button class="boton boton-sec" id="t-descargar" disabled>${icono('guardar')}Guardar</button></div>
-    <p class="suave pequeno">En el iPhone, <b>Compartir</b> abre WhatsApp, Mensajes o «Guardar imagen» en Fotos.</p>
+    <p class="suave pequeno">En el iPhone, <b>Compartir</b> abre WhatsApp, Mensajes o «Guardar imagen» en Fotos. En el ordenador, <b>Copiar</b> y pega en el chat de WhatsApp (Cmd + V o Ctrl + V).</p>
     <button class="boton boton-sec boton-ancho" data-cerrar>Cerrar</button>`);
   panel.querySelectorAll('[data-cerrar]').forEach((b) => { b.onclick = () => { urls.forEach((u) => URL.revokeObjectURL(u)); cerrarHoja(); }; });
   const archivos = () => blobs.map((b, k) => new File([b], `${nombreBase}${blobs.length > 1 ? '-' + (k + 1) : ''}.jpg`, { type: 'image/jpeg' }));
   const preparar = async () => {
     const mio = ++turno;
-    panel.querySelector('#t-compartir').disabled = true; panel.querySelector('#t-descargar').disabled = true;
+    panel.querySelectorAll('#t-compartir, #t-descargar, #t-copiar').forEach((b) => { b.disabled = true; });
     panel.querySelector('#t-vista').innerHTML = '<div class="esqueleto esqueleto-alto"></div>';
     try {
       const nuevos = await crearTarjetas(r, { raciones, pasos: conPasos });
@@ -93,7 +108,7 @@ function abrirImagen(r, raciones) {
       blobs = nuevos; urls = blobs.map((b) => URL.createObjectURL(b));
       panel.querySelector('#t-vista').innerHTML = urls.map((u, k) => `<img src="${u}" alt="Tarjeta de la receta${urls.length > 1 ? ', imagen ' + (k + 1) + ' de ' + urls.length : ''}">`).join('')
         + (urls.length > 1 ? `<p class="suave pequeno">Para que cada imagen se vea entera en la pantalla, la receta va en ${urls.length} imágenes.</p>` : '');
-      panel.querySelector('#t-compartir').disabled = false; panel.querySelector('#t-descargar').disabled = false;
+      panel.querySelectorAll('#t-compartir, #t-descargar, #t-copiar').forEach((b) => { b.disabled = false; });
     } catch (e) {
       if (mio === turno) panel.querySelector('#t-vista').innerHTML = '<p class="suave">No se ha podido crear la imagen. Prueba otra vez.</p>';
     }
@@ -112,6 +127,14 @@ function abrirImagen(r, raciones) {
     if (!puede) { fs.forEach((x) => descargar(x, x.name)); aviso(fs.length > 1 ? 'Imágenes descargadas' : 'Imagen descargada'); return; }
     try { await navigator.share({ files: fs, title: r.nombre }); }
     catch (e) { if (e && e.name !== 'AbortError') aviso('No se ha podido compartir. Prueba con Guardar.', 'error'); }
+  };
+  const $copiar = panel.querySelector('#t-copiar');
+  if ($copiar) $copiar.onclick = async () => {
+    // Una sola imagen PNG en el portapapeles (el «Copiar» del menú del Mac la pega dos veces en WhatsApp)
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': aPng(blobs[0]) })]);
+      aviso('Imagen copiada: pégala en el chat');
+    } catch (e) { aviso('No se ha podido copiar. Prueba con Guardar.', 'error'); }
   };
   panel.querySelector('#t-descargar').onclick = () => { archivos().forEach((x) => descargar(x, x.name)); aviso('Guardada en Descargas'); };
   preparar();

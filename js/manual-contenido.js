@@ -2,7 +2,7 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.13.0';
+export const VERSION = '0.13.1';
 export const FECHA = '12 de diciembre de 2026';
 
 export const NOVEDADES = [
@@ -218,7 +218,7 @@ export const CAPITULOS = [
         'Borrar y decidir quién lo ve, solo quien lo creó.'
       ], consejo: 'Si en un menú o colección compartida hay recetas tuyas privadas, las verán desde ahí, pero no en su recetario.' },
       { titulo: 'Mandar una receta', lista: [
-        '{compartir} **Compartir → Imagen para WhatsApp**: una tarjeta con la foto, los ingredientes y los pasos resumidos, que se envía como una foto y se ve entera en la pantalla. Elige **Con pasos resumidos** o **Solo ingredientes** y pulsa **Compartir** (o **Guardar**). La receta completa, con todos los detalles, va mejor en PDF.',
+        '{compartir} **Compartir → Imagen para WhatsApp**: una tarjeta con la foto, los ingredientes y los pasos resumidos, que se envía como una foto y se ve entera en la pantalla. Elige **Con pasos resumidos** o **Solo ingredientes** y pulsa **Compartir** (o **Guardar**). En el Mac, la app de WhatsApp no sale en Compartir: pulsa **Copiar** y pega la imagen en el chat con Cmd + V. La receta completa, con todos los detalles, va mejor en PDF.',
         '**PDF · Ficha rápida**: una página con ingredientes y pasos.',
         '**PDF · Receta clásica**: con la foto grande, consejos y conservación.',
         '**Texto para WhatsApp**: la receta escrita, que puedes retocar.'
