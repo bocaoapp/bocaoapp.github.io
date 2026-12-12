@@ -1,10 +1,10 @@
 // Bocao · service worker. Guarda la carcasa de la app (abre sin conexión). Nunca guarda respuestas de la API.
-var CACHE = 'bocao-0.11.0';
+var CACHE = 'bocao-0.11.1';
 var CARCASA = ['./', 'index.html', 'tema.css', 'app.css', 'config.js', 'manifest.webmanifest',
   'js/app.js', 'js/api.js', 'js/estado.js', 'js/ui.js', 'js/iconos.js',
   'js/vistas/acceso.js', 'js/vistas/inicio.js', 'js/vistas/recetario.js', 'js/vistas/receta.js', 'js/vistas/compartido.js',
   'js/vistas/perfil.js', 'js/vistas/admin.js', 'js/vistas/anadir.js', 'js/vistas/editor.js', 'js/vistas/guardar.js', 'js/vistas/coleccion.js', 'js/vistas/menu.js', 'js/clasificacion.js', 'js/importar.js', 'js/receta-json.js', 'js/vistas/importar.js', 'js/vistas/bandeja.js', 'js/fotos.js', 'js/ingredientes.js',
-  'js/cronograma.js', 'js/cronograma-sync.js', 'js/vistas/cronograma.js', 'js/receta-texto.js', 'js/archivos.js', 'js/arrastrar.js', 'js/vistas/cocina.js', 'js/vistas/compartir.js', 'js/vistas/compartir-con.js', 'js/vistas/compra.js', 'js/vistas/libros.js',
+  'js/cronograma.js', 'js/cronograma-sync.js', 'js/vistas/cronograma.js', 'js/receta-texto.js', 'js/archivos.js', 'js/arrastrar.js', 'js/vistas/cocina.js', 'js/vistas/compartir.js', 'js/vistas/compartir-con.js', 'js/vistas/compra.js', 'js/vistas/manual.js', 'js/manual-contenido.js', 'js/vistas/libros.js',
   'iconos/icono-192.png?v=2', 'marca/logo.svg', 'marca/logo-claro.svg', 'marca/logo-blanco.svg', 'marca/logo-tomate.svg', 'marca/isotipo-b.svg',
   'fuentes/instrument-sans-latin-400-normal.woff2', 'fuentes/instrument-sans-latin-500-normal.woff2',
   'fuentes/instrument-sans-latin-600-normal.woff2', 'fuentes/instrument-sans-latin-700-normal.woff2'];

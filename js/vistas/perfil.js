@@ -6,7 +6,7 @@ import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma } from '../ui.js';
 import { ofrecerArchivos } from '../archivos.js';
 
-const VERSION_WEB = '0.11.0';
+const VERSION_WEB = '0.11.1';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();
@@ -21,6 +21,7 @@ export async function pintarPerfil($app, params, vigente) {
       <div><h3>${esc([u.nombre, u.apellidos].filter(Boolean).join(' '))}</h3><p class="suave">${esc(u.email)}${u.es_propietario ? ' · Propietario' : ''}</p></div>
     </section>
 
+    <a class="tarjeta fila-enlace" href="#/manual">${icono('libro')}<div><b>Manual de uso</b><small>Cómo se usa Bocao, paso a paso, y las novedades</small></div>${icono('siguiente')}</a>
     ${u.es_propietario ? `<a class="tarjeta fila-enlace" href="#/admin">${icono('escudo')}<div><b>Administración</b><small>Invitar a la familia, personas y estado de la app</small></div>${icono('siguiente')}</a>` : ''}
 
     <h3 class="seccion">Tus datos</h3>
