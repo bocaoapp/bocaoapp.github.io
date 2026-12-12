@@ -1,15 +1,18 @@
-// Compartir una receta: PDF «ficha rápida» o «receta clásica» (lo crea el servidor) y texto para WhatsApp.
+// Compartir una receta: imagen para WhatsApp (0.13, se dibuja en el móvil), PDF «ficha rápida» o «receta clásica»
+// (lo crea el servidor) y texto para WhatsApp.
 import { Api } from '../api.js';
 import { icono } from '../iconos.js';
 import { esc, abrirHoja, cerrarHoja, aviso, textoError } from '../ui.js';
 import { textoWhatsApp } from '../receta-texto.js';
-import { base64ABlob, ofrecerArchivos } from '../archivos.js';
+import { base64ABlob, ofrecerArchivos, descargar } from '../archivos.js';
+import { crearTarjetas } from '../tarjeta-imagen.js';
 
 export function abrirCompartir(r, raciones) {
   const conRaciones = r.raciones && raciones && raciones !== r.raciones ? ` para ${raciones} raciones` : '';
   const panel = abrirHoja(`<h2>Compartir «${esc(r.nombre)}»</h2>
     ${conRaciones ? `<p class="suave">Con las cantidades${esc(conRaciones)}.</p>` : ''}
     <ul class="opciones">
+      <li><button class="opcion" id="b-imagen"><span class="opcion-ico">${icono('camara')}</span><div><b>Imagen para WhatsApp</b><small>Una tarjeta con la foto, los ingredientes y los pasos resumidos, para enviar como foto</small></div>${icono('siguiente')}</button></li>
       <li><button class="opcion" data-pdf="ficha"><span class="opcion-ico">${icono('texto')}</span><div><b>PDF · Ficha rápida</b><small>Una página con ingredientes y pasos, para tenerla a mano en la cocina</small></div>${icono('siguiente')}</button></li>
       <li><button class="opcion" data-pdf="clasica"><span class="opcion-ico">${icono('libro')}</span><div><b>PDF · Receta clásica</b><small>Con la foto grande, consejos y conservación, para guardar o regalar</small></div>${icono('siguiente')}</button></li>
       <li><button class="opcion" id="b-whatsapp"><span class="opcion-ico">${icono('enviar')}</span><div><b>Texto para WhatsApp</b><small>La receta escrita, lista para enviar por WhatsApp o por mensaje</small></div>${icono('siguiente')}</button></li>
@@ -18,6 +21,7 @@ export function abrirCompartir(r, raciones) {
   panel.querySelectorAll('[data-cerrar]').forEach((b) => { b.onclick = cerrarHoja; });
   panel.querySelectorAll('[data-pdf]').forEach((b) => { b.onclick = () => crearPdf(r, raciones, b.dataset.pdf, b); });
   panel.querySelector('#b-whatsapp').onclick = () => abrirWhatsApp(r, raciones);
+  panel.querySelector('#b-imagen').onclick = () => abrirImagen(r, raciones);
 }
 
 async function crearPdf(r, raciones, formato, boton) {
@@ -59,4 +63,56 @@ function abrirWhatsApp(r, raciones) {
     try { await navigator.clipboard.writeText($t.value); aviso('Texto copiado'); }
     catch (e) { $t.select(); document.execCommand('copy'); aviso('Texto copiado'); }
   };
+}
+
+/** Tarjeta en imagen: vista previa, con o sin pasos, y compartir (WhatsApp, Fotos…) o descargar. */
+function abrirImagen(r, raciones) {
+  let conPasos = true, blobs = [], urls = [], turno = 0;
+  const nombreBase = (r.nombre || 'receta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 50) || 'receta';
+  const panel = abrirHoja(`<h2>Imagen para WhatsApp</h2>
+    <div class="segmentado" role="radiogroup" aria-label="Qué lleva">
+      <button type="button" role="radio" data-pasos="1" aria-checked="true">Con pasos resumidos</button>
+      <button type="button" role="radio" data-pasos="0" aria-checked="false">Solo ingredientes</button></div>
+    ${r.raciones && raciones && raciones !== r.raciones ? `<p class="suave pequeno">Con las cantidades para ${raciones} raciones (las que tienes puestas en la receta).</p>` : ''}
+    <div class="vista-tarjeta" id="t-vista"><div class="esqueleto esqueleto-alto"></div></div>
+    <div class="fila-botones">
+      <button class="boton" id="t-compartir" disabled>${icono('compartir')}Compartir</button>
+      <button class="boton boton-sec" id="t-descargar" disabled>${icono('guardar')}Guardar</button></div>
+    <p class="suave pequeno">En el iPhone, <b>Compartir</b> abre WhatsApp, Mensajes o «Guardar imagen» en Fotos.</p>
+    <button class="boton boton-sec boton-ancho" data-cerrar>Cerrar</button>`);
+  panel.querySelectorAll('[data-cerrar]').forEach((b) => { b.onclick = () => { urls.forEach((u) => URL.revokeObjectURL(u)); cerrarHoja(); }; });
+  const archivos = () => blobs.map((b, k) => new File([b], `${nombreBase}${blobs.length > 1 ? '-' + (k + 1) : ''}.jpg`, { type: 'image/jpeg' }));
+  const preparar = async () => {
+    const mio = ++turno;
+    panel.querySelector('#t-compartir').disabled = true; panel.querySelector('#t-descargar').disabled = true;
+    panel.querySelector('#t-vista').innerHTML = '<div class="esqueleto esqueleto-alto"></div>';
+    try {
+      const nuevos = await crearTarjetas(r, { raciones, pasos: conPasos });
+      if (mio !== turno) return;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      blobs = nuevos; urls = blobs.map((b) => URL.createObjectURL(b));
+      panel.querySelector('#t-vista').innerHTML = urls.map((u, k) => `<img src="${u}" alt="Tarjeta de la receta${urls.length > 1 ? ', imagen ' + (k + 1) + ' de ' + urls.length : ''}">`).join('')
+        + (urls.length > 1 ? `<p class="suave pequeno">Para que cada imagen se vea entera en la pantalla, la receta va en ${urls.length} imágenes.</p>` : '');
+      panel.querySelector('#t-compartir').disabled = false; panel.querySelector('#t-descargar').disabled = false;
+    } catch (e) {
+      if (mio === turno) panel.querySelector('#t-vista').innerHTML = '<p class="suave">No se ha podido crear la imagen. Prueba otra vez.</p>';
+    }
+  };
+  panel.querySelectorAll('[data-pasos]').forEach((b) => {
+    b.onclick = () => {
+      conPasos = b.dataset.pasos === '1';
+      panel.querySelectorAll('[data-pasos]').forEach((x) => x.setAttribute('aria-checked', x === b));
+      preparar();
+    };
+  });
+  panel.querySelector('#t-compartir').onclick = async () => {
+    const fs = archivos();
+    let puede = false;
+    try { puede = !!(navigator.canShare && navigator.canShare({ files: fs })); } catch (e) { puede = false; }
+    if (!puede) { fs.forEach((x) => descargar(x, x.name)); aviso(fs.length > 1 ? 'Imágenes descargadas' : 'Imagen descargada'); return; }
+    try { await navigator.share({ files: fs, title: r.nombre }); }
+    catch (e) { if (e && e.name !== 'AbortError') aviso('No se ha podido compartir. Prueba con Guardar.', 'error'); }
+  };
+  panel.querySelector('#t-descargar').onclick = () => { archivos().forEach((x) => descargar(x, x.name)); aviso('Guardada en Descargas'); };
+  preparar();
 }

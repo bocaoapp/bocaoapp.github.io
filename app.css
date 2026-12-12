@@ -1048,3 +1048,7 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 
 /* 0.12.2 · Recetario con 3 pestañas; Menús con Semana y Menús */
 .pestanas-seccion.pestanas-3 { grid-template-columns: repeat(3, 1fr); }
+
+/* 0.13 · Tarjeta de receta en imagen */
+.vista-tarjeta { display: grid; gap: 10px; max-height: 52vh; overflow: auto; border-radius: var(--r-md); background: var(--c-superficie); padding: 10px; }
+.vista-tarjeta img { width: 100%; height: auto; display: block; border-radius: 10px; }

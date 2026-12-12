@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.12.2';
+export const VERSION = '0.13.0';
 export const FECHA = '12 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.13', titulo: 'Receta en imagen para WhatsApp', capitulo: 'compartir',
+    texto: 'En una receta, {compartir} **Compartir → Imagen para WhatsApp** crea una tarjeta con la foto, los ingredientes y los pasos resumidos, con las raciones que tengas puestas.' },
   { version: '0.12', titulo: 'Plan de la semana', capitulo: 'semana',
     texto: 'En {calendario} **Menús → Semana** pones recetas, menús o notas en la comida y la cena de cada día, y con **Pasar a la compra** llevas sus ingredientes a tu lista.' },
   { version: '0.11', titulo: 'Lista de la compra y despensa', capitulo: 'compra',
@@ -86,7 +88,7 @@ export const CAPITULOS = [
       { titulo: 'Botones de la receta', lista: [
         '{cocinar} **Cocinar**: el modo cocina, paso a paso.',
         '{carrito} **Compra**: añade los ingredientes a tu lista, con las raciones que elijas.',
-        '{compartir} **Compartir**: PDF o texto para WhatsApp.',
+        '{compartir} **Compartir**: imagen para WhatsApp, PDF o texto.',
         '{editar} El lápiz de arriba: editarla (solo quien la creó).'
       ] }
     ]
@@ -216,7 +218,8 @@ export const CAPITULOS = [
         'Borrar y decidir quién lo ve, solo quien lo creó.'
       ], consejo: 'Si en un menú o colección compartida hay recetas tuyas privadas, las verán desde ahí, pero no en su recetario.' },
       { titulo: 'Mandar una receta', lista: [
-        '{compartir} **Compartir → PDF · Ficha rápida**: una página con ingredientes y pasos.',
+        '{compartir} **Compartir → Imagen para WhatsApp**: una tarjeta con la foto, los ingredientes y los pasos resumidos, que se envía como una foto y se ve entera en la pantalla. Elige **Con pasos resumidos** o **Solo ingredientes** y pulsa **Compartir** (o **Guardar**). La receta completa, con todos los detalles, va mejor en PDF.',
+        '**PDF · Ficha rápida**: una página con ingredientes y pasos.',
         '**PDF · Receta clásica**: con la foto grande, consejos y conservación.',
         '**Texto para WhatsApp**: la receta escrita, que puedes retocar.'
       ], consejo: 'En el iPhone, **Compartir o guardar** te deja guardarlo en Archivos, imprimirlo o enviarlo.' }
