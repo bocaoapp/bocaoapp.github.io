@@ -1040,3 +1040,8 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 @media (min-width: 900px) {
   .semana-plan { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* 0.12.1 · Hojas: nunca más anchas que la pantalla */
+.hoja-panel { grid-template-columns: minmax(0, 1fr); }
+.hoja-panel .pildoras { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+.anadir-compra input { min-width: 0; }

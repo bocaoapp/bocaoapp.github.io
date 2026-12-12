@@ -197,8 +197,8 @@ export async function pintarSemana($app, params, vigente) {
           : '<p class="suave">Todavía no hay menús. Créalos en Menús → Nuevo menú.</p>';
         $c.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => meter(b, { menu_id: b.dataset.m }); });
       } else {
-        $c.innerHTML = `<form id="p-nota" class="anadir-compra"><input id="p-texto" maxlength="120" autocomplete="off" placeholder="Cenamos fuera, sobras, pizza…" aria-label="Nota"><button class="boton" type="submit" aria-label="Añadir">${icono('mas')}</button></form>
-          <div class="pildoras separado">${['Cenamos fuera', 'Sobras', 'Comemos fuera', 'Libre'].map((t) => `<button type="button" class="pildora" data-sug="${t}">${t}</button>`).join('')}</div>`;
+        $c.innerHTML = `<form id="p-nota" class="anadir-compra"><input id="p-texto" maxlength="120" autocomplete="off" placeholder="${comida === 'CENA' ? 'Cenamos fuera, sobras, pizza…' : 'Comemos fuera, sobras, táper…'}" aria-label="Nota"><button class="boton" type="submit" aria-label="Añadir">${icono('mas')}</button></form>
+          <div class="pildoras separado">${(comida === 'CENA' ? ['Cenamos fuera', 'Sobras', 'Algo ligero', 'Libre'] : ['Comemos fuera', 'Sobras', 'Táper', 'Libre']).map((t) => `<button type="button" class="pildora" data-sug="${t}">${t}</button>`).join('')}</div>`;
         $c.querySelector('#p-nota').onsubmit = (ev) => { ev.preventDefault(); const t = $c.querySelector('#p-texto').value.trim(); if (t) meter(ev.submitter || null, { nota: t }); };
         $c.querySelectorAll('[data-sug]').forEach((b) => { b.onclick = () => meter(b, { nota: b.dataset.sug }); });
         setTimeout(() => $c.querySelector('#p-texto')?.focus(), 50);
