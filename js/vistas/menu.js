@@ -7,9 +7,11 @@ import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, claseFot
 import { catalogo, nombreApartado, apartadoDe } from '../clasificacion.js';
 import { normalizar, coincide } from './recetario.js';
 import { hacerArrastrable } from '../arrastrar.js';
+import { anadirACompra, avisoAnadido, ingredientesParaCompra } from './compra.js';
 
 const CLAVE_MENU = (id) => 'bocao_menu_' + id;
-const CLAVE_COMPRA = (id) => 'bocao_compra_' + id;
+const CLAVE_COMPRA = (id) => 'bocao_compra_' + id; // marcas de antes de la 0.11 (se suben al servidor una vez)
+const CLAVE_COLA_MENU = (id) => 'bocao_compra_menu_cola_' + id;
 const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* lleno */ } };
 
@@ -180,7 +182,8 @@ export async function pintarMenu($app, params, vigente) {
   let ordenando = false;
   const puedeEditar = () => !!menu && (menu.mia || menu.permiso === 'EDITAR');
   let tGuardar = null;
-  const marcados = new Set(leer(CLAVE_COMPRA(id), []));
+  const marcados = new Set([...((menu && menu.compra_marcados) || []), ...leer(CLAVE_COMPRA(id), [])]);
+  let relojCompra = null;
 
   const guardarComensales = () => {
     clearTimeout(tGuardar);
@@ -194,11 +197,12 @@ export async function pintarMenu($app, params, vigente) {
     if (pestana === 'compra') {
       const lista = listaCompra(menu);
       if (!lista.length) return vacio('cocinar', 'Lista vacía', 'Añade platos al menú y aquí aparecerá todo lo que hay que comprar.');
-      return `<p class="suave">${menu.comensales ? `Cantidades para <b>${menu.comensales} comensales</b>.` : 'Cantidades de las recetas tal cual (pon los comensales arriba para ajustarlas).'} Marca lo que ya tienes.</p>
+      return `<p class="suave">${menu.comensales ? `Cantidades para <b>${menu.comensales} comensales</b>.` : 'Cantidades de las recetas tal cual (pon los comensales arriba para ajustarlas).'} Marca lo que ya tienes o has comprado: lo ven también las demás personas del menú.</p>
         <ul class="lista-compra">${lista.map((it) => `<li><button class="ing ${marcados.has(it.clave) ? 'hecho' : ''}" data-compra="${esc(it.clave)}" aria-pressed="${marcados.has(it.clave)}">
           <div><b>${esc(it.nombre)}</b><small>${esc([it.cant || (it.sinCantidad ? 'al gusto' : ''), it.platos.join(', ')].filter(Boolean).join(' · '))}</small></div>
           <span class="marca">${icono('check')}</span></button></li>`).join('')}</ul>
-        <div class="fila"><button class="boton boton-sec" id="b-copiar">${icono('texto')}Copiar lista</button>${navigator.share ? `<button class="boton boton-sec" id="b-compartir">${icono('compartir')}Compartir</button>` : ''}${marcados.size ? '<button class="boton boton-contorno" id="b-desmarcar">Desmarcar todo</button>' : ''}</div>`;
+        <button class="boton boton-ancho" id="b-a-compra">${icono('carrito')}Pasar a mi lista de la compra</button>
+        <div class="fila separado"><button class="boton boton-sec" id="b-copiar">${icono('texto')}Copiar lista</button>${navigator.share ? `<button class="boton boton-sec" id="b-compartir">${icono('compartir')}Compartir</button>` : ''}${marcados.size ? '<button class="boton boton-contorno" id="b-desmarcar">Desmarcar todo</button>' : ''}</div>`;
     }
     if (pestana === 'plan') {
       const plan = planPreparacion(menu);
@@ -284,7 +288,13 @@ export async function pintarMenu($app, params, vigente) {
       }, zonas);
     });
     $app.querySelectorAll('[data-compra]').forEach((b) => {
-      b.onclick = () => { const k = b.dataset.compra; marcados.has(k) ? marcados.delete(k) : marcados.add(k); escribir(CLAVE_COMPRA(id), [...marcados]); b.classList.toggle('hecho'); b.setAttribute('aria-pressed', marcados.has(k)); };
+      b.onclick = () => {
+        const k = b.dataset.compra, ahora = !marcados.has(k);
+        ahora ? marcados.add(k) : marcados.delete(k);
+        b.classList.toggle('hecho', ahora); b.setAttribute('aria-pressed', ahora);
+        escribir(CLAVE_COLA_MENU(id), [...leer(CLAVE_COLA_MENU(id), []), { clave: k, comprado: ahora }]);
+        enviarMarcas().catch(() => {});
+      };
     });
     const texto = () => `${menu.nombre}${menu.comensales ? ` (${menu.comensales} comensales)` : ''}\n` + listaCompra(menu).filter((it) => !marcados.has(it.clave)).map((it) => `• ${it.nombre}${it.cant ? ': ' + it.cant : ''}`).join('\n');
     const $c = document.getElementById('b-copiar');
@@ -292,22 +302,55 @@ export async function pintarMenu($app, params, vigente) {
     const $s = document.getElementById('b-compartir');
     if ($s) $s.onclick = () => navigator.share({ title: menu.nombre, text: texto() }).catch(() => {});
     const $d = document.getElementById('b-desmarcar');
-    if ($d) $d.onclick = () => { marcados.clear(); escribir(CLAVE_COMPRA(id), []); pintar(); };
+    if ($d) $d.onclick = () => {
+      escribir(CLAVE_COLA_MENU(id), [...leer(CLAVE_COLA_MENU(id), []), { claves: [...marcados], comprado: false }]);
+      marcados.clear(); pintar(); enviarMarcas().catch(() => {});
+    };
+    const $ac = document.getElementById('b-a-compra');
+    if ($ac) $ac.onclick = (ev) => ocupado(ev.currentTarget, async () => {
+      const platos = menu.platos.map((p) => ({ receta: p.receta, factor: menu.comensales && p.receta.raciones ? menu.comensales / p.receta.raciones : 1 }));
+      const items = ingredientesParaCompra(platos).map((it) => ({ ...it, origen: menu.nombre }));
+      try { avisoAnadido(await anadirACompra(items)); } catch (e) { aviso(textoError(e), 'error'); }
+    });
   };
 
-  const cargar = async () => {
+  /** Envía las marcas de la compra pendientes (también sin conexión: se reintenta al volver a cargar). */
+  const enviarMarcas = async () => {
+    const viejas = leer(CLAVE_COMPRA(id), []);
+    if (viejas.length) { escribir(CLAVE_COLA_MENU(id), [{ claves: viejas, comprado: true }, ...leer(CLAVE_COLA_MENU(id), [])]); try { localStorage.removeItem(CLAVE_COMPRA(id)); } catch (e) { /* */ } }
+    let cola = leer(CLAVE_COLA_MENU(id), []);
+    while (cola.length) {
+      const op = cola[0];
+      try { const r = await Api.llamar('menus.marcarCompra', { menu_id: id, ...op }); if (cola.length === 1 && menu) menu.compra_marcados = r.datos.marcados; }
+      catch (e) { if (e.codigo === 'red' || e.codigo === 'http' || e.codigo === 'ocupado') return; }
+      cola = leer(CLAVE_COLA_MENU(id), []).slice(1);
+      escribir(CLAVE_COLA_MENU(id), cola);
+    }
+  };
+
+  const cargar = async (silencioso) => {
     try {
+      await enviarMarcas().catch(() => {});
       menu = (await Api.llamar('menus.ver', { id })).datos;
+      marcados.clear(); (menu.compra_marcados || []).forEach((k) => marcados.add(k));
+      leer(CLAVE_COLA_MENU(id), []).forEach((op) => (op.claves || [op.clave]).forEach((k) => (op.comprado === false ? marcados.delete(k) : marcados.add(k))));
+      if (silencioso && (pestana !== 'compra' || document.querySelector('.hoja-panel'))) { escribir(CLAVE_MENU(id), menu); return; }
       escribir(CLAVE_MENU(id), menu);
       pintar();
     } catch (e) {
-      if (e.codigo === 'red' && menu) { aviso('Sin conexión: ves la última copia guardada'); return; }
+      if (e.codigo === 'red' && menu) { if (!silencioso) aviso('Sin conexión: ves la última copia guardada'); return; }
+      if (silencioso) return;
       if (e.codigo === 'no_encontrado') { if (vigente()) $app.innerHTML = `<div class="contenido">${vacio('cocinar', 'Menú no disponible', esc(e.mensaje))}<a class="boton boton-sec boton-ancho" href="#/recetario/menus">Ver menús</a></div>`; return; }
       throw e;
     }
   };
   pintar();
   await cargar();
+  // En la pestaña Compra se refresca cada 20 s para ver lo que marcan los demás
+  relojCompra = setInterval(() => {
+    if (!vigente()) { clearInterval(relojCompra); return; }
+    if (pestana === 'compra' && document.visibilityState === 'visible') cargar(true).catch(() => {});
+  }, 20000);
 }
 
 /** Hoja para buscar una receta y añadirla al menú. */

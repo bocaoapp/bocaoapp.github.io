@@ -12,7 +12,7 @@ const MODOS = [['PRIVADA', 'Solo yo', 'candado'], ['PERSONAS', 'Algunas', 'perso
  * Devuelve { guardar(id) }: guarda lo elegido (si llegó a cargarse) para el menú o colección con ese id.
  */
 export function montarCompartir($c, tipo, id) {
-  const que = tipo === 'menu' ? 'el menú' : 'la colección';
+  const que = tipo === 'menu' ? 'el menú' : tipo === 'lista' ? 'la lista' : 'la colección';
   let datos = null;
 
   const pinta = () => {
@@ -26,7 +26,8 @@ export function montarCompartir($c, tipo, id) {
       ${modo === 'PERSONAS' ? (personas.length ? `<p class="suave separado">Elige quién y qué puede hacer.</p>
         <div class="compartir-personas">${personas.map((p, k) => `<div class="compartir-fila"><span class="nombre">${esc(p.nombre)}${p.pendiente ? ' <small class="suave">· aún no ha entrado</small>' : ''}</span>${botones(k, p.permiso, true)}</div>`).join('')}</div>`
         : '<p class="suave separado">Todavía no hay más personas en Bocao.</p>') : ''}
-      ${modo !== 'PRIVADA' ? `<p class="suave pequeno">Con <b>Ver</b> lo abren con sus recetas; con <b>Editar</b> además ${tipo === 'menu' ? 'cambian platos, comensales, fecha y notas' : 'añaden y quitan recetas'}. Tus recetas privadas que estén dentro las podrán abrir desde aquí. Borrar${tipo === 'menu' ? 'lo' : 'la'} y decidir quién ${tipo === 'menu' ? 'lo' : 'la'} ve, solo tú.</p>` : ''}`;
+      ${modo !== 'PRIVADA' ? (tipo === 'lista' ? '<p class="suave pequeno">Con <b>Ver</b> solo miran la lista; con <b>Editar</b> añaden, marcan y quitan cosas, y lo que marca uno lo ven los demás. Decidir quién la ve, solo tú.</p>'
+        : `<p class="suave pequeno">Con <b>Ver</b> lo abren con sus recetas; con <b>Editar</b> además ${tipo === 'menu' ? 'cambian platos, comensales, fecha y notas' : 'añaden y quitan recetas'}. Tus recetas privadas que estén dentro las podrán abrir desde aquí. Borrar${tipo === 'menu' ? 'lo' : 'la'} y decidir quién ${tipo === 'menu' ? 'lo' : 'la'} ve, solo tú.</p>`) : ''}`;
     $c.querySelectorAll('[data-modo]').forEach((b) => { b.onclick = () => { datos.modo = b.dataset.modo; pinta(); }; });
     $c.querySelectorAll('[data-quien]').forEach((b) => {
       b.onclick = () => {

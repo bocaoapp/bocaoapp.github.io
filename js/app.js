@@ -18,6 +18,7 @@ import { abrirAnadir } from './vistas/anadir.js';
 import { pintarEditor } from './vistas/editor.js';
 import { pintarCocina } from './vistas/cocina.js';
 import { pintarLibro } from './vistas/libros.js';
+import { pintarCompra } from './vistas/compra.js';
 import { rellenar } from './fotos.js';
 
 const $app = document.getElementById('app');
@@ -37,12 +38,14 @@ const RUTAS = {
   nueva: pintarEditor,
   editar: pintarEditor,
   cocinar: pintarCocina,
-  libro: pintarLibro
+  libro: pintarLibro,
+  compra: pintarCompra
 };
 const PESTANAS = [
   { ruta: 'inicio', icono: 'inicio', texto: 'Inicio' },
   { ruta: 'recetario', icono: 'libro', texto: 'Recetario' },
   { ruta: 'recetario/menus', clave: 'menus', icono: 'calendario', texto: 'Menús' },
+  { ruta: 'compra', icono: 'carrito', texto: 'Compra' },
   { ruta: 'compartido', icono: 'personas', texto: 'Familia' },
   { ruta: 'perfil', icono: 'perfil', texto: 'Perfil' }
 ];

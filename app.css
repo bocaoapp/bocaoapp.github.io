@@ -880,3 +880,27 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .compartir-fila .segmentado.compacto { width: 210px; }
 .compartir-fila .segmentado.compacto button { font-size: 13px; padding: 6px 4px; }
 @media (max-width: 380px) { .compartir-fila { grid-template-columns: 1fr; } .compartir-fila .segmentado.compacto { width: 100%; } }
+
+/* 0.11 · Lista de la compra y despensa */
+.acciones-receta { grid-template-columns: 1fr auto auto; }
+@media (max-width: 420px) { .acciones-receta .texto-boton { display: none; } }
+.cab-compra { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: var(--e-3); }
+.cab-compra .titulo-pagina { margin-bottom: 2px; }
+.chips-listas { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: var(--e-3); }
+.chips-listas .chip[aria-selected=true] { background: var(--c-primario); color: var(--c-sobre-primario); }
+.anadir-compra { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: var(--e-4); }
+.anadir-compra input { min-height: 48px; border-radius: 14px; border: 1px solid var(--c-linea); background: var(--c-superficie); padding: 0 14px; font: inherit; color: inherit; }
+.anadir-compra .boton { width: 48px; padding: 0; }
+.contenido-compra .seccion small { font-weight: 600; margin-left: 4px; }
+.item-compra { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; }
+.item-compra.hecho b { text-decoration: line-through; opacity: .55; }
+.ya-tienes { margin: var(--e-4) 0; background: var(--c-superficie); border-radius: var(--r-md); padding: 10px 14px; }
+.ya-tienes summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--c-texto-suave); }
+.ya-tienes .ico { width: 18px; height: 18px; }
+.ya-tienes .lista-compra { margin-top: 8px; }
+.acciones-compra { flex-wrap: wrap; margin-top: var(--e-4); }
+.chips-despensa { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--e-3) 0; }
+.chips-despensa .chip { display: inline-flex; align-items: center; gap: 4px; padding-right: 4px; }
+.chips-despensa .chip button { border: 0; background: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: inherit; cursor: pointer; }
+.chips-despensa .chip .ico { width: 14px; height: 14px; }
+@media (min-width: 900px) { .contenido-compra { max-width: 760px; } }

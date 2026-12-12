@@ -2,13 +2,15 @@
 import { Api } from '../api.js';
 import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
-import { esc, minutos, cantidad, unidad, claseFoto, aviso } from '../ui.js';
+import { esc, minutos, cantidad, unidad, claseFoto, aviso, abrirHoja, cerrarHoja, ocupado, textoError } from '../ui.js';
 import { abrirGuardar } from './guardar.js';
 import { urlFoto } from '../fotos.js';
 import { abrirCompartir } from './compartir.js';
 import { cocinaGuardada } from './cocina.js';
 import { pintarCronograma } from './cronograma.js';
 import { nombreTipo, nombreCategoria } from '../clasificacion.js';
+import { lineaIngrediente } from '../receta-texto.js';
+import { anadirACompra, avisoAnadido, ingredientesParaCompra } from './compra.js';
 
 const DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
 
@@ -58,7 +60,8 @@ export async function pintarReceta($app, params, vigente) {
       const cuando = c.ultima ? new Date(c.ultima).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '';
       return `<div class="acciones-receta">
         <a class="boton" href="#/cocinar/${encodeURIComponent(r.id)}${raciones ? '/' + raciones : ''}">${icono('cocinar')}${en ? `Seguir · ${en.paso === 0 ? 'ingredientes' : en.paso > r.pasos.length ? 'final' : 'paso ' + en.paso}` : 'Cocinar'}</a>
-        <button class="boton boton-sec" id="b-compartir">${icono('compartir')}Compartir</button>
+        <button class="boton boton-sec" id="b-a-compra" aria-label="Añadir a la lista de la compra">${icono('carrito')}<span class="texto-boton">Compra</span></button>
+        <button class="boton boton-sec" id="b-compartir">${icono('compartir')}<span class="texto-boton">Compartir</span></button>
       </div>
       ${c.veces ? `<p class="cocinada">${icono('check')}La has cocinado ${c.veces === 1 ? '1 vez' : c.veces + ' veces'}${cuando ? ` · la última, el ${cuando}` : ''}${c.valoracion ? ` · ${'★'.repeat(c.valoracion)}` : ''}</p>` : ''}`;
     };
@@ -106,6 +109,7 @@ export async function pintarReceta($app, params, vigente) {
     $app.querySelectorAll('[data-ficha-tab]').forEach(btn => { btn.onclick = () => { pestana = btn.dataset.fichaTab; pintar(); }; });
     const cr = document.getElementById('ficha-cronograma'); if (cr) pintarCronograma(cr,r);
     document.getElementById('b-compartir').onclick = () => abrirCompartir(r, raciones);
+    document.getElementById('b-a-compra').onclick = () => abrirAnadirCompra(r, raciones);
     const todas = [r.foto_archivo_id, ...galeria, ...r.pasos.map((p) => p.foto_archivo_id)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
     $app.querySelectorAll('[data-visor]').forEach((el) => { el.onclick = () => abrirVisor(todas, Math.max(0, todas.indexOf(el.dataset.visor))); });
   };
@@ -168,3 +172,30 @@ function abrirVisor(ids, inicio) {
   requestAnimationFrame(() => { tira.scrollLeft = inicio * tira.clientWidth; alMover(); });
 }
 
+/** «Añadir a la compra» desde una receta: eliges raciones y qué ingredientes (0.11). */
+function abrirAnadirCompra(r, racionesIniciales) {
+  const base = r.raciones || null;
+  let rac = racionesIniciales || base || 1;
+  const quitar = new Set();
+  const panel = abrirHoja('<h2 class="hoja-titulo">Añadir a la compra</h2><div id="ac-cuerpo"></div>');
+  const pinta = () => {
+    const factor = base ? rac / base : 1;
+    const ings = (r.ingredientes || []).filter((i) => i.nombre);
+    panel.querySelector('#ac-cuerpo').innerHTML = `${base ? `<div class="raciones"><span>Raciones</span><div class="contador"><button type="button" id="ac-menos" aria-label="Menos raciones">−</button><b>${rac}</b><button type="button" id="ac-mas" aria-label="Más raciones">+</button></div></div>` : ''}
+      <p class="suave">Desmarca lo que no necesites. Lo que tengas en la despensa saldrá aparte en la lista.</p>
+      <div class="lista-casillas">${ings.map((i, k) => `<label class="casilla"><input type="checkbox" data-k="${k}" ${quitar.has(k) ? '' : 'checked'}><span>${esc(lineaIngrediente(i, factor).texto)}</span></label>`).join('')}</div>
+      <button class="boton boton-ancho" id="ac-ok">${icono('carrito')}Añadir ${ings.length - quitar.size} a la lista</button>
+      <button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`;
+    const $m = panel.querySelector('#ac-menos'), $p = panel.querySelector('#ac-mas');
+    if ($m) { $m.onclick = () => { rac = Math.max(1, rac - 1); pinta(); }; $p.onclick = () => { rac = Math.min(200, rac + 1); pinta(); }; }
+    panel.querySelectorAll('[data-k]').forEach((c) => { c.onchange = () => { c.checked ? quitar.delete(+c.dataset.k) : quitar.add(+c.dataset.k); panel.querySelector('#ac-ok').innerHTML = `${icono('carrito')}Añadir ${ings.length - quitar.size} a la lista`; }; });
+    panel.querySelector('[data-cerrar]').onclick = cerrarHoja;
+    panel.querySelector('#ac-ok').onclick = (ev) => ocupado(ev.currentTarget, async () => {
+      const elegidos = ings.filter((i, k) => !quitar.has(k));
+      if (!elegidos.length) { aviso('No has elegido nada', 'error'); return; }
+      const items = ingredientesParaCompra([{ receta: { ...r, ingredientes: elegidos }, factor }]);
+      try { const n = await anadirACompra(items); cerrarHoja(); avisoAnadido(n); } catch (e) { aviso(textoError(e), 'error'); }
+    });
+  };
+  pinta();
+}
