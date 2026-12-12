@@ -211,7 +211,7 @@ export const CAPITULOS = [
   {
     id: 'perfil', icono: 'perfil', titulo: 'Tu perfil y tus datos', resumen: 'Aspecto, inicio, copia de seguridad, dispositivos y privacidad.',
     secciones: [
-      { titulo: 'En Perfil', lista: [
+      { titulo: 'En Perfil', texto: 'Cada apartado se abre y se cierra tocando su título.', lista: [
         '*Aspecto:* tema claro {sol} u oscuro {luna}.',
         '*Qué ver en el inicio:* oculta las secciones que no uses.',
         '*Copia de seguridad:* descarga todas tus recetas en JSON (se puede volver a importar) y en CSV (se abre con Excel). Las fotos no van dentro.',

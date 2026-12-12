@@ -973,3 +973,13 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .seccion-compra .cuenta .ico { width: 15px; height: 15px; }
 .seccion-compra.completa { color: var(--c-texto-suave); }
 .seccion-compra.completa .cuenta { background: var(--c-ok-suave, var(--c-superficie-2)); color: var(--c-ok, var(--c-texto-suave)); }
+
+/* 0.11.3 · Perfil: apartados desplegables con icono, como Manual de uso y Administración */
+.desplegable { padding: 0; }
+.desplegable > summary { list-style: none; cursor: pointer; padding: var(--e-5); }
+.desplegable > summary::-webkit-details-marker { display: none; }
+.desplegable > summary > .ico:last-child { transition: transform var(--mov-rapido) var(--curva); }
+.desplegable[open] > summary > .ico:last-child { transform: rotate(90deg); }
+.desplegable[open] > summary { border-bottom: 1px solid var(--c-linea); }
+.desplegable-cuerpo { padding: var(--e-4) var(--e-5) var(--e-5); }
+.desplegable .lista-casillas.desplegable-cuerpo { padding-top: var(--e-3); }

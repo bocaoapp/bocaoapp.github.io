@@ -6,7 +6,7 @@ import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma } from '../ui.js';
 import { ofrecerArchivos } from '../archivos.js';
 
-const VERSION_WEB = '0.11.2';
+const VERSION_WEB = '0.11.3';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();
@@ -24,34 +24,34 @@ export async function pintarPerfil($app, params, vigente) {
     <a class="tarjeta fila-enlace" href="#/manual">${icono('libro')}<div><b>Manual de uso</b><small>Cómo se usa Bocao, paso a paso, y las novedades</small></div>${icono('siguiente')}</a>
     ${u.es_propietario ? `<a class="tarjeta fila-enlace" href="#/admin">${icono('escudo')}<div><b>Administración</b><small>Invitar a la familia, personas y estado de la app</small></div>${icono('siguiente')}</a>` : ''}
 
-    <h3 class="seccion">Tus datos</h3>
-    <form class="tarjeta" id="f-datos">
+    <details class="tarjeta desplegable"><summary class="fila-enlace">${icono('perfil')}<div><b>Tus datos</b><small>Tu nombre y apellidos</small></div>${icono('siguiente')}</summary>
+    <form id="f-datos" class="desplegable-cuerpo">
       <div class="campo"><label for="nombre">Nombre</label><input id="nombre" type="text" maxlength="60" value="${esc(u.nombre)}" required></div>
       <div class="campo"><label for="apellidos">Apellidos</label><input id="apellidos" type="text" maxlength="80" value="${esc(u.apellidos || '')}"></div>
       <button class="boton" id="b-datos">Guardar</button>
-    </form>
+    </form></details>
 
-    <h3 class="seccion">Aspecto</h3>
-    <div class="tarjeta"><div class="segmentado" role="radiogroup" aria-label="Tema">
+    <details class="tarjeta desplegable"><summary class="fila-enlace">${icono(tema === 'oscuro' ? 'luna' : 'sol')}<div><b>Aspecto</b><small>Tema claro, oscuro o automático</small></div>${icono('siguiente')}</summary>
+    <div class="desplegable-cuerpo"><div class="segmentado" role="radiogroup" aria-label="Tema">
       ${[['auto', 'Automático', 'movil'], ['claro', 'Claro', 'sol'], ['oscuro', 'Oscuro', 'luna']].map(([k, t, i]) => `<button role="radio" data-tema="${k}" aria-checked="${k === tema}">${icono(i)}${t}</button>`).join('')}
-    </div></div>
+    </div></div></details>
 
-    <h3 class="seccion">Qué ver en el inicio</h3>
-    <div class="tarjeta lista-casillas">${SECCIONES.map(([k, t]) => `<label class="casilla"><input type="checkbox" data-seccion="${k}" ${ocultas.includes(k) ? '' : 'checked'}> ${t}</label>`).join('')}</div>
+    <details class="tarjeta desplegable"><summary class="fila-enlace">${icono('inicio')}<div><b>Qué ver en el inicio</b><small>Elige las secciones de tu pantalla de inicio</small></div>${icono('siguiente')}</summary>
+    <div class="lista-casillas desplegable-cuerpo">${SECCIONES.map(([k, t]) => `<label class="casilla"><input type="checkbox" data-seccion="${k}" ${ocultas.includes(k) ? '' : 'checked'}> ${t}</label>`).join('')}</div></details>
 
-    ${instalada() ? '' : `<h3 class="seccion">Instalar Bocao</h3><div class="tarjeta">${plataforma() === 'iPhone'
+    ${instalada() ? '' : `<details class="tarjeta desplegable"><summary class="fila-enlace">${icono('mas')}<div><b>Instalar Bocao</b><small>Tenerla como una app en tu móvil</small></div>${icono('siguiente')}</summary><div class="desplegable-cuerpo">${plataforma() === 'iPhone'
       ? `<p>En <b>Safari</b>: botón <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>. Después abre Bocao desde el icono.</p>`
-      : plataforma() === 'Android' ? `<p>En <b>Chrome</b>: menú <b>⋮</b> → <b>Instalar aplicación</b>.</p>` : `<p>Abre <b>bocaoapp.github.io</b> en el móvil para instalarla como una app.</p>`}</div>`}
+      : plataforma() === 'Android' ? `<p>En <b>Chrome</b>: menú <b>⋮</b> → <b>Instalar aplicación</b>.</p>` : `<p>Abre <b>bocaoapp.github.io</b> en el móvil para instalarla como una app.</p>`}</div></details>`}
 
-    <h3 class="seccion">Copia de seguridad</h3>
-    <div class="tarjeta">
+    <details class="tarjeta desplegable"><summary class="fila-enlace">${icono('bandeja')}<div><b>Copia de seguridad</b><small>Descarga todas tus recetas en JSON y CSV</small></div>${icono('siguiente')}</summary>
+    <div class="desplegable-cuerpo">
       <p>Descarga todas las recetas que has creado en dos archivos: uno para volver a importarlas en Bocao (<b>JSON</b>) y otro que se abre con Excel (<b>CSV</b>).</p>
       <p class="suave pequeno">Las fotos no van dentro: siguen guardadas en Bocao.${u.es_propietario ? ' Además, cada copia queda guardada en tu Drive, en la carpeta 08_COPIAS_SEGURIDAD.' : ''}</p>
       <button class="boton boton-ancho" id="b-copia">${icono('guardar')}Hacer copia de mis recetas</button>
-    </div>
+    </div></details>
 
-    <h3 class="seccion">Dispositivos con la sesión abierta</h3>
-    <div class="tarjeta" id="sesiones"><div class="esqueleto esqueleto-bajo"></div></div>
+    <details class="tarjeta desplegable"><summary class="fila-enlace">${icono('movil')}<div><b>Dispositivos con la sesión abierta</b><small>Dónde has entrado y cerrar la sesión en otros</small></div>${icono('siguiente')}</summary>
+    <div class="desplegable-cuerpo" id="sesiones"><div class="esqueleto esqueleto-bajo"></div></div></details>
 
     <button class="boton boton-contorno boton-ancho" id="b-salir">${icono('salir')}Cerrar sesión en este dispositivo</button>
     <p class="suave centrado">Bocao · web ${VERSION_WEB} · servidor ${esc(Estado.inicio.app.version_servidor)}</p>
