@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.11.0';
+export const VERSION = '0.12.0';
 export const FECHA = '12 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.12', titulo: 'Plan de la semana', capitulo: 'semana',
+    texto: 'En {calendario} **Menús → Semana** pones recetas, menús o notas en la comida y la cena de cada día, y con **Pasar a la compra** llevas sus ingredientes a tu lista.' },
   { version: '0.11', titulo: 'Lista de la compra y despensa', capitulo: 'compra',
     texto: 'Nueva pestaña {carrito} **Compra**: una lista que suma lo repetido, se ordena por secciones del súper y se comparte. La despensa guarda lo que siempre tienes.' },
   { version: '0.10', titulo: 'Compartir menús y colecciones', capitulo: 'compartir',
@@ -35,7 +37,7 @@ export const CAPITULOS = [
       { titulo: 'La barra de abajo', lista: [
         '{inicio} **Inicio**: favoritas, por probar, últimas, colecciones y recetas de la familia.',
         '{libro} **Recetario**: todas las recetas que puedes ver, tus colecciones, menús y libros.',
-        '{calendario} **Menús**: tus menús para comidas y celebraciones.',
+        '{calendario} **Menús**: el plan de la semana y tus menús para comidas y celebraciones.',
         '{carrito} **Compra**: la lista de la compra y la despensa.',
         '{personas} **Familia**: lo que otras personas comparten contigo.',
         '{perfil} **Perfil**: tus datos, el aspecto, la copia de seguridad y este manual.'
@@ -148,7 +150,30 @@ export const CAPITULOS = [
     ]
   },
   {
-    id: 'compra', icono: 'carrito', titulo: 'Lista de la compra y despensa', resumen: 'Una lista por secciones del súper, compartida y sin cobertura.', nuevo: '0.11',
+    id: 'semana', icono: 'calendario', titulo: 'Plan de la semana', resumen: 'Comidas y cenas de lunes a domingo, y su compra.', nuevo: '0.12',
+    secciones: [
+      { titulo: 'Rellenar la semana', pasos: [
+        'Toca {calendario} **Menús**: se abre **Semana**, de lunes a domingo, con la comida {sol} y la cena {luna} de cada día. El día de hoy va recuadrado.',
+        'Toca **Añadir** en un hueco y elige **Receta** (con buscador), **Menú** (uno de tus menús entero) o **Nota** (por ejemplo, «Cenamos fuera» o «Sobras»).',
+        'En cada hueco caben varias cosas: un primero y un segundo, por ejemplo.',
+        'Con las flechas {anterior} {siguiente} cambias de semana; **Ir a hoy** te devuelve a la actual.'
+      ] },
+      { titulo: 'Raciones', texto: 'Toca **¿Cuántos sois en casa?** y ponlo una vez: las recetas se ajustan solas a esas raciones. Si un día tenéis invitados, toca el plato y elige **Otras raciones solo aquí**.' },
+      { titulo: 'Cambiar o quitar', lista: [
+        'Toca un plato para **Abrir la receta** (o el menú), cambiar sus raciones, **Moverlo** a otro día o a la otra comida, o **Quitarlo del plan**.',
+        '**Copiar la semana pasada** repite lo que pusiste la semana anterior. Lo que ya esté igual no se duplica.'
+      ] },
+      { titulo: 'Pasar a la compra', pasos: [
+        'Pulsa {carrito} **Pasar a la compra** y marca los días (de hoy en adelante vienen marcados).',
+        'Bocao suma los ingredientes de esos platos, ajustados a las raciones, y los lleva a tu lista. Lo que tienes en la despensa y lo opcional no se añaden.',
+        'Lo que ya has pasado queda con {check} *en la compra* y no se vuelve a sumar, salvo que marques **Volver a pasar**.'
+      ], consejo: 'Si cambias las raciones de un plato ya pasado, vuelve a quedar pendiente para la compra.' },
+      { titulo: 'Compartir el plan', texto: 'Con {usuarios} (arriba a la derecha) eliges **¿Quién lo ve?**. Con **Ver** pueden mirarlo y pasar los platos a su propia compra; con **Editar** además ponen y quitan comidas. Arriba aparecen como **Mi plan** y **De Ana**, para cambiar de uno a otro.' },
+      { titulo: 'En el inicio', texto: 'Si hoy hay algo en el plan, el inicio lo enseña en una tarjeta. Puedes ocultarla en **Perfil → Qué ver en el inicio**.' }
+    ]
+  },
+  {
+    id: 'compra', icono: 'carrito', titulo: 'Lista de la compra y despensa', resumen: 'Una lista por secciones del súper, compartida y sin cobertura.',
     secciones: [
       { titulo: 'Añadir a la lista', lista: [
         '*Escribiendo:* arriba de {carrito} **Compra**. Puedes poner varias cosas separadas por comas y la cantidad delante o detrás: «2 l de leche, papel de cocina, huevos 12».',
@@ -224,6 +249,7 @@ export const CAPITULOS = [
 ];
 
 export const PREGUNTAS = [
+  { p: '¿Dónde están mis menús de celebraciones?', r: 'En {calendario} **Menús** pulsa la pestaña **Menús**, al lado de **Semana**. También en **Recetario → Menús**.' },
   { p: 'Un familiar no ve las fotos (o la receta) que he compartido.', r: 'Revisa **¿Quién puede verla?** en la receta: si está en **Solo yo**, nadie más la ve. Cámbiala a **Algunas** o **Todos**.' },
   { p: 'No me llega el código para entrar.', r: 'Mira en la carpeta de correo no deseado y espera un minuto. Si sigue sin llegar, vuelve a pedirlo.' },
   { p: 'No veo lo nuevo que me han contado.', r: 'Cierra Bocao del todo y vuelve a abrirla. Comprueba la versión al final de **Perfil**.' },

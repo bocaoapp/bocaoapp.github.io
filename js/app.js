@@ -20,6 +20,7 @@ import { pintarCocina } from './vistas/cocina.js';
 import { pintarLibro } from './vistas/libros.js';
 import { pintarCompra } from './vistas/compra.js';
 import { pintarManual } from './vistas/manual.js';
+import { pintarSemana } from './vistas/semana.js';
 import { rellenar } from './fotos.js';
 
 const $app = document.getElementById('app');
@@ -41,12 +42,13 @@ const RUTAS = {
   cocinar: pintarCocina,
   libro: pintarLibro,
   compra: pintarCompra,
-  manual: pintarManual
+  manual: pintarManual,
+  semana: pintarSemana
 };
 const PESTANAS = [
   { ruta: 'inicio', icono: 'inicio', texto: 'Inicio' },
   { ruta: 'recetario', icono: 'libro', texto: 'Recetario' },
-  { ruta: 'recetario/menus', clave: 'menus', icono: 'calendario', texto: 'Menús' },
+  { ruta: 'semana', clave: 'menus', icono: 'calendario', texto: 'Menús' },
   { ruta: 'compra', icono: 'carrito', texto: 'Compra' },
   { ruta: 'compartido', icono: 'personas', texto: 'Familia' },
   { ruta: 'perfil', icono: 'perfil', texto: 'Perfil' }
@@ -58,7 +60,7 @@ function rutaActual() {
 }
 
 function pintarNav(activa) {
-  const enMenus = activa === 'menu' || (activa === 'recetario' && /^#\/recetario\/menus/.test(location.hash));
+  const enMenus = activa === 'menu' || activa === 'semana' || (activa === 'recetario' && /^#\/recetario\/menus/.test(location.hash));
   const marcar = enMenus ? 'menus' : ({ receta: 'recetario', cocinar: 'recetario', coleccion: 'recetario', libro: 'recetario', admin: 'perfil', manual: 'perfil', editar: 'recetario', importar: 'inicio', bandeja: 'inicio' }[activa] || activa);
   $nav.innerHTML = PESTANAS.map((p) => `<a href="#/${p.ruta}" ${(p.clave || p.ruta) === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');
   $nav.hidden = false;

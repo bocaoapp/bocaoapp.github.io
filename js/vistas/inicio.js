@@ -5,10 +5,11 @@ import { esc, tarjetaReceta, vacio, iniciales, claseFoto, minutos } from '../ui.
 import { abrirAnadir } from './anadir.js';
 import { tarjetaColeccion } from './recetario.js';
 import { fechaBonita } from './menu.js';
+import { tarjetaHoy } from './semana.js';
 import { catalogo, nombreCorto } from '../clasificacion.js';
 
 /** Secciones del inicio (cada persona puede ocultarlas en Perfil). */
-export const SECCIONES = [['categorias', 'Categorías'], ['menus', 'Próximos menús'], ['favoritas', 'Tus favoritas'], ['pendientes', 'Por probar'], ['ultimas', 'Últimas recetas'], ['colecciones', 'Colecciones'], ['familiares', 'Recetas familiares'], ['familia', 'De la familia']];
+export const SECCIONES = [['hoy', 'Hoy en el plan de la semana'], ['categorias', 'Categorías'], ['menus', 'Próximos menús'], ['favoritas', 'Tus favoritas'], ['pendientes', 'Por probar'], ['ultimas', 'Últimas recetas'], ['colecciones', 'Colecciones'], ['familiares', 'Recetas familiares'], ['familia', 'De la familia']];
 
 const carrusel = (titulo, enlace, lista) => lista.length ? `<h3 class="seccion">${titulo} <a href="${enlace}">Ver todas</a></h3>
   <div class="carrusel">${lista.map((r) => tarjetaReceta(r, 'mini')).join('')}</div>` : '';
@@ -49,6 +50,7 @@ export async function pintarInicio($app, params, vigente) {
       </section>
       <a class="buscador buscador-campo" href="#/recetario/buscar">${icono('buscar')}<span>Plato, ingrediente o persona</span></a>
 
+      ${ver('hoy') ? tarjetaHoy(d.plan_hoy) : ''}
       ${ver('categorias') && categorias.length ? `<h3 class="seccion">Categorías</h3>
         <div class="pildoras">${categorias.map(([k]) => `<a class="pildora" href="#/recetario/cat/${k}">${esc(nombreCorto(k))} <span>${cuentaCat[k]}</span></a>`).join('')}</div>` : ''}
       ${d.estadisticas.bandeja ? `<a class="proximo-menu" href="#/bandeja"><span class="icono-menu">${icono('bandeja')}</span>

@@ -70,7 +70,9 @@ export function pintarListaMenus($c, vigente) {
   const porId = new Map(Estado.menus.map(m => [m.id, m]));
   const orden = Estado.usuario?.preferencias?.orden_menus || [];
   const menus = [...new Set([...orden, ...porId.keys()])].filter(id => porId.has(id)).map(id => porId.get(id));
-  $c.innerHTML = `${menus.length ? `<ul class="lista-menus lista-menu-ordenable" id="orden-menus">${menus.map((m, i) =>
+  $c.innerHTML = `<a class="fila-menu fila-semana" href="#/semana"><span class="icono-menu">${icono('calendario')}</span>
+      <div><b>Plan de la semana</b><small>Comidas y cenas de lunes a domingo</small></div>${icono('siguiente')}</a>
+    ${menus.length ? `<ul class="lista-menus lista-menu-ordenable" id="orden-menus">${menus.map((m, i) =>
     `<li class="fila-menu-ordenable">${menus.length > 1 ? asaOrden(i, m.nombre) : ''}${tarjetaMenu(m)}</li>`).join('')}</ul>`
     : vacio('cocinar', 'Aún no hay menús', 'Crea uno para una ocasión (Navidad, un cumpleaños…): eliges los platos, cuántos seréis y Bocao te prepara la lista de la compra.')}
     <button class="boton boton-ancho separado" id="b-nuevo-menu">${icono('mas')}Nuevo menú</button>`;
