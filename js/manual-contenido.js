@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.13.1';
+export const VERSION = '0.14.0';
 export const FECHA = '12 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.14', titulo: 'Platos que trae otra persona', capitulo: 'menus',
+    texto: 'En un menú, **Añadir plato → Sin receta**: el postre que trae Ana o el vino de los compañeros, con quién lo trae y una nota. No va a la compra.' },
   { version: '0.13', titulo: 'Receta en imagen para WhatsApp', capitulo: 'compartir',
     texto: 'En una receta, {compartir} **Compartir → Imagen para WhatsApp** crea una tarjeta con la foto, los ingredientes y los pasos resumidos, con las raciones que tengas puestas.' },
   { version: '0.12', titulo: 'Plan de la semana', capitulo: 'semana',
@@ -148,6 +150,11 @@ export const CAPITULOS = [
         '{check} **Compra**: todo lo que hay que comprar, sumado y calculado para los comensales. Lo que marcas lo ven todas las personas del menú. **Pasar a mi lista de la compra** lo lleva a tu lista.',
         '{reloj} **Plan**: qué conviene preparar antes según los reposos de cada receta.'
       ], consejo: 'Con **+** y **−** de **Comensales** se recalculan las cantidades de la compra.' },
+      { titulo: 'Platos que trae otra persona', pasos: [
+        'En el menú pulsa **Añadir plato** y elige {bandeja} **Sin receta**.',
+        'Escribe el plato («Tarta de queso»), **¿Quién lo trae?** («Ana», «los compañeros», «la pastelería») y, si quieres, una nota («para 12»). Elige el apartado.',
+        'Sale en su apartado con {bandeja} y «Lo trae Ana». Se ordena con el asa {asa} como los demás y con {ajustes} lo cambias o lo quitas.'
+      ], consejo: 'Los platos sin receta no van a la lista de la compra.' },
       { titulo: 'Ordenar tus menús', texto: 'En la lista de Menús, arrastra el asa {asa} de un menú. En el móvil, mantén pulsado un instante y arrastra.' }
     ]
   },
