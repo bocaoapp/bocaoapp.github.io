@@ -4,6 +4,9 @@ import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, minutos, cantidad, unidad, claseFoto, aviso, abrirHoja, cerrarHoja, ocupado, textoError } from '../ui.js';
 import { abrirGuardar } from './guardar.js';
+
+/** ¿Está en alguna colección o menú? (el marcador sale relleno) */
+const guardada = (r) => (r.colecciones || []).length > 0 || Estado.colecciones.some((c) => c.recetas.includes(r.id)) || Estado.menus.some((m) => m.recetas.includes(r.id));
 import { urlFoto } from '../fotos.js';
 import { abrirCompartir } from './compartir.js';
 import { cocinaGuardada } from './cocina.js';
@@ -74,7 +77,8 @@ export async function pintarReceta($app, params, vigente) {
         <a class="boton-icono flotante izq" href="#/recetario" aria-label="Volver">${icono('atras')}</a>
         <span class="flotante der fila">
           ${r.puede_editar ? `<a class="boton-icono" href="#/editar/${encodeURIComponent(r.id)}" aria-label="Editar">${icono('editar')}</a>` : ''}
-          ${r.solo_compartida ? '' : `<button class="boton-icono ${r.favorita || (r.colecciones || []).length ? 'activo' : ''}" id="b-guardar" aria-label="Guardar">${icono(r.favorita ? 'corazon' : 'guardar')}</button>`}
+          ${r.solo_compartida ? '' : `<button class="boton-icono boton-guardado${guardada(r) ? ' activo' : ''}" id="b-guardar" aria-label="Guardar en colecciones o menús">${icono('guardar')}</button>
+          <button class="boton-icono boton-fav${r.favorita ? ' activo' : ''}" data-fav="${esc(r.id)}" aria-pressed="${!!r.favorita}" aria-label="${r.favorita ? 'Quitar de favoritas' : 'Añadir a favoritas'}">${icono('corazon')}</button>`}
         </span>
       </div>
       <div class="hoja-ficha">

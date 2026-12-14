@@ -83,8 +83,18 @@ export function tarjetaReceta(r, variante = '') {
       <div class="chips">${r.favorita ? `<span class="chip chip-acento">${icono('corazon')}Favorita</span>` : ''}${r.estado_personal ? `<span class="chip">${ESTADO_PERSONAL[r.estado_personal]}</span>` : ''}${r.es_familiar ? '<span class="chip">Familiar</span>' : ''}${r.es_demo ? '<span class="chip chip-demo">Ejemplo</span>' : ''}</div></div></a>`;
   }
   return `<a class="tarjeta-receta ${variante}" href="#/receta/${encodeURIComponent(r.id)}">
-    <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}${r.es_familiar ? '<span class="chip chip-sobre-foto">Familiar</span>' : ''}${r.es_demo ? '<span class="chip chip-sobre-foto chip-demo">Ejemplo</span>' : ''}${r.favorita ? `<span class="corazon-foto" aria-label="Favorita">${icono('corazon')}</span>` : ''}</div>
+    <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}${r.es_familiar ? '<span class="chip chip-sobre-foto">Familiar</span>' : ''}${r.es_demo ? '<span class="chip chip-sobre-foto chip-demo">Ejemplo</span>' : ''}${r.solo_compartida ? '' : `<button type="button" class="corazon-foto${r.favorita ? ' activo' : ''}" data-fav="${esc(r.id)}" aria-pressed="${!!r.favorita}" aria-label="${r.favorita ? 'Quitar de favoritas' : 'Añadir a favoritas'}">${icono('corazon')}</button>`}</div>
     <h4>${esc(r.nombre)}</h4><small>${meta}</small></a>`;
+}
+
+/**
+ * Corazón de favorita (0.15): un toque la marca o la quita, sin abrir nada. Sirve para la ficha y para las tarjetas.
+ * La llamada al servidor la hace quien la usa (app.js), para no mezclar la interfaz con la API aquí.
+ */
+export function pintarCorazon(b, favorita) {
+  b.classList.toggle('activo', favorita);
+  b.setAttribute('aria-pressed', favorita);
+  b.setAttribute('aria-label', favorita ? 'Quitar de favoritas' : 'Añadir a favoritas');
 }
 
 export function vacio(ico, titulo, texto, accion = '') {

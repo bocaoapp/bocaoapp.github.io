@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.14.1';
+export const VERSION = '0.15.0';
 export const FECHA = '12 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.15', titulo: 'Favoritas con un toque', capitulo: 'receta',
+    texto: 'El {corazon} marca o quita la favorita al momento, también desde las tarjetas. Colecciones y menús van ahora en {guardar} **Guardar en…**.' },
   { version: '0.14', titulo: 'Platos que trae otra persona', capitulo: 'menus',
     texto: 'En un menú, **Añadir plato → Sin receta**: el postre que trae Ana o el vino de los compañeros, con quién lo trae y una nota. No va a la compra.' },
   { version: '0.13', titulo: 'Receta en imagen para WhatsApp', capitulo: 'compartir',
@@ -82,9 +84,9 @@ export const CAPITULOS = [
         'Toca un ingrediente para tacharlo mientras lo preparas.',
         'Toca una foto para verla en grande.'
       ] },
-      { titulo: 'Guardar', texto: 'El botón {guardar} de arriba abre **Guardar**:', lista: [
-        'Favorita {corazon}, y cómo está para ti: *Por probar*, *Probada* o *Habitual*.',
-        'En qué colecciones y en qué menús la quieres.',
+      { titulo: 'Favorita y Guardar en…', texto: 'Arriba en la receta hay dos botones:', lista: [
+        '{corazon} **Favorita**: un toque y el corazón se pone rojo; otro toque la quita. También en el corazón de cada tarjeta del Recetario.',
+        '{guardar} **Guardar en…**: en qué colecciones (puedes marcar varias o crear una nueva) y en qué menús la quieres, y cómo está para ti: *Por probar*, *Probada* o *Habitual*. El marcador sale relleno si ya está guardada. **Gestionar colecciones** te lleva a cambiarlas o borrarlas.',
         '*Notas privadas*: solo las ves tú.'
       ], consejo: 'Guardar no hace una copia: si su autor la mejora, tú ves la versión nueva.' },
       { titulo: 'Botones de la receta', lista: [
@@ -133,7 +135,7 @@ export const CAPITULOS = [
     secciones: [
       { titulo: 'Crear y llenar', pasos: [
         'Entra en {libro} **Recetario → Colecciones** y crea una nueva, con nombre y color.',
-        'Para añadir una receta: en la receta, {guardar} **Guardar** y marca la colección.'
+        'Para añadir una receta: en la receta, {guardar} **Guardar en…** y marca una o varias colecciones.'
       ], consejo: 'Borrar una colección no borra sus recetas.' },
       { titulo: 'Compartir una colección', texto: 'Con el lápiz {editar} de la colección eliges **¿Quién la ve?**. Lo explica el capítulo *Compartir*.' }
     ]
@@ -143,7 +145,7 @@ export const CAPITULOS = [
     secciones: [
       { titulo: 'Crear un menú', pasos: [
         'Toca {calendario} **Menús** en la barra de abajo, y pulsa **Nuevo menú**. Pon nombre, fecha y comensales.',
-        'Añade platos con **Añadir plato**, o desde una receta: {guardar} **Guardar** y marca el menú.'
+        'Añade platos con **Añadir plato**, o desde una receta: {guardar} **Guardar en…** y marca el menú.'
       ] },
       { titulo: 'Las pestañas del menú', lista: [
         '{libro} **Platos**: por apartados (entrantes, principales, postres…). Arrastra el asa {asa} para ordenarlos o moverlos de apartado. Con {ajustes} cambias o quitas un plato.',

@@ -1072,3 +1072,15 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .sub-item .quien-item, .sub-item .mas-item { flex: 0 0 auto; }
 .sub-item .receta-item { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sub-item .mas-item { font-weight: 600; }
+
+/* 0.15 · Corazón de favorita (un toque) y marcador «Guardar en…» */
+.corazon-foto { border: 0; padding: 0; cursor: pointer; color: var(--c-texto-suave); }
+.corazon-foto .ico { fill: none; }
+.corazon-foto.activo { color: var(--c-accion); }
+.corazon-foto.activo .ico { fill: currentColor; }
+.boton-fav .ico, .boton-guardado .ico { transition: transform .15s ease; }
+.boton-fav.activo, .boton-guardado.activo { color: var(--c-accion); }
+.boton-fav.activo .ico, .boton-guardado.activo .ico { fill: currentColor; }
+.boton-fav:active .ico { transform: scale(1.2); }
+#g-gestionar { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
+#g-gestionar .ico { width: 16px; height: 16px; }

@@ -2,7 +2,7 @@
 import { Api } from './api.js';
 import { Estado, aplicarTema } from './estado.js';
 import { icono } from './iconos.js';
-import { aviso, textoError } from './ui.js';
+import { aviso, textoError, pintarCorazon } from './ui.js';
 import { pintarAcceso } from './vistas/acceso.js';
 import { pintarInicio } from './vistas/inicio.js';
 import { pintarRecetario } from './vistas/recetario.js';
@@ -135,3 +135,26 @@ if (/compartido_/.test(location.search)) {
 }
 navegar();
 if (Api.token()) Estado.refrescar(true).catch((e) => { if (e && e.codigo === 'sin_sesion') salir('Tu sesión ha caducado. Vuelve a entrar.'); });
+
+/** Corazón de favorita en tarjetas y ficha (0.15): un toque y listo; deshace si falla. */
+export async function alternarFavorita(id, b) {
+  const r = (Estado.inicio && Estado.inicio.recetas.find((x) => x.id === id)) || Estado.receta(id) || {};
+  const ahora = !r.favorita;
+  document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach((x) => pintarCorazon(x, ahora));
+  if (b) pintarCorazon(b, ahora);
+  Estado.actualizarResumen(id, { favorita: ahora });
+  aviso(ahora ? 'Añadida a favoritas' : 'Quitada de favoritas');
+  try { await Api.llamar('favoritos.marcar', { receta_id: id, favorita: ahora }); }
+  catch (e) {
+    Estado.actualizarResumen(id, { favorita: !ahora });
+    document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach((x) => pintarCorazon(x, !ahora));
+    if (b) pintarCorazon(b, !ahora);
+    aviso(textoError(e), 'error');
+  }
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-fav]');
+  if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  alternarFavorita(b.dataset.fav, b);
+}, true);
