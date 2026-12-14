@@ -105,11 +105,15 @@ export async function pintarCompra($app, params, vigente) {
   const ocupada = () => document.querySelector('.hoja-panel') || (document.activeElement && document.activeElement.id === 'c-nuevo' && document.activeElement.value);
 
   const linea = (it) => {
+    // Como mucho dos líneas: «Nombre  cantidad» y, debajo, quién lo cogió y la receta (cortada con «…» si no cabe)
     const cant = textoCantidad(it.cantidad, it.unidad);
-    const sub = [cant, it.origen ? it.origen.replace(/; /g, ', ') : '', it.comprado && it.comprado_por ? 'lo ha cogido ' + it.comprado_por : ''].filter(Boolean).join(' · ');
+    const recetas = it.origen ? it.origen.split(/;\s*/).filter(Boolean) : [];
+    const quien = it.comprado && it.comprado_por ? '✓ ' + it.comprado_por : '';
+    // Primero la receta (se corta con «…»), luego «+N» si es de varias y, al final, quién lo cogió
+    const sub = quien || recetas.length ? `${recetas.length ? `<span class="receta-item">${esc(recetas[0])}</span>` : ''}${recetas.length > 1 ? `<span class="mas-item">+${recetas.length - 1}</span>` : ''}${quien ? `<span class="quien-item">${recetas.length ? '· ' : ''}${esc(quien)}</span>` : ''}` : '';
     return `<li class="item-compra${it.comprado ? ' hecho' : ''}">
-      <button class="ing ${it.comprado ? 'hecho' : ''}" data-marcar="${esc(it.id)}" aria-pressed="${it.comprado}" ${puede() ? '' : 'disabled'}>
-        <div><b>${esc(it.nombre)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><span class="marca">${icono('check')}</span></button>
+      <button class="ing ${it.comprado ? 'hecho' : ''}" data-marcar="${esc(it.id)}" aria-pressed="${it.comprado}" ${puede() ? '' : 'disabled'}${recetas.length ? ` title="${esc(recetas.join(', '))}"` : ''}>
+        <div class="texto-item"><span class="linea-item"><b>${esc(it.nombre)}</b>${cant ? `<span class="cant-item">${esc(cant)}</span>` : ''}</span>${sub ? `<small class="sub-item">${sub}</small>` : ''}</div><span class="marca">${icono('check')}</span></button>
       ${puede() ? `<button class="boton-icono plano" data-opciones="${esc(it.id)}" aria-label="Opciones de ${esc(it.nombre)}">${icono('ajustes')}</button>` : ''}</li>`;
   };
 
@@ -229,6 +233,7 @@ export async function pintarCompra($app, params, vigente) {
   const opciones = (it) => {
     if (!it) return;
     const panel = abrirHoja(`<h2 class="hoja-titulo">${esc(it.nombre)}</h2>
+      ${it.origen ? `<p class="suave pequeno">Para: ${esc(it.origen.split(/;\s*/).join(', '))}</p>` : ''}
       <div class="campo"><label for="o-nombre">Nombre</label><input id="o-nombre" maxlength="120" value="${esc(it.nombre)}"></div>
       <div class="campo"><label for="o-cant">Cantidad (opcional)</label><input id="o-cant" inputmode="decimal" value="${esc(textoCantidad(it.cantidad, it.unidad))}" placeholder="p. ej. 500 g, 2, 1 l"></div>
       <div class="campo"><label for="o-sec">Sección del súper</label><select id="o-sec">${datos.secciones.map(([k, t]) => `<option value="${k}" ${k === it.seccion ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>

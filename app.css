@@ -1060,3 +1060,15 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 
 /* 0.14.2 · Botones rellenos de peligro: texto blanco (antes rojo sobre naranja, no se leía) */
 .boton:not(.boton-sec):not(.boton-contorno).peligro { color: #fff; }
+
+/* 0.14.3 · Compra compacta: como mucho dos líneas por cosa */
+.item-compra .texto-item { min-width: 0; }
+.item-compra .linea-item { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.item-compra .linea-item b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.item-compra .cant-item { flex: 0 0 auto; font-weight: 600; color: var(--c-accion); font-size: 15px; }
+.item-compra.hecho .cant-item { opacity: .55; }
+.item-compra .texto-item small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-compra .texto-item small.sub-item { display: flex; gap: 5px; white-space: nowrap; min-width: 0; }
+.sub-item .quien-item, .sub-item .mas-item { flex: 0 0 auto; }
+.sub-item .receta-item { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sub-item .mas-item { font-weight: 600; }
