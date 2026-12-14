@@ -2,7 +2,7 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.14.0';
+export const VERSION = '0.14.1';
 export const FECHA = '12 de diciembre de 2026';
 
 export const NOVEDADES = [
@@ -41,7 +41,7 @@ export const CAPITULOS = [
       { titulo: 'La barra de abajo', lista: [
         '{inicio} **Inicio**: favoritas, por probar, últimas, colecciones y recetas de la familia.',
         '{libro} **Recetario**: todas las recetas que puedes ver, tus colecciones y tus libros.',
-        '{calendario} **Menús**: dos pestañas, **Semana** (el plan de lunes a domingo) y **Menús** (para comidas y celebraciones).',
+        '{calendario} **Menús**: dos pestañas, **Menús** (para comidas y celebraciones; es la que se abre) y **Semana** (el plan de lunes a domingo).',
         '{carrito} **Compra**: la lista de la compra y la despensa.',
         '{personas} **Familia**: lo que otras personas comparten contigo.',
         '{perfil} **Perfil**: tus datos, el aspecto, la copia de seguridad y este manual.'
@@ -142,7 +142,7 @@ export const CAPITULOS = [
     id: 'menus', icono: 'calendario', titulo: 'Menús', resumen: 'Comidas y celebraciones: platos, comensales, compra y plan.',
     secciones: [
       { titulo: 'Crear un menú', pasos: [
-        'Toca {calendario} **Menús** en la barra de abajo, elige la pestaña **Menús** y pulsa **Nuevo menú**. Pon nombre, fecha y comensales.',
+        'Toca {calendario} **Menús** en la barra de abajo, y pulsa **Nuevo menú**. Pon nombre, fecha y comensales.',
         'Añade platos con **Añadir plato**, o desde una receta: {guardar} **Guardar** y marca el menú.'
       ] },
       { titulo: 'Las pestañas del menú', lista: [
@@ -162,7 +162,7 @@ export const CAPITULOS = [
     id: 'semana', icono: 'calendario', titulo: 'Plan de la semana', resumen: 'Comidas y cenas de lunes a domingo, y su compra.', nuevo: '0.12',
     secciones: [
       { titulo: 'Rellenar la semana', pasos: [
-        'Toca {calendario} **Menús**: se abre **Semana**, de lunes a domingo, con la comida {sol} y la cena {luna} de cada día. El día de hoy va recuadrado.',
+        'Toca {calendario} **Menús** y luego la pestaña **Semana**: de lunes a domingo, con la comida {sol} y la cena {luna} de cada día. El día de hoy va recuadrado.',
         'Toca **Añadir** en un hueco y elige **Receta** (con buscador), **Menú** (uno de tus menús entero) o **Nota** (por ejemplo, «Cenamos fuera» o «Sobras»).',
         'En cada hueco caben varias cosas: un primero y un segundo, por ejemplo.',
         'Con las flechas {anterior} {siguiente} cambias de semana; **Ir a hoy** te devuelve a la actual.'
@@ -259,7 +259,7 @@ export const CAPITULOS = [
 ];
 
 export const PREGUNTAS = [
-  { p: '¿Dónde están mis menús de celebraciones?', r: 'En {calendario} **Menús** (barra de abajo), pestaña **Menús**, al lado de **Semana**. Ya no están en el Recetario.' },
+  { p: '¿Dónde están mis menús de celebraciones?', r: 'En {calendario} **Menús** (barra de abajo): es lo primero que se abre. El plan de la semana está al lado, en la pestaña **Semana**.' },
   { p: 'Un familiar no ve las fotos (o la receta) que he compartido.', r: 'Revisa **¿Quién puede verla?** en la receta: si está en **Solo yo**, nadie más la ve. Cámbiala a **Algunas** o **Todos**.' },
   { p: 'No me llega el código para entrar.', r: 'Mira en la carpeta de correo no deseado y espera un minuto. Si sigue sin llegar, vuelve a pedirlo.' },
   { p: 'No veo lo nuevo que me han contado.', r: 'Cierra Bocao del todo y vuelve a abrirla. Comprueba la versión al final de **Perfil**.' },

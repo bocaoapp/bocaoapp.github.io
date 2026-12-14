@@ -67,8 +67,8 @@ export function tarjetaMenu(m) {
 /** Lista de menús (pestaña del Recetario). */
 /** Pestañas de arriba de «Menús» (barra de abajo): el plan de la semana y los menús para ocasiones. */
 export const pestanasMenus = (activa) => `<div class="segmentado pestanas-seccion pestanas-2" role="tablist">
-  <a role="tab" href="#/semana" aria-selected="${activa === 'semana'}">${icono('calendario')}Semana</a>
-  <a role="tab" href="#/menus" aria-selected="${activa === 'menus'}">${icono('cocinar')}Menús</a></div>`;
+  <a role="tab" href="#/menus" aria-selected="${activa === 'menus'}">${icono('cocinar')}Menús</a>
+  <a role="tab" href="#/semana" aria-selected="${activa === 'semana'}">${icono('calendario')}Semana</a></div>`;
 
 /** #/menus: los menús para comidas y celebraciones. */
 export async function pintarMenus($app, params, vigente) {

@@ -50,7 +50,7 @@ const RUTAS = {
 const PESTANAS = [
   { ruta: 'inicio', icono: 'inicio', texto: 'Inicio' },
   { ruta: 'recetario', icono: 'libro', texto: 'Recetario' },
-  { ruta: 'semana', clave: 'menus', icono: 'calendario', texto: 'Menús' },
+  { ruta: 'menus', clave: 'menus', icono: 'calendario', texto: 'Menús' },
   { ruta: 'compra', icono: 'carrito', texto: 'Compra' },
   { ruta: 'compartido', icono: 'personas', texto: 'Familia' },
   { ruta: 'perfil', icono: 'perfil', texto: 'Perfil' }
