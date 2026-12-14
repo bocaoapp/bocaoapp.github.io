@@ -1057,3 +1057,6 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .fila-libre { cursor: default; }
 .foto-libre { display: grid; place-items: center; background: var(--c-accion-suave); color: var(--c-accion); }
 .foto-libre .ico { width: 26px; height: 26px; }
+
+/* 0.14.2 · Botones rellenos de peligro: texto blanco (antes rojo sobre naranja, no se leía) */
+.boton:not(.boton-sec):not(.boton-contorno).peligro { color: #fff; }

@@ -218,7 +218,7 @@ export async function pintarCompra($app, params, vigente) {
     const $v = document.getElementById('b-vaciar');
     if ($v) $v.onclick = () => {
       const panel = abrirHoja(`<h2 class="hoja-titulo">¿Vaciar la lista?</h2><p class="suave">Se quitan las ${datos.items.length} cosas de la lista${datos.lista.mia ? '' : ' de ' + esc(datos.lista.propietario)}. La despensa no se toca.</p>
-        <button class="boton boton-ancho peligro" id="v-si">Vaciar lista</button><button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
+        <button class="boton boton-ancho boton-peligro" id="v-si">Vaciar lista</button><button class="boton boton-sec boton-ancho" data-cerrar>Cancelar</button>`);
       panel.querySelector('[data-cerrar]').onclick = cerrarHoja;
       panel.querySelector('#v-si').onclick = (ev) => conVista(ev.currentTarget, 'compra.limpiar', { todo: true }).then((ok) => ok && cerrarHoja());
     };
