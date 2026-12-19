@@ -250,7 +250,7 @@ export async function pintarSemana($app, params, vigente) {
         if (!d) return;
         cerrarHoja();
         try { localStorage.removeItem('bocao_compra_copia'); } catch (e) { /* nada */ }
-        aviso(`${d.anadidas} cosa${d.anadidas === 1 ? '' : 's'} añadida${d.anadidas === 1 ? '' : 's'} a la compra${d.en_despensa ? ` · ${d.en_despensa} ya las tienes en la despensa` : ''}`);
+        aviso(`${d.anadidas} cosa${d.anadidas === 1 ? '' : 's'} añadida${d.anadidas === 1 ? '' : 's'} a la compra${d.en_despensa ? ` · ${d.en_despensa} ya las tienes en la despensa` : ''}${(d.ya_en_lista || []).length ? ` · ${d.ya_en_lista.length === 1 ? '«' + d.ya_en_lista[0] + '» ya estaba en la lista' : d.ya_en_lista.length + ' recetas ya estaban en la lista'}` : ''}`);
       });
     };
     pinta();

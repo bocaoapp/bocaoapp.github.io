@@ -2,7 +2,7 @@
 import { Api } from '../api.js';
 import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
-import { esc, minutos, cantidad, unidad, claseFoto, aviso, abrirHoja, cerrarHoja, ocupado, textoError, rutaVolver } from '../ui.js';
+import { esc, minutos, cantidad, unidad, claseFoto, aviso, abrirHoja, cerrarHoja, ocupado, textoError, rutaVolver, confirmar } from '../ui.js';
 import { abrirGuardar } from './guardar.js';
 
 /** ¿Está en alguna colección o menú? (el marcador sale relleno) */
@@ -20,7 +20,7 @@ import { cocinaGuardada } from './cocina.js';
 import { pintarCronograma } from './cronograma.js';
 import { nombreTipo, nombreCategoria } from '../clasificacion.js';
 import { lineaIngrediente } from '../receta-texto.js';
-import { anadirACompra, avisoAnadido, ingredientesParaCompra } from './compra.js';
+import { anadirACompra, avisoEnvio, ingredientesParaCompra, recetasEnLista, quitarDeLista, textoEnvio } from './compra.js';
 
 const DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
 
@@ -122,6 +122,7 @@ export async function pintarReceta($app, params, vigente) {
     const cr = document.getElementById('ficha-cronograma'); if (cr) pintarCronograma(cr,r);
     document.getElementById('b-compartir').onclick = () => abrirCompartir(r, raciones);
     document.getElementById('b-a-compra').onclick = () => abrirAnadirCompra(r, raciones);
+    estadoCompra(r); // 0.19: si ya está en la lista, el botón lo dice y no deja volver a pasarla
     document.getElementById('b-al-plan').onclick = () => abrirAlPlan(r, raciones);
     const todas = [r.foto_archivo_id, ...galeria, ...r.pasos.map((p) => p.foto_archivo_id)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
     $app.querySelectorAll('[data-visor]').forEach((el) => { el.onclick = () => abrirVisor(todas, Math.max(0, todas.indexOf(el.dataset.visor))); });
@@ -185,6 +186,34 @@ function abrirVisor(ids, inicio) {
   requestAnimationFrame(() => { tira.scrollLeft = inicio * tira.clientWidth; alMover(); });
 }
 
+/** 0.19: el botón Compra dice si la receta ya está en tu lista; entonces abre su estado en vez de volver a pasarla. */
+async function estadoCompra(r) {
+  const env = (await recetasEnLista([r.id]))[r.id];
+  const $b = document.getElementById('b-a-compra');
+  if (!$b || location.hash.indexOf(encodeURIComponent(r.id)) < 0) return;
+  if (!env) { $b.classList.remove('en-lista'); $b.innerHTML = `${icono('carrito')}<span class="texto-boton">Compra</span>`; $b.setAttribute('aria-label', 'Añadir a la lista de la compra'); return; }
+  $b.classList.add('en-lista');
+  $b.innerHTML = `${icono('check')}<span class="texto-boton">En la lista</span>`;
+  $b.setAttribute('aria-label', 'Ya está en tu lista de la compra');
+  $b.onclick = () => {
+    const panel = abrirHoja(`<h2 class="hoja-titulo">Ya está en tu lista</h2>
+      <p>${icono('check')} <b>${esc(r.nombre)}</b></p><p class="suave">${esc(textoEnvio(env))}.</p>
+      <p class="suave pequeno">Podrás volver a pasarla cuando hayas comprado lo suyo o vacíes la lista.</p>
+      <a class="boton boton-ancho" href="#/compra">${icono('carrito')}Ver la lista</a>
+      <button class="boton boton-contorno boton-ancho peligro" id="el-quitar">${icono('cerrar')}Quitar de la lista</button>
+      <button class="boton boton-sec boton-ancho" data-cerrar>Cerrar</button>`);
+    panel.querySelector('[data-cerrar]').onclick = cerrarHoja;
+    panel.querySelector('a').onclick = () => cerrarHoja();
+    panel.querySelector('#el-quitar').onclick = async () => {
+      if (!(await confirmar({ titulo: '¿Quitarla de la lista?', texto: 'Se resta de la lista lo que añadió esta receta y aún no has comprado. Lo de otras recetas se queda.', si: 'Quitar de la lista' }))) return;
+      try { const d = await quitarDeLista(env.id); aviso(`Quitada de la lista${d.quitadas ? ` · ${d.quitadas} cosa${d.quitadas === 1 ? '' : 's'}` : ''}`); }
+      catch (e) { aviso(textoError(e), 'error'); }
+      document.getElementById('b-a-compra').onclick = () => abrirAnadirCompra(r, null);
+      estadoCompra(r);
+    };
+  };
+}
+
 /** «Añadir a la compra» desde una receta: eliges raciones y qué ingredientes (0.11). */
 function abrirAnadirCompra(r, racionesIniciales) {
   const base = r.raciones || null;
@@ -207,7 +236,7 @@ function abrirAnadirCompra(r, racionesIniciales) {
       const elegidos = ings.filter((i, k) => !quitar.has(k));
       if (!elegidos.length) { aviso('No has elegido nada', 'error'); return; }
       const items = ingredientesParaCompra([{ receta: { ...r, ingredientes: elegidos }, factor }]);
-      try { const n = await anadirACompra(items); cerrarHoja(); avisoAnadido(n); } catch (e) { aviso(textoError(e), 'error'); }
+      try { const d = await anadirACompra(null, [{ receta_id: r.id, raciones: base ? rac : null, items }]); cerrarHoja(); avisoEnvio(d); estadoCompra(r); } catch (e) { aviso(textoError(e), 'error'); }
     });
   };
   pinta();

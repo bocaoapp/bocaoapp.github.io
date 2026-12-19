@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.18.0';
+export const VERSION = '0.19.0';
 export const FECHA = '19 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.19', titulo: 'Sin recetas repetidas en la compra', capitulo: 'compra',
+    texto: 'Bocao recuerda qué recetas has pasado a la lista. En la receta el botón dice **En la lista**, y en un menú cada plato enviado lleva «✓ En la lista»: así no se pasa dos veces.' },
   { version: '0.18', titulo: 'Raciones repartidas en los menús', capitulo: 'menus',
     texto: 'Con varios platos en un apartado, cada uno se hace para una parte de los comensales (con un poco de margen), no para todos. Con {ajustes} cambias las raciones de un plato a mano.' },
   { version: '0.17', titulo: 'Al plan, la compra en el inicio y mejor importación', capitulo: 'semana',
@@ -198,6 +200,12 @@ export const CAPITULOS = [
   {
     id: 'compra', icono: 'carrito', titulo: 'Lista de la compra y despensa', resumen: 'Una lista por secciones del súper, compartida y sin cobertura.',
     secciones: [
+      { titulo: '¿Ya la he pasado?', texto: 'Bocao recuerda qué recetas has pasado a la lista (solas, desde un menú o desde el plan de la semana) y no deja pasarlas otra vez mientras lo suyo siga sin comprar.', lista: [
+        'En la receta, el botón {carrito} **Compra** cambia a {check} **En la lista**. Tócalo para ver cuándo la pasaste, con cuántas raciones y desde dónde.',
+        'En un menú, cada plato enviado lleva «{check} En la lista». **Pasar a mi lista** solo envía los que faltan; si están todos, lo dice.',
+        'Si te equivocaste de raciones o al final no la haces: en la receta, {check} **En la lista** → **Quitar de la lista**. Se resta lo suyo y lo de otras recetas se queda.',
+        'Cuando compras todo lo de una receta o vacías la lista, se puede volver a pasar (por ejemplo, si repites el plato otra semana).'
+      ] },
       { titulo: 'En el Inicio', texto: 'Mientras quede algo por comprar en tu lista, el Inicio muestra una tarjeta con cuántas cosas faltan y las primeras. Tócala para abrir la lista. Puedes ocultarla en {perfil} **Perfil → Inicio**.' },
       { titulo: 'Añadir a la lista', lista: [
         '*Escribiendo:* arriba de {carrito} **Compra**. Puedes poner varias cosas separadas por comas y la cantidad delante o detrás: «2 l de leche, papel de cocina, huevos 12».',

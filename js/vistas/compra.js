@@ -61,16 +61,49 @@ export function ingredientesParaCompra(platos) {
 }
 
 /** Añade a mi lista (o a la última lista abierta en la que puedo editar). Devuelve cuántas cosas. */
-export async function anadirACompra(items) {
+export async function anadirACompra(items, envios) {
   const lista = leer(CLAVE_LISTA, '');
+  const datos = envios ? { envios } : { items };
   let res;
-  try { res = await Api.llamar('compra.anadir', { lista_id: lista || undefined, items }); }
+  try { res = await Api.llamar('compra.anadir', { lista_id: lista || undefined, ...datos }); }
   catch (e) {
-    if (lista && (e.codigo === 'no_encontrado' || e.codigo === 'sin_permiso')) { escribir(CLAVE_LISTA, ''); res = await Api.llamar('compra.anadir', { items }); }
+    if (lista && (e.codigo === 'no_encontrado' || e.codigo === 'sin_permiso')) { escribir(CLAVE_LISTA, ''); res = await Api.llamar('compra.anadir', datos); }
     else throw e;
   }
   escribir(CLAVE_COPIA, res.datos);
-  return res.datos.anadidas;
+  return envios ? res.datos : res.datos.anadidas;
+}
+
+/** 0.19: qué recetas están ya en tu lista: { receta_id: { id, raciones, fecha, menu, plan, por } }. */
+export async function recetasEnLista(ids) {
+  if (!ids.length) return {};
+  const lista = leer(CLAVE_LISTA, '');
+  try { return (await Api.llamar('compra.enviadas', { lista_id: lista || undefined, receta_ids: ids })).datos.envios || {}; }
+  catch (e) { return {}; }
+}
+
+/** 0.19: quita de la lista lo que añadió una receta. */
+export async function quitarDeLista(envioId) {
+  const res = await Api.llamar('compra.quitarEnvio', { envio_id: envioId });
+  escribir(CLAVE_COPIA, res.datos);
+  Estado.actualizadoEn = 0;
+  return res.datos;
+}
+
+/** 0.19: «Pasada el 19 de diciembre · 8 raciones · desde el menú Navidad · por Ana». */
+export function textoEnvio(e) {
+  const f = new Date(e.fecha);
+  const hoy = new Date(), ayer = new Date(Date.now() - 86400000);
+  const dia = f.toDateString() === hoy.toDateString() ? 'hoy' : f.toDateString() === ayer.toDateString() ? 'ayer' : 'el ' + f.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+  return [`Pasada ${dia}`, e.raciones ? `${e.raciones} raciones` : '', e.menu ? `desde el menú «${e.menu}»` : e.plan ? 'desde el plan de la semana' : '', e.por ? `por ${e.por}` : ''].filter(Boolean).join(' · ');
+}
+
+/** 0.19: aviso tras pasar recetas. */
+export function avisoEnvio(d) {
+  const ya = d.ya_en_lista || [];
+  if (!d.recetas_pasadas && ya.length) { aviso(ya.length === 1 ? `«${ya[0]}» ya estaba en tu lista` : `Ya estaban todas en tu lista`); return; }
+  aviso(`${d.anadidas} cosa${d.anadidas === 1 ? '' : 's'} añadida${d.anadidas === 1 ? '' : 's'} a la lista${ya.length ? ` · ${ya.length === 1 ? '«' + ya[0] + '» ya estaba' : ya.length + ' recetas ya estaban'}` : ''}`);
+  Estado.actualizadoEn = 0;
 }
 
 /** Botón para avisos: «Añadido a la compra · Ver». */

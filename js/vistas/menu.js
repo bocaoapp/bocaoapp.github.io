@@ -7,7 +7,7 @@ import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, claseFot
 import { catalogo, nombreApartado, apartadoDe } from '../clasificacion.js';
 import { normalizar, coincide } from './recetario.js';
 import { hacerArrastrable } from '../arrastrar.js';
-import { anadirACompra, avisoAnadido, ingredientesParaCompra, claveCompra } from './compra.js';
+import { anadirACompra, ingredientesParaCompra, claveCompra, recetasEnLista, avisoEnvio } from './compra.js';
 
 const CLAVE_MENU = (id) => 'bocao_menu_' + id;
 const CLAVE_COMPRA = (id) => 'bocao_compra_' + id; // marcas de antes de la 0.11 (se suben al servidor una vez)
@@ -233,6 +233,7 @@ export async function pintarMenu($app, params, vigente) {
   const id = decodeURIComponent(params[0] || '');
   let pestana = params[1] === 'compra' ? 'compra' : params[1] === 'plan' ? 'plan' : 'platos';
   let menu = leer(CLAVE_MENU(id), null);
+  let enviadas = {}; // 0.19: recetas del menú que ya están en tu lista
   let ordenando = false;
   const puedeEditar = () => !!menu && (menu.mia || menu.permiso === 'EDITAR');
   let tGuardar = null;
@@ -264,7 +265,7 @@ export async function pintarMenu($app, params, vigente) {
         <ul class="lista-compra">${lista.map((it) => `<li><button class="ing ${marcados.has(it.clave) ? 'hecho' : ''}" data-compra="${esc(it.clave)}" aria-pressed="${marcados.has(it.clave)}">
           <div><b>${esc(it.nombre)}</b><small>${esc([it.cant || (it.sinCantidad ? 'al gusto' : ''), it.platos.join(', ')].filter(Boolean).join(' · '))}</small></div>
           <span class="marca">${icono('check')}</span></button></li>`).join('')}</ul>
-        <button class="boton boton-ancho" id="b-a-compra">${icono('carrito')}Pasar a mi lista de la compra</button>
+        ${botonPasar()}
         <div class="fila separado"><button class="boton boton-sec" id="b-copiar">${icono('texto')}Copiar lista</button>${navigator.share ? `<button class="boton boton-sec" id="b-compartir">${icono('compartir')}Compartir</button>` : ''}${marcados.size ? '<button class="boton boton-contorno" id="b-desmarcar">Desmarcar todo</button>' : ''}</div>`;
     }
     if (pestana === 'plan') {
@@ -290,7 +291,7 @@ export async function pintarMenu($app, params, vigente) {
         const r = p.receta, rac = racionesPlato(menu, p), factor = rac && r.raciones ? rac / r.raciones : null;
         return `<li class="fila-plato${reordenable ? ' con-asa' : ''}" data-id-plato="${esc(p.id)}">${reordenable ? asaOrden(i, r.nombre) : ''}<a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}${rac ? '/' + rac : ''}">
           <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
-          <div><h4>${esc(r.nombre)}</h4><small>${[r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? 'Receta para ' + r.raciones : ''].filter(Boolean).join('<span class="punto">·</span>')}</small></div>
+          <div><h4>${esc(r.nombre)}</h4><small>${[r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? 'Receta para ' + r.raciones : ''].filter(Boolean).join('<span class="punto">·</span>')}</small>${enviadas[r.id] ? `<span class="chip-en-lista">${icono('check')}En la lista</span>` : ''}</div>
           ${rac ? `<div class="rac-plato${p.raciones_fijas ? ' fija' : ''}"><b>${rac} rac.</b><small>${p.raciones_fijas ? 'a mano' : factor && Math.abs(factor - 1) > 0.01 ? '×' + String(Math.round(factor * 10) / 10).replace('.', ',') : '×1'}</small></div>` : ''}</a>
           ${puedeEditar() ? `<button class="boton-icono plano" data-plato="${esc(r.id)}" aria-label="Opciones del plato">${icono('ajustes')}</button>` : ''}</li>`;
       }).join('')}</ul><p class="apartado-vacio pequeno">Suelta un plato aquí</p></section>`;
@@ -388,9 +389,13 @@ export async function pintarMenu($app, params, vigente) {
     };
     const $ac = document.getElementById('b-a-compra');
     if ($ac) $ac.onclick = (ev) => ocupado(ev.currentTarget, async () => {
-      const platos = menu.platos.filter((p) => !p.libre).map((p) => ({ receta: p.receta, factor: factorPlato(menu, p) }));
-      const items = ingredientesParaCompra(platos).map((it) => ({ ...it, origen: menu.nombre }));
-      try { avisoAnadido(await anadirACompra(items)); } catch (e) { aviso(textoError(e), 'error'); }
+      // 0.19: cada plato por separado (para saber cuáles están ya en la lista) y solo los que faltan
+      const envios = menu.platos.filter((p) => !p.libre && !enviadas[p.receta.id]).map((p) => {
+        const rac = racionesPlato(menu, p);
+        return { receta_id: p.receta.id, raciones: rac || p.receta.raciones || null, menu_id: menu.id, items: ingredientesParaCompra([{ receta: p.receta, factor: factorPlato(menu, p) }]) };
+      }).filter((e) => e.items.length);
+      if (!envios.length) { aviso('Todo el menú está ya en tu lista'); return; }
+      try { avisoEnvio(await anadirACompra(null, envios)); await cargarEnviadas(); pintar(); } catch (e) { aviso(textoError(e), 'error'); }
     });
   };
 
@@ -408,6 +413,22 @@ export async function pintarMenu($app, params, vigente) {
     }
   };
 
+  // 0.19: qué platos están ya en tu lista de la compra (se pide aparte y no retrasa el menú)
+  const recetasMenu = () => menu.platos.filter((p) => !p.libre).map((p) => p.receta);
+  const pendientes = () => recetasMenu().filter((r) => !enviadas[r.id]);
+  const botonPasar = () => {
+    const total = recetasMenu().length, faltan = pendientes().length;
+    if (!total) return '';
+    if (!faltan) return `<div class="todo-en-lista">${icono('check')}<div><b>Todo el menú está en tu lista</b><small>Podrás volver a pasarlo cuando hayas comprado lo suyo o vacíes la lista.</small></div></div>`;
+    return `<button class="boton boton-ancho" id="b-a-compra">${icono('carrito')}${faltan === total ? 'Pasar a mi lista de la compra' : `Pasar a mi lista (${faltan} plato${faltan === 1 ? '' : 's'} pendiente${faltan === 1 ? '' : 's'})`}</button>`;
+  };
+  const cargarEnviadas = async () => {
+    if (!menu) return;
+    const antes = JSON.stringify(Object.keys(enviadas).sort());
+    enviadas = await recetasEnLista(recetasMenu().map((r) => r.id));
+    if (JSON.stringify(Object.keys(enviadas).sort()) !== antes && vigente() && !document.querySelector('.hoja-panel')) pintar();
+  };
+
   const cargar = async (silencioso) => {
     try {
       await enviarMarcas().catch(() => {});
@@ -417,6 +438,7 @@ export async function pintarMenu($app, params, vigente) {
       if (silencioso && (pestana !== 'compra' || document.querySelector('.hoja-panel'))) { escribir(CLAVE_MENU(id), menu); return; }
       escribir(CLAVE_MENU(id), menu);
       pintar();
+      cargarEnviadas().catch(() => {});
     } catch (e) {
       if (e.codigo === 'red' && menu) { if (!silencioso) aviso('Sin conexión: ves la última copia guardada'); return; }
       if (silencioso) return;

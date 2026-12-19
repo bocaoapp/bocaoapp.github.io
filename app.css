@@ -1126,3 +1126,11 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .interruptor:checked::after { transform: translateX(20px); }
 .interruptor:disabled { opacity: .5; }
 .fila-receta:has(.rac-plato) { grid-template-columns: 76px minmax(0, 1fr) auto; }
+
+/* 0.19 · Recetas que ya están en la lista de la compra */
+.acciones-receta .boton.en-lista { background: var(--c-exito-fondo, #EAF3DE); color: var(--c-exito, #27500A); }
+.chip-en-lista { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: var(--c-exito-fondo, #EAF3DE); color: var(--c-exito, #27500A); font-size: 12px; font-weight: 600; }
+.chip-en-lista svg { width: 13px; height: 13px; }
+.todo-en-lista { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--r-md); background: var(--c-exito-fondo, #EAF3DE); color: var(--c-exito, #27500A); }
+.todo-en-lista svg { flex: none; width: 22px; height: 22px; }
+.todo-en-lista small { display: block; margin-top: 2px; opacity: .85; }
