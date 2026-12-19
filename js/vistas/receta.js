@@ -2,10 +2,16 @@
 import { Api } from '../api.js';
 import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
-import { esc, minutos, cantidad, unidad, claseFoto, aviso, abrirHoja, cerrarHoja, ocupado, textoError } from '../ui.js';
+import { esc, minutos, cantidad, unidad, claseFoto, aviso, abrirHoja, cerrarHoja, ocupado, textoError, rutaVolver } from '../ui.js';
 import { abrirGuardar } from './guardar.js';
 
 /** ¿Está en alguna colección o menú? (el marcador sale relleno) */
+/** «Volver»: a donde estabas antes de abrir esta receta (menú, colección, plan…); si no, al Recetario. */
+const volver = () => {
+  const id = encodeURIComponent(decodeURIComponent((location.hash.split('/')[2] || '')));
+  return rutaVolver(['#/receta/' + id, '#/editar/' + id, '#/cocinar/' + id], '#/recetario');
+};
+
 const guardada = (r) => (r.colecciones || []).length > 0 || Estado.colecciones.some((c) => c.recetas.includes(r.id)) || Estado.menus.some((m) => m.recetas.includes(r.id));
 import { urlFoto } from '../fotos.js';
 import { abrirCompartir } from './compartir.js';
@@ -74,7 +80,7 @@ export async function pintarReceta($app, params, vigente) {
       <div class="ficha-foto foto ${claseFoto(r.id)}">
         ${portada ? `<img data-foto="${esc(portada)}" data-tam="media" alt="" data-visor="${esc(portada)}">` : ''}
         ${galeria.length ? `<button class="chip chip-sobre-foto contador-fotos" data-visor="${esc(portada)}">${icono('camara')}${galeria.length + (r.foto_archivo_id ? 1 : 0)} fotos</button>` : ''}
-        <a class="boton-icono flotante izq" href="#/recetario" aria-label="Volver">${icono('atras')}</a>
+        <a class="boton-icono flotante izq" href="${esc(volver())}" aria-label="Volver">${icono('atras')}</a>
         <span class="flotante der fila">
           ${r.puede_editar ? `<a class="boton-icono" href="#/editar/${encodeURIComponent(r.id)}" aria-label="Editar">${icono('editar')}</a>` : ''}
           ${r.solo_compartida ? '' : `<button class="boton-icono boton-guardado${guardada(r) ? ' activo' : ''}" id="b-guardar" aria-label="Guardar en colecciones o menús">${icono('guardar')}</button>

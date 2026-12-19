@@ -2,7 +2,7 @@
 import { Api } from './api.js';
 import { Estado, aplicarTema } from './estado.js';
 import { icono } from './iconos.js';
-import { aviso, textoError, pintarCorazon } from './ui.js';
+import { aviso, textoError, pintarCorazon, anotarRuta, rutaVolver } from './ui.js';
 import { pintarAcceso } from './vistas/acceso.js';
 import { pintarInicio } from './vistas/inicio.js';
 import { pintarRecetario } from './vistas/recetario.js';
@@ -62,8 +62,15 @@ function rutaActual() {
 }
 
 function pintarNav(activa) {
-  const enMenus = activa === 'menu' || activa === 'semana' || activa === 'menus';
-  const marcar = enMenus ? 'menus' : ({ receta: 'recetario', cocinar: 'recetario', coleccion: 'recetario', libro: 'recetario', admin: 'perfil', manual: 'perfil', editar: 'recetario', importar: 'inicio', bandeja: 'inicio' }[activa] || activa);
+  let enMenus = activa === 'menu' || activa === 'semana' || activa === 'menus';
+  let deCompra = false;
+  if (activa === 'receta' || activa === 'cocinar') { // 0.15.2: la receta se marca en la pestaña desde la que se abrió
+    const id = location.hash.split('/')[2] || '';
+    const origen = rutaVolver(['#/receta/' + id, '#/editar/' + id, '#/cocinar/' + id], '');
+    if (/^#\/(menu|menus|semana)(\/|$)/.test(origen)) enMenus = true;
+    if (/^#\/compra(\/|$)/.test(origen)) deCompra = true;
+  }
+  const marcar = enMenus ? 'menus' : deCompra ? 'compra' : ({ receta: 'recetario', cocinar: 'recetario', coleccion: 'recetario', libro: 'recetario', admin: 'perfil', manual: 'perfil', editar: 'recetario', importar: 'inicio', bandeja: 'inicio' }[activa] || activa);
   $nav.innerHTML = PESTANAS.map((p) => `<a href="#/${p.ruta}" ${(p.clave || p.ruta) === marcar ? 'aria-current="page"' : ''}>${icono(p.icono)}<span>${p.texto}</span></a>`).join('');
   $nav.hidden = false;
 }
@@ -71,6 +78,7 @@ function pintarNav(activa) {
 let generacion = 0;
 async function navegar() {
   const { nombre, params } = rutaActual();
+  anotarRuta(location.hash || '#/inicio');
   if (!Api.token()) { $nav.hidden = true; document.body.classList.remove('con-sesion'); return pintarAcceso($app, alEntrar); }
   document.body.classList.add('con-sesion');
   const vista = RUTAS[nombre] || pintarInicio;

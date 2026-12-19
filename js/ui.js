@@ -153,6 +153,24 @@ export function pedirTexto({ titulo, valor = '', etiqueta = '', si = 'Guardar', 
   });
 }
 
+/**
+ * Rutas por las que se ha pasado (0.15.2), para que «volver» lleve a donde estabas (un menú, una colección, el plan…)
+ * y no siempre al Recetario. Lo rellena el enrutador de app.js.
+ */
+export const historial = [];
+export function anotarRuta(hash) {
+  if (historial[historial.length - 1] !== hash) historial.push(hash);
+  if (historial.length > 30) historial.shift();
+}
+/** La última ruta que no sea la pantalla actual ni sus hijas (editar, cocinar, cronograma de esta receta). */
+export function rutaVolver(propias, porDefecto) {
+  for (let i = historial.length - 1; i >= 0; i--) {
+    const h = historial[i];
+    if (!propias.some((p) => h === p || h.startsWith(p + '/'))) return h;
+  }
+  return porDefecto;
+}
+
 export function iniciales(nombre = '') {
   return String(nombre).trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase() || '·';
 }
