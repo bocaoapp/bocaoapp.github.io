@@ -15,6 +15,7 @@ const volver = () => {
 const guardada = (r) => (r.colecciones || []).length > 0 || Estado.colecciones.some((c) => c.recetas.includes(r.id)) || Estado.menus.some((m) => m.recetas.includes(r.id));
 import { urlFoto } from '../fotos.js';
 import { abrirCompartir } from './compartir.js';
+import { abrirAlPlan } from './al-plan.js';
 import { cocinaGuardada } from './cocina.js';
 import { pintarCronograma } from './cronograma.js';
 import { nombreTipo, nombreCategoria } from '../clasificacion.js';
@@ -70,6 +71,7 @@ export async function pintarReceta($app, params, vigente) {
       return `<div class="acciones-receta">
         <a class="boton" href="#/cocinar/${encodeURIComponent(r.id)}${raciones ? '/' + raciones : ''}">${icono('cocinar')}${en ? `Seguir · ${en.paso === 0 ? 'ingredientes' : en.paso > r.pasos.length ? 'final' : 'paso ' + en.paso}` : 'Cocinar'}</a>
         <button class="boton boton-sec" id="b-a-compra" aria-label="Añadir a la lista de la compra">${icono('carrito')}<span class="texto-boton">Compra</span></button>
+        <button class="boton boton-sec" id="b-al-plan" aria-label="Añadir al plan de la semana">${icono('plan')}<span class="texto-boton">Plan</span></button>
         <button class="boton boton-sec" id="b-compartir">${icono('compartir')}<span class="texto-boton">Compartir</span></button>
       </div>
       ${c.veces ? `<p class="cocinada">${icono('check')}La has cocinado ${c.veces === 1 ? '1 vez' : c.veces + ' veces'}${cuando ? ` · la última, el ${cuando}` : ''}${c.valoracion ? ` · ${'★'.repeat(c.valoracion)}` : ''}</p>` : ''}`;
@@ -120,6 +122,7 @@ export async function pintarReceta($app, params, vigente) {
     const cr = document.getElementById('ficha-cronograma'); if (cr) pintarCronograma(cr,r);
     document.getElementById('b-compartir').onclick = () => abrirCompartir(r, raciones);
     document.getElementById('b-a-compra').onclick = () => abrirAnadirCompra(r, raciones);
+    document.getElementById('b-al-plan').onclick = () => abrirAlPlan(r, raciones);
     const todas = [r.foto_archivo_id, ...galeria, ...r.pasos.map((p) => p.foto_archivo_id)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
     $app.querySelectorAll('[data-visor]').forEach((el) => { el.onclick = () => abrirVisor(todas, Math.max(0, todas.indexOf(el.dataset.visor))); });
   };

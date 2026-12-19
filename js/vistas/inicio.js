@@ -6,13 +6,27 @@ import { abrirAnadir } from './anadir.js';
 import { tarjetaColeccion } from './recetario.js';
 import { fechaBonita } from './menu.js';
 import { tarjetaHoy } from './semana.js';
+import { textoCantidad } from './compra.js';
 import { catalogo, nombreCorto } from '../clasificacion.js';
 
 /** Secciones del inicio (cada persona puede ocultarlas en Perfil). */
-export const SECCIONES = [['hoy', 'Hoy en el plan de la semana'], ['categorias', 'Categorías'], ['menus', 'Próximos menús'], ['favoritas', 'Tus favoritas'], ['pendientes', 'Por probar'], ['ultimas', 'Últimas recetas'], ['colecciones', 'Colecciones'], ['familiares', 'Recetas familiares'], ['familia', 'De la familia']];
+export const SECCIONES = [['hoy', 'Hoy en el plan de la semana'], ['compra', 'Lo que falta de la compra'], ['categorias', 'Categorías'], ['menus', 'Próximos menús'], ['favoritas', 'Tus favoritas'], ['pendientes', 'Por probar'], ['ultimas', 'Últimas recetas'], ['colecciones', 'Colecciones'], ['familiares', 'Recetas familiares'], ['familia', 'De la familia']];
 
 const carrusel = (titulo, enlace, lista) => lista.length ? `<h3 class="seccion">${titulo} <a href="${enlace}">Ver todas</a></h3>
   <div class="carrusel">${lista.map((r) => tarjetaReceta(r, 'mini')).join('')}</div>` : '';
+
+/** Tarjeta de la compra (0.17): cuánto falta y lo primero de la lista. Solo si queda algo. */
+function tarjetaCompra(c) {
+  if (!c || !c.pendientes) return '';
+  const hecho = c.total ? Math.round(100 * (c.total - c.pendientes) / c.total) : 0;
+  const linea = (i) => (i.cantidad ? textoCantidad(i.cantidad, i.unidad) : '');
+  return `<a class="tarjeta compra-inicio" href="#/compra">
+    <div class="compra-inicio-cab">${icono('carrito')}<b>Lista de la compra</b><span>Faltan ${c.pendientes}${c.total > c.pendientes ? ' de ' + c.total : ''}</span></div>
+    ${c.total > c.pendientes ? `<div class="barra-progreso" role="progressbar" aria-valuenow="${hecho}" aria-valuemin="0" aria-valuemax="100"><span class="p${Math.round(hecho / 5) * 5}"></span></div>` : ''}
+    <ul>${c.primeros.map((i) => `<li><span class="casilla"></span>${esc(i.nombre)}${linea(i) ? ` <small>· ${esc(linea(i))}</small>` : ''}</li>`).join('')}</ul>
+    ${c.pendientes > c.primeros.length ? `<small class="suave">y ${c.pendientes - c.primeros.length} más</small>` : ''}
+  </a>`;
+}
 
 function saludo() {
   const h = new Date().getHours();
@@ -51,6 +65,7 @@ export async function pintarInicio($app, params, vigente) {
       <a class="buscador buscador-campo" href="#/recetario/buscar">${icono('buscar')}<span>Plato, ingrediente o persona</span></a>
 
       ${ver('hoy') ? tarjetaHoy(d.plan_hoy) : ''}
+      ${ver('compra') ? tarjetaCompra(d.compra) : ''}
       ${ver('categorias') && categorias.length ? `<h3 class="seccion">Categorías</h3>
         <div class="pildoras">${categorias.map(([k]) => `<a class="pildora" href="#/recetario/cat/${k}">${esc(nombreCorto(k))} <span>${cuentaCat[k]}</span></a>`).join('')}</div>` : ''}
       ${d.estadisticas.bandeja ? `<a class="proximo-menu" href="#/bandeja"><span class="icono-menu">${icono('bandeja')}</span>

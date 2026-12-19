@@ -882,7 +882,7 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 @media (max-width: 380px) { .compartir-fila { grid-template-columns: 1fr; } .compartir-fila .segmentado.compacto { width: 100%; } }
 
 /* 0.11 · Lista de la compra y despensa */
-.acciones-receta { grid-template-columns: 1fr auto auto; }
+.acciones-receta { grid-template-columns: 1fr auto auto auto; }
 @media (max-width: 420px) { .acciones-receta .texto-boton { display: none; } }
 .cab-compra { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: var(--e-3); }
 .cab-compra .titulo-pagina { margin-bottom: 2px; }
@@ -1100,3 +1100,43 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .lista-enlaces li:last-child { border-bottom: 0; }
 .lista-enlaces a { color: var(--c-texto); text-decoration: none; min-width: 0; }
 .lista-enlaces small { display: block; color: var(--c-texto-suave); font-size: 13px; }
+
+/* 0.17 · Importador: pasos sacados de los ingredientes */
+.aviso-movidos { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--c-aviso-fondo, #FAEEDA); color: var(--c-aviso-texto, #633806); display: grid; gap: 8px; justify-items: start; }
+.aviso-movidos p { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.aviso-movidos svg { flex: none; width: 18px; height: 18px; }
+.paso-movido { box-shadow: inset 0 0 0 2px #EF9F27; }
+.chip-movido { background: #FAEEDA; color: #633806; font-size: 12px; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+
+/* 0.17 · La compra en el inicio */
+.compra-inicio { display: block; text-decoration: none; color: var(--c-texto); }
+.compra-inicio-cab { display: flex; align-items: center; gap: 8px; }
+.compra-inicio-cab svg { width: 20px; height: 20px; color: var(--c-accion); }
+.compra-inicio-cab span { margin-left: auto; color: var(--c-texto-suave); font-size: 14px; }
+.compra-inicio ul { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 6px; }
+.compra-inicio li { display: flex; align-items: center; gap: 10px; }
+.compra-inicio li small { color: var(--c-texto-suave); }
+.compra-inicio .casilla { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--c-linea-fuerte, var(--c-texto-suave)); flex: none; }
+.barra-progreso { height: 6px; border-radius: 3px; background: var(--c-linea); margin: 10px 0 4px; overflow: hidden; }
+.barra-progreso span { display: block; height: 100%; background: var(--c-accion); border-radius: 3px; }
+.barra-progreso .p0 { width: 0%; }
+.barra-progreso .p5 { width: 5%; }
+.barra-progreso .p10 { width: 10%; }
+.barra-progreso .p15 { width: 15%; }
+.barra-progreso .p20 { width: 20%; }
+.barra-progreso .p25 { width: 25%; }
+.barra-progreso .p30 { width: 30%; }
+.barra-progreso .p35 { width: 35%; }
+.barra-progreso .p40 { width: 40%; }
+.barra-progreso .p45 { width: 45%; }
+.barra-progreso .p50 { width: 50%; }
+.barra-progreso .p55 { width: 55%; }
+.barra-progreso .p60 { width: 60%; }
+.barra-progreso .p65 { width: 65%; }
+.barra-progreso .p70 { width: 70%; }
+.barra-progreso .p75 { width: 75%; }
+.barra-progreso .p80 { width: 80%; }
+.barra-progreso .p85 { width: 85%; }
+.barra-progreso .p90 { width: 90%; }
+.barra-progreso .p95 { width: 95%; }
+.barra-progreso .p100 { width: 100%; }

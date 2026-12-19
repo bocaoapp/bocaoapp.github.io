@@ -26,6 +26,35 @@ export function adivinarClasificacion(textos) {
   };
 }
 
+// 0.17: algunas webs meten pasos dentro de la lista de ingredientes. Se reconocen por empezar con un verbo de cocina
+// («Mezcla…», «Hornea…»), por «Paso 2» o por ser frases largas sin cantidad delante.
+const VERBOS = 'mezcla|mezclar|mezclamos|añade|añadir|añadimos|agrega|agregar|incorpora|incorporar|bate|batir|batimos|hornea|hornear|horneamos|corta|cortar|cortamos|pon|poner|ponemos|calienta|calentar|precalienta|precalentar|cuece|cocer|cocemos|cocina|cocinar|deja|dejar|dejamos|sirve|servir|servimos|remueve|remover|sofríe|sofreír|fríe|freír|freímos|pela|pelar|pica|picar|picamos|trocea|trocear|vierte|verter|retira|retirar|monta|montar|amasa|amasar|extiende|extender|coloca|colocar|colocamos|reserva|reservar|reservamos|lava|lavar|escurre|escurrir|tapa|tapar|enfría|enfriar|decora|decorar|rellena|rellenar|unta|untar|espolvorea|espolvorear|salpimienta|salpimentar|saltea|saltear|dora|dorar|tritura|triturar|introduce|introducir|saca|sacar|tamiza|tamizar|forra|forrar|engrasa|engrasar|hierve|hervir|lleva|llevar|emplata|emplatar|repite|repetir|mete|meter|disuelve|disolver|funde|fundir|derrite|derretir|cubre|cubrir';
+const RE_VERBO = new RegExp('^(' + VERBOS + ')\\b', 'i');
+export function pareceInstruccion(texto) {
+  const t = String(texto || '').trim().replace(/^[-–•*·\s]+/, '');
+  const palabras = t.split(/\s+/).filter(Boolean).length;
+  if (/^paso\s*\d+/i.test(t) && palabras >= 3) return true;
+  if (/^\d+\s*[.)]\s+\D/.test(t) && palabras >= 6) return true; // «1. Mezcla los huevos…»
+  if (RE_VERBO.test(t) && palabras >= 3) return true;
+  return palabras >= 14 && !/^[\d½¼¾⅓⅔]/.test(t);
+}
+const limpiarPaso = (t) => String(t || '').trim().replace(/^[-–•*·\s]+/, '').replace(/^paso\s*\d+\s*[:.)-]?\s*/i, '').replace(/^\d+\s*[.)]\s+/, '');
+
+/** Saca de los ingredientes las líneas que son pasos. Devuelve la receta corregida y las líneas movidas. */
+export function separarPasos(r) {
+  const movidos = [];
+  const ingredientes = (r.ingredientes || []).filter((i) => {
+    const t = i.texto || i.nombre || '';
+    if (!pareceInstruccion(t)) return true;
+    movidos.push({ texto: limpiarPaso(t), original: t, grupo: i.grupo || '' });
+    return false;
+  });
+  if (!movidos.length || !ingredientes.length) return { receta: r, movidos: [] }; // si «todo» parecen pasos, mejor no tocar
+  const yaEstan = new Set((r.pasos || []).map((p) => String(p.texto || '').trim().toLowerCase()));
+  const nuevos = movidos.filter((m) => m.texto && !yaEstan.has(m.texto.toLowerCase())).map((m) => ({ texto: m.texto, movido: true }));
+  return { receta: { ...r, ingredientes, pasos: [...nuevos, ...(r.pasos || [])] }, movidos };
+}
+
 /** bocao.receta.v1 → formulario del editor. origen: {metodo, plataforma, url, autor} */
 export function aFormulario(r, origen = {}) {
   const filas = [];
@@ -35,7 +64,7 @@ export function aFormulario(r, origen = {}) {
     // De una web se conserva la línea original; del asistente o de un archivo, se compone.
     filas.push({ tipo: 'ing', texto: i.texto || textoIngrediente({ ...i, cantidad_max: i.cantidad_max || null }) });
   });
-  const pasos = (r.pasos || []).map((p) => ({ texto: p.texto || '', min: p.temporizador_min || '', temp: p.temperatura_c || '', consejo: p.consejo || '', foto: '' }));
+  const pasos = (r.pasos || []).map((p) => ({ texto: p.texto || '', min: p.temporizador_min || '', temp: p.temperatura_c || '', consejo: p.consejo || '', foto: '', ...(p.movido ? { movido: true } : {}) }));
   const clasif = r.clasificacion || adivinarClasificacion([...(r.categorias || []), ...(r.etiquetas || []).slice(0, 10), r.nombre]);
   return {
     id: null, version: null, nombre: r.nombre || '', subtitulo: r.subtitulo || '', descripcion: r.descripcion || '', autoria_original: origen.autor || r.autor || r.autoria_original || '',
@@ -62,12 +91,12 @@ export function aGuardar(r, origen = {}) {
 }
 
 /** Deja la receta lista para que el editor la abra (#/nueva). foto: data URL opcional. */
-export function prepararParaEditor(f, { foto = '', avisos = [], duplicados = [], bandejaId = '' } = {}) {
+export function prepararParaEditor(f, { foto = '', avisos = [], duplicados = [], bandejaId = '', movidos = [] } = {}) {
   try {
-    localStorage.setItem(CLAVE, JSON.stringify({ f, foto, avisos, duplicados, bandejaId }));
+    localStorage.setItem(CLAVE, JSON.stringify({ f, foto, avisos, duplicados, bandejaId, movidos }));
   } catch (e) {
     // Sin espacio (fotos grandes): se intenta sin la foto.
-    localStorage.setItem(CLAVE, JSON.stringify({ f, foto: '', avisos, duplicados, bandejaId }));
+    localStorage.setItem(CLAVE, JSON.stringify({ f, foto: '', avisos, duplicados, bandejaId, movidos }));
   }
 }
 

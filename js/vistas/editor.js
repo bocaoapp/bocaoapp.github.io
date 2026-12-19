@@ -116,6 +116,8 @@ export async function pintarEditor($app, params, vigente) {
         ${importada ? `<div class="tarjeta aviso-importada">${icono('info')}<div><b>Receta importada: revísala antes de guardar</b>
           <small>Comprueba ingredientes, cantidades y pasos. Bocao no inventa datos: lo que falte, complétalo tú.</small>
           ${(importada.avisos || []).length ? `<ul>${importada.avisos.slice(0, 6).map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+          ${(importada.movidos || []).length ? `<div class="aviso-movidos"><p>${icono('intercambiar')}He pasado ${importada.movidos.length === 1 ? '1 línea' : importada.movidos.length + ' líneas'} de los ingredientes a los pasos porque parecían instrucciones (marcadas como «Movido»).</p>
+            <button type="button" class="boton boton-sec boton-peq" id="b-deshacer-movidos">Deshacer</button></div>` : ''}
           ${(importada.duplicados || []).length ? `<p class="aviso-duplicado">Ya tienes algo parecido: ${importada.duplicados.map((d) => `<a href="#/receta/${encodeURIComponent(d.id)}">${esc(d.nombre)}</a>`).join(', ')}</p>` : ''}
           ${importada.foto && !f.foto_archivo_id && !fotoLocal ? `<button type="button" class="boton boton-sec boton-peq separado" id="b-foto-web">${icono('camara')}Usar la foto de la web</button>` : ''}</div></div>` : ''}
         ${borrador && borrador.f && JSON.stringify(borrador.f) !== JSON.stringify(f) ? `<div class="tarjeta aviso-borrador">${icono('info')}<div><b>Tienes cambios sin guardar</b><small>De ${esc(hace(new Date(borrador.fecha).toISOString()))}</small></div>
@@ -167,8 +169,8 @@ export async function pintarEditor($app, params, vigente) {
 
         <h2 class="subtitulo-receta">Elaboración</h2>
         <p class="suave ayuda">Puedes pegar una imagen copiada directamente en el texto del paso.</p>
-        <ol class="pasos-editor" id="pasos">${f.pasos.map((p, k) => `<li class="tarjeta paso-editor">
-          <div class="paso-cab">${asa('paso', k)}<span class="numero">${k + 1}</span>${botonesPaso(k, f.pasos.length)}</div>
+        <ol class="pasos-editor" id="pasos">${f.pasos.map((p, k) => `<li class="tarjeta paso-editor${p.movido ? ' paso-movido' : ''}">
+          <div class="paso-cab">${asa('paso', k)}<span class="numero">${k + 1}</span>${p.movido ? '<span class="chip chip-movido">Movido</span>' : ''}${botonesPaso(k, f.pasos.length)}</div>
           <div class="paso-texto-foto">
             <textarea data-paso="${k}" data-c="texto" rows="3" maxlength="3000" placeholder="Describe el paso">${esc(p.texto)}</textarea>
             ${p.foto && vivo(p.foto) ? miniatura(p.foto, `data-quita-foto-paso="${k}"`)
@@ -402,6 +404,16 @@ export async function pintarEditor($app, params, vigente) {
       panel.querySelector('[data-acc="quitar"]').onclick = () => { cerrarHoja(); leerFormulario(); f.galeria = (f.galeria || []).filter((x) => x !== k); repintar(); };
     }; });
     on('#b-foto-web', () => elegirFoto(dataUrlABlob(importada.foto)));
+    on('#b-deshacer-movidos', () => {
+      leerFormulario();
+      f.pasos = f.pasos.filter((p) => !p.movido);
+      if (!f.pasos.length) f.pasos = [{ texto: '', min: '', temp: '', consejo: '', foto: '' }];
+      const vacias = f.filas.length === 1 && !f.filas[0].texto;
+      f.filas = [...(vacias ? [] : f.filas), ...importada.movidos.map((m) => ({ tipo: 'ing', texto: m.original }))];
+      importada.movidos = [];
+      aviso('Las líneas han vuelto a los ingredientes');
+      repintar();
+    });
     document.getElementById('f-foto').onchange = (ev) => { const a = ev.target.files[0]; ev.target.value = ''; if (a) elegirFoto(a); };
     const $extra = $extraIn();
     $extra.onchange = (ev) => { const a = [...ev.target.files]; ev.target.value = ''; if (a.length && destinoExtra) cargarExtra(a, destinoExtra); };

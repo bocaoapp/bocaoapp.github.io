@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.16.0';
+export const VERSION = '0.17.0';
 export const FECHA = '19 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.17', titulo: 'Al plan, la compra en el inicio y mejor importación', capitulo: 'semana',
+    texto: 'En una receta, {plan} **Plan** la pone en un día de la semana sin salir de ella. En el Inicio ves lo que falta de la compra. Y al importar de una web, las líneas que eran pasos ya no se quedan entre los ingredientes.' },
   { version: '0.16', titulo: 'Enlace con QR para compartir', capitulo: 'compartir',
     texto: 'En una receta tuya, {compartir} **Compartir → Enlace para compartir** crea un enlace y un código QR para verla sin Bocao. Dura 30 días; puedes alargarlo, acortarlo o anularlo.' },
   { version: '0.15', titulo: 'Favoritas con un toque', capitulo: 'receta',
@@ -62,7 +64,7 @@ export const CAPITULOS = [
         '{idea} **Con mi asistente de IA**: para Instagram, fotos o capturas. Usas tu propio ChatGPT, Claude o Gemini y pegas lo que te responde.',
         '{bandeja} **Bandeja de entrada**: lo que guardas desde otras apps con «Compartir».',
         '{codigo} **Archivo JSON**: recetas en el formato de Bocao, como las de la copia de seguridad.'
-      ], consejo: 'Todo lo que importas se abre en el editor para que lo revises antes de guardar. Si ya tienes una receta igual, Bocao te avisa.' },
+      ], consejo: 'Todo lo que importas se abre en el editor para que lo revises antes de guardar. Si ya tienes una receta igual, Bocao te avisa. Si la web había metido pasos entre los ingredientes («Mezcla…», «Hornea…»), Bocao los pasa a los pasos y los marca como **Movido**; si se ha equivocado, pulsa **Deshacer**.' },
       { titulo: 'Escribir una receta', lista: [
         '*Ingredientes:* escríbelos como los dirías («200 g de harina», «2 huevos», «sal al gusto»). Debajo ves cómo los ha entendido Bocao. **Pegar lista** añade muchos de golpe y **Grupo** separa partes («Para la salsa»).',
         '*Pasos:* uno por recuadro, con minutos (serán un temporizador), temperatura y un consejo si quieres.',
@@ -168,6 +170,7 @@ export const CAPITULOS = [
       { titulo: 'Rellenar la semana', pasos: [
         'Toca {calendario} **Menús** y luego la pestaña **Semana**: de lunes a domingo, con la comida {sol} y la cena {luna} de cada día. El día de hoy va recuadrado.',
         'Toca **Añadir** en un hueco y elige **Receta** (con buscador), **Menú** (uno de tus menús entero) o **Nota** (por ejemplo, «Cenamos fuera» o «Sobras»).',
+        'Desde una receta es más rápido: {plan} **Plan**, eliges el día (hoy y los seis siguientes), comida o cena y las raciones, y **Añadir al plan**.',
         'En cada hueco caben varias cosas: un primero y un segundo, por ejemplo.',
         'Con las flechas {anterior} {siguiente} cambias de semana; **Ir a hoy** te devuelve a la actual.'
       ] },
@@ -188,6 +191,7 @@ export const CAPITULOS = [
   {
     id: 'compra', icono: 'carrito', titulo: 'Lista de la compra y despensa', resumen: 'Una lista por secciones del súper, compartida y sin cobertura.',
     secciones: [
+      { titulo: 'En el Inicio', texto: 'Mientras quede algo por comprar en tu lista, el Inicio muestra una tarjeta con cuántas cosas faltan y las primeras. Tócala para abrir la lista. Puedes ocultarla en {perfil} **Perfil → Inicio**.' },
       { titulo: 'Añadir a la lista', lista: [
         '*Escribiendo:* arriba de {carrito} **Compra**. Puedes poner varias cosas separadas por comas y la cantidad delante o detrás: «2 l de leche, papel de cocina, huevos 12».',
         '*Desde una receta:* {carrito} **Compra**, eliges las raciones y desmarcas lo que no quieras.',

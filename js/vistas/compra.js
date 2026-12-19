@@ -3,6 +3,7 @@
 // si no hay conexión (en el súper pasa), se guarda en una cola y se envía al volver. Mientras la pantalla
 // está abierta se refresca cada 15 s para ver lo que marcan los demás.
 import { Api } from '../api.js';
+import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, cantidad, unidad } from '../ui.js';
 import { montarCompartir } from './compartir-con.js';
@@ -110,6 +111,7 @@ function leerEntrada(t) {
 }
 
 export async function pintarCompra($app, params, vigente) {
+  Estado.actualizadoEn = 0; // 0.17: al volver al inicio se vuelve a pedir lo que falta de la compra
   let datos = leer(CLAVE_COPIA, null);
   let listaId = params[0] || leer(CLAVE_LISTA, '') || '';
   let verDespensa = false;

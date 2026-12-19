@@ -5,7 +5,7 @@ import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, textoError, ocupado } from '../ui.js';
 import { PROMPT_EXTERNO, extraerJson, validarReceta } from '../receta-json.js';
-import { aFormulario, aGuardar, prepararParaEditor } from '../importar.js';
+import { aFormulario, aGuardar, prepararParaEditor, separarPasos } from '../importar.js';
 
 const ENTRADA = 'bocao_importar_entrada'; // lo que llega desde la bandeja (enlace o texto) y su id
 const leerEntrada = () => { try { const v = JSON.parse(sessionStorage.getItem(ENTRADA) || 'null'); sessionStorage.removeItem(ENTRADA); return v; } catch (e) { return null; } };
@@ -16,7 +16,8 @@ const cabecera = (titulo, sub) => `<div class="barra-superior"><a class="boton-i
 
 /** Abre el editor con una receta v1 ya validada. */
 function abrirEnEditor(receta, origen, extra = {}) {
-  prepararParaEditor(aFormulario(receta, origen), extra);
+  const { receta: r, movidos } = separarPasos(receta);
+  prepararParaEditor(aFormulario(r, origen), { ...extra, movidos });
   location.hash = '#/nueva';
 }
 
