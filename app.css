@@ -1084,3 +1084,7 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .boton-fav:active .ico { transform: scale(1.2); }
 #g-gestionar { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 8px; }
 #g-gestionar .ico { width: 16px; height: 16px; }
+
+/* 0.15.1 · La fila de filtros del Recetario llega hasta el borde de la pantalla */
+.filtros { margin: 0 calc(-1 * var(--e-4)); padding: 2px var(--e-4) 6px; scroll-padding-inline: var(--e-4); }
+@media (min-width: 600px) { .filtros { margin: 0 calc(-1 * var(--e-6)); padding: 2px var(--e-6) 6px; } }

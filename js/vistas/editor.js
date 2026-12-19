@@ -3,7 +3,7 @@ import { Api } from '../api.js';
 import { catalogo } from '../clasificacion.js';
 import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
-import { esc, aviso, ocupado, textoError, hace, abrirHoja, cerrarHoja, cantidad, unidad } from '../ui.js';
+import { esc, aviso, ocupado, textoError, hace, abrirHoja, cerrarHoja, cantidad, unidad, confirmar } from '../ui.js';
 import { leerIngrediente, textoIngrediente } from '../ingredientes.js';
 import { hacerArrastrable } from '../arrastrar.js';
 import { cargarImagen, recortar, reducir, subir, urlFoto } from '../fotos.js';
@@ -526,8 +526,9 @@ export async function pintarEditor($app, params, vigente) {
     panel.querySelector('#b-ver').onclick = () => { cerrarHoja(); clearTimeout(tGuardar); borrarBorrador(id); location.hash = '#/receta/' + encodeURIComponent(id); };
   };
 
-  const borrarReceta = (b) => ocupado(b, async () => {
-    if (!confirm('¿Borrar esta receta? Dejará de verse para todos.')) return;
+  const borrarReceta = async (b) => {
+    if (!(await confirmar({ titulo: '¿Borrar esta receta?', texto: 'Dejará de verse para todos. No se puede deshacer.', si: 'Borrar receta' }))) return;
+    return ocupado(b, async () => {
     try {
       await Api.llamar('recetas.borrar', { id });
       clearTimeout(tGuardar);
@@ -537,6 +538,7 @@ export async function pintarEditor($app, params, vigente) {
       location.hash = '#/recetario';
     } catch (e) { aviso(textoError(e), 'error'); }
   });
+  };
 
   pintar();
   if (!id) setTimeout(() => { const n = document.getElementById('nombre'); if (n && !n.value) n.focus(); }, 50);

@@ -3,7 +3,7 @@ import { Api } from '../api.js';
 import { montarCompartir, textoCompartido } from './compartir-con.js';
 import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
-import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, claseFoto, cantidad, unidad, minutos } from '../ui.js';
+import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, claseFoto, cantidad, unidad, minutos, confirmar } from '../ui.js';
 import { catalogo, nombreApartado, apartadoDe } from '../clasificacion.js';
 import { normalizar, coincide } from './recetario.js';
 import { hacerArrastrable } from '../arrastrar.js';
@@ -65,6 +65,13 @@ export function tarjetaMenu(m) {
 }
 
 /** Lista de menús (pestaña del Recetario). */
+/** Borrar un menú (solo quien lo creó), con confirmación de Bocao. */
+async function borrarMenu(m) {
+  if (!(await confirmar({ titulo: `¿Borrar «${m.nombre}»?`, texto: 'Las recetas no se tocan. Si lo compartiste, desaparece también para esas personas.', si: 'Borrar menú' }))) return;
+  try { await Api.llamar('menus.borrar', { id: m.id }); await Estado.refrescar(true); aviso('Menú borrado'); location.hash = '#/menus'; }
+  catch (e) { aviso(textoError(e), 'error'); }
+}
+
 /** Pestañas de arriba de «Menús» (barra de abajo): el plan de la semana y los menús para ocasiones. */
 export const pestanasMenus = (activa) => `<div class="segmentado pestanas-seccion pestanas-2" role="tablist">
   <a role="tab" href="#/menus" aria-selected="${activa === 'menus'}">${icono('cocinar')}Menús</a>
@@ -135,11 +142,7 @@ export function editarMenu(m, alTerminar, recetaInicial) {
     } catch (e) { aviso(textoError(e), 'error'); }
   });
   const $b = panel.querySelector('#m-borrar');
-  if ($b) $b.onclick = (ev) => ocupado(ev.currentTarget, async () => {
-    if (!confirm('¿Borrar este menú? Las recetas no se tocan.')) return;
-    try { await Api.llamar('menus.borrar', { id: m.id }); await Estado.refrescar(true); cerrarHoja(); aviso('Menú borrado'); location.hash = '#/menus'; }
-    catch (e) { aviso(textoError(e), 'error'); }
-  });
+  if ($b) $b.onclick = () => borrarMenu(m);
 }
 
 /* ---------- Lista de la compra ---------- */
@@ -253,7 +256,8 @@ export async function pintarMenu($app, params, vigente) {
     if (!menu) { $app.innerHTML = '<div class="contenido"><div class="esqueleto esqueleto-alto"></div><div class="esqueleto esqueleto-bajo"></div></div>'; return; }
     $app.innerHTML = `<div class="contenido">
       <div class="barra-superior"><a class="boton-icono" href="#/menus" aria-label="Volver">${icono('atras')}</a>
-        ${puedeEditar() ? `<button class="boton-icono" id="b-editar-menu" aria-label="Editar menú">${icono('editar')}</button>` : ''}</div>
+        <span class="fila">${puedeEditar() ? `<button class="boton-icono" id="b-editar-menu" aria-label="Editar menú">${icono('editar')}</button>` : ''}
+        ${menu.mia ? `<button class="boton-icono" id="b-borrar-menu" aria-label="Borrar menú">${icono('papelera')}</button>` : ''}</span></div>
       <section class="heroe heroe-menu">
         <span class="etiqueta">${menu.fecha ? esc(fechaBonita(menu.fecha)) : 'Menú'}${menu.mia && menu.visibilidad !== 'TODOS' && !menu.compartido_con ? '' : ' · ' + esc(textoCompartido(menu))}</span>
         <h1 class="heroe-titulo">${esc(menu.nombre)}</h1>
@@ -278,6 +282,8 @@ export async function pintarMenu($app, params, vigente) {
     if (puedeEditar()) { $m.onclick = () => cambiar(-1); $p.onclick = () => cambiar(+1); }
     const $e = document.getElementById('b-editar-menu');
     if ($e) $e.onclick = () => editarMenu(menu, () => cargar());
+    const $bm = document.getElementById('b-borrar-menu');
+    if ($bm) $bm.onclick = () => borrarMenu(menu);
     const $a = document.getElementById('b-anadir-plato');
     if ($a) $a.onclick = () => elegirPlato(menu, () => cargar());
     $app.querySelectorAll('[data-plato]').forEach((b) => { b.onclick = () => opcionesPlato(menu, b.dataset.plato, () => cargar()); });

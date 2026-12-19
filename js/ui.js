@@ -42,7 +42,8 @@ export function hace(iso) {
 }
 
 const FRAC = [[0.125, '⅛'], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾']];
-const UNIDADES_FRACCION = ['', 'unidad', 'taza', 'cucharada', 'cucharadita', 'vaso', 'lata', 'sobre', 'diente', 'pizca', 'manojo', 'rama', 'hoja', 'kg', 'l'];
+const UNIDADES_FRACCION = ['', 'unidad', 'taza', 'cucharada', 'cucharadita', 'vaso', 'lata', 'sobre', 'diente', 'pizca', 'manojo', 'rama', 'hoja'];
+const UNIDADES_DECIMALES = ['kg', 'l']; // 0.15.1: «1,2 kg» y no «1 ¼ kg»
 
 /** Cantidad legible: fracciones para tazas, cucharadas y unidades; redondeo práctico para gramos y mililitros. */
 export function cantidad(n, unidad = '') {
@@ -54,6 +55,7 @@ export function cantidad(n, unidad = '') {
     const [, s] = FRAC.reduce((m, f) => (Math.abs(f[0] - dec) < Math.abs(m[0] - dec) ? f : m));
     return (ent ? ent + ' ' : '') + s;
   }
+  if (UNIDADES_DECIMALES.includes(unidad)) return String(Math.round(n * 100) / 100).replace('.', ',');
   if (n >= 100) return String(Math.round(n / 5) * 5);
   if (n >= 10) return String(Math.round(n));
   return String(Math.round(n * 10) / 10).replace('.', ',');
@@ -117,6 +119,38 @@ export function cerrarHoja() {
   const capa = document.getElementById('hoja');
   capa.classList.remove('abierta');
   setTimeout(() => { capa.hidden = true; capa.innerHTML = ''; }, 200);
+}
+
+/**
+ * Confirmación con una hoja de Bocao en vez del aviso del navegador (0.15.1). Devuelve una promesa: true si se acepta.
+ * confirmar({ titulo, texto, si: 'Borrar', peligro: true })
+ */
+export function confirmar({ titulo, texto = '', si = 'Aceptar', no = 'Cancelar', peligro = true } = {}) {
+  return new Promise((ok) => {
+    const panel = abrirHoja(`<h2 class="hoja-titulo">${esc(titulo)}</h2>${texto ? `<p class="suave">${esc(texto)}</p>` : ''}
+      <button class="boton boton-ancho${peligro ? ' boton-peligro' : ''}" id="c-si">${esc(si)}</button>
+      <button class="boton boton-sec boton-ancho" data-cerrar>${esc(no)}</button>`);
+    let hecho = false;
+    const fin = (v) => { if (hecho) return; hecho = true; cerrarHoja(); ok(v); };
+    panel.querySelector('#c-si').onclick = () => fin(true);
+    document.querySelectorAll('#hoja [data-cerrar]').forEach((b) => { b.onclick = () => fin(false); });
+  });
+}
+
+/** Pedir un texto con una hoja de Bocao (en vez de prompt). Devuelve el texto o null si se cancela. */
+export function pedirTexto({ titulo, valor = '', etiqueta = '', si = 'Guardar', max = 80 } = {}) {
+  return new Promise((ok) => {
+    const panel = abrirHoja(`<h2 class="hoja-titulo">${esc(titulo)}</h2>
+      <form id="pt-f" class="formulario">${etiqueta ? `<label class="etiqueta-campo" for="pt-t">${esc(etiqueta)}</label>` : ''}
+        <input id="pt-t" maxlength="${max}" autocomplete="off" value="${esc(valor)}">
+        <button class="boton boton-ancho" type="submit">${esc(si)}</button>
+        <button class="boton boton-sec boton-ancho" type="button" data-cerrar>Cancelar</button></form>`);
+    let hecho = false;
+    const fin = (v) => { if (hecho) return; hecho = true; cerrarHoja(); ok(v); };
+    panel.querySelector('#pt-f').onsubmit = (ev) => { ev.preventDefault(); const t = panel.querySelector('#pt-t').value.trim(); if (t) fin(t); };
+    document.querySelectorAll('#hoja [data-cerrar]').forEach((b) => { b.onclick = () => fin(null); });
+    setTimeout(() => { const i = panel.querySelector('#pt-t'); i.focus(); i.select(); }, 50);
+  });
 }
 
 export function iniciales(nombre = '') {

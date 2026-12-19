@@ -2,7 +2,7 @@
 import { Api } from '../api.js';
 import { Estado } from '../estado.js';
 import { icono } from '../iconos.js';
-import { esc, aviso, ocupado, textoError, hace } from '../ui.js';
+import { esc, aviso, ocupado, textoError, hace, confirmar } from '../ui.js';
 
 const ESTADO = { ACTIVO: ['chip-ok', 'Activo'], INVITADO: ['chip-acento', 'Invitado'], DESACTIVADO: ['chip-fallo', 'Sin acceso'] };
 
@@ -67,9 +67,10 @@ export async function pintarAdmin($app, params, vigente) {
         <span class="chip ${clase}">${texto}</span></li>`;
     }).join('')}</ul>`;
     $u.querySelectorAll('[data-a]').forEach((b) => {
-      b.onclick = () => ocupado(b, async () => {
+      b.onclick = async () => {
+        if (b.dataset.a === 'quitar' && !(await confirmar({ titulo: `¿Quitar el acceso a ${b.dataset.nombre}?`, texto: 'Se cerrarán sus sesiones. Sus recetas no se borran.', si: 'Quitar acceso' }))) return;
+        return ocupado(b, async () => {
         const id = b.dataset.id, a = b.dataset.a;
-        if (a === 'quitar' && !confirm(`¿Quitar el acceso a ${b.dataset.nombre}? Se cerrarán sus sesiones. Sus recetas no se borran.`)) return;
         try {
           const r = a === 'reenviar' ? await Api.llamar('admin.reenviarInvitacion', { usuario_id: id })
             : a === 'sesiones' ? await Api.llamar('admin.cerrarSesiones', { usuario_id: id })
@@ -78,6 +79,7 @@ export async function pintarAdmin($app, params, vigente) {
           pintarUsuarios(r.datos.usuarios);
         } catch (e) { aviso(textoError(e), 'error'); }
       });
+      };
     });
   };
 
@@ -104,11 +106,14 @@ export async function pintarAdmin($app, params, vigente) {
       } catch (e) { aviso(textoError(e), 'error'); }
     });
   };
-  const demo = (accion, pregunta) => (ev) => ocupado(ev.currentTarget, async () => {
-    if (!confirm(pregunta)) return;
+  const demo = (accion, pregunta) => async (ev) => {
+    const b = ev.currentTarget;
+    if (!(await confirmar({ titulo: pregunta, si: 'Sí, continuar', peligro: accion === 'borrar' }))) return;
+    return ocupado(b, async () => {
     try { const r = await Api.llamar('admin.demo', { accion }); aviso(r.datos.mensaje); pintarResumen(r.datos.resumen); Estado.refrescar(true).catch(() => {}); }
     catch (e) { aviso(textoError(e), 'error'); }
   });
+  };
   document.getElementById('b-demo-borrar').onclick = demo('borrar', '¿Borrar las recetas de ejemplo? Las recetas reales no se tocan.');
   document.getElementById('b-demo-cargar').onclick = demo('cargar', '¿Volver a cargar las recetas de ejemplo?');
   document.getElementById('f-nombre').onsubmit = (ev) => {

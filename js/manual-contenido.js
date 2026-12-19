@@ -2,7 +2,7 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.15.0';
+export const VERSION = '0.15.1';
 export const FECHA = '12 de diciembre de 2026';
 
 export const NOVEDADES = [
@@ -251,7 +251,7 @@ export const CAPITULOS = [
       { titulo: 'En Perfil', texto: 'Cada apartado se abre y se cierra tocando su título.', lista: [
         '*Aspecto:* tema claro {sol} u oscuro {luna}.',
         '*Qué ver en el inicio:* oculta las secciones que no uses.',
-        '*Copia de seguridad:* descarga todas tus recetas en JSON (se puede volver a importar) y en CSV (se abre con Excel). Las fotos no van dentro.',
+        '*Copia de seguridad:* descarga todo lo tuyo. El JSON lleva tus recetas (se pueden volver a importar) y además tus colecciones, menús, plan de la semana, listas de la compra con la despensa, favoritas, estados y notas privadas. El CSV se abre con Excel. Las fotos no van dentro.',
         '*Dispositivos:* dónde tienes la sesión abierta. Puedes cerrarla en cualquiera.'
       ] },
       { titulo: 'Privacidad', texto: 'Tus recetas son privadas salvo que decidas compartirlas. Nadie más, ni siquiera quien administra Bocao, puede leer tus recetas privadas. Las fotos están en un Drive privado, nunca en enlaces públicos.' },

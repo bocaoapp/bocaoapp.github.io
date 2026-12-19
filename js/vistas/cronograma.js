@@ -1,6 +1,6 @@
 // Gantt editable con plan personal y reloj de sesión.
 import { ajustarBarra, agruparTareas, reordenarTarea, planInicial, tareasDelDia, finPlan, horaInicio, transcurrido, relojCronograma, estadoInicial, escalaGantt, partesDuracion, segundosDuracion, duracionLegible } from '../cronograma.js';
-import { esc, aviso } from '../ui.js';
+import { esc, aviso, confirmar, pedirTexto } from '../ui.js';
 import { icono } from '../iconos.js';
 import { Estado } from '../estado.js';
 import { Api } from '../api.js';
@@ -310,13 +310,13 @@ export function pintarCronograma(panel, receta, consultado = false){
       pintarEstadoSync();
     }
     q('cr-editar').onclick=()=>{edicion=!edicion;seleccion.clear();dibujar();};
-    q('cr-restaurar').onclick=()=>{if(confirm('¿Restaurar el plan inicial?')){recordar();tareas=planInicial(receta.pasos||[]);firmaPlan=firma;seleccion.clear();guardar();dibujar();}};
+    q('cr-restaurar').onclick=async()=>{if(await confirmar({titulo:'¿Restaurar el plan inicial?',texto:'Se perderán los cambios que hayas hecho en el cronograma.',si:'Restaurar'})){recordar();tareas=planInicial(receta.pasos||[]);firmaPlan=firma;seleccion.clear();guardar();dibujar();}};
     if(edicion){
       actualizarAgrupacion();
-      q('cr-agrupar').onclick = () => {
+      q('cr-agrupar').onclick = async () => {
         const primera = tareas.find(t => seleccion.has(t.id));
         if (!primera || q('cr-agrupar').disabled) return;
-        const nombre = prompt('Nombre de la tarea agrupada', primera.nombre);
+        const nombre = await pedirTexto({ titulo: 'Agrupar tareas', etiqueta: 'Nombre de la tarea agrupada', valor: primera.nombre, si: 'Agrupar' });
         if (nombre === null) return;
         try {
           const id = crypto.randomUUID();
@@ -361,8 +361,8 @@ export function pintarCronograma(panel, receta, consultado = false){
         e.target.checked ? seleccion.add(t.id) : seleccion.delete(t.id);
         actualizarAgrupacion();
       };
-      el.querySelector('[data-cr-eliminar]').onclick = () => {
-        if (!confirm('¿Eliminar esta tarea solo del cronograma?')) return;
+      el.querySelector('[data-cr-eliminar]').onclick = async () => {
+        if (!(await confirmar({ titulo: '¿Eliminar esta tarea?', texto: 'Solo del cronograma: la receta no cambia.', si: 'Eliminar' }))) return;
         recordar();
         tareas = tareas.filter(x => x.id !== t.id);
         seleccion.delete(t.id);

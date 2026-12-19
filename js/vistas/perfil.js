@@ -6,7 +6,7 @@ import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma } from '../ui.js';
 import { ofrecerArchivos } from '../archivos.js';
 
-const VERSION_WEB = '0.15.0';
+const VERSION_WEB = '0.15.1';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();
@@ -43,9 +43,9 @@ export async function pintarPerfil($app, params, vigente) {
       ? `<p>En <b>Safari</b>: botón <b>Compartir</b> → <b>Añadir a pantalla de inicio</b>. Después abre Bocao desde el icono.</p>`
       : plataforma() === 'Android' ? `<p>En <b>Chrome</b>: menú <b>⋮</b> → <b>Instalar aplicación</b>.</p>` : `<p>Abre <b>bocaoapp.github.io</b> en el móvil para instalarla como una app.</p>`}</div></details>`}
 
-    <details class="tarjeta desplegable"><summary class="fila-enlace">${icono('bandeja')}<div><b>Copia de seguridad</b><small>Descarga todas tus recetas en JSON y CSV</small></div>${icono('siguiente')}</summary>
+    <details class="tarjeta desplegable"><summary class="fila-enlace">${icono('bandeja')}<div><b>Copia de seguridad</b><small>Tus recetas, colecciones, menús, plan, compra y notas</small></div>${icono('siguiente')}</summary>
     <div class="desplegable-cuerpo">
-      <p>Descarga todas las recetas que has creado en dos archivos: uno para volver a importarlas en Bocao (<b>JSON</b>) y otro que se abre con Excel (<b>CSV</b>).</p>
+      <p>Descarga en dos archivos todo lo tuyo. El <b>JSON</b> lleva tus recetas (se pueden volver a importar en Bocao) y también tus colecciones, menús (con los platos sin receta), plan de la semana, listas de la compra con la despensa, favoritas, estados y notas privadas. El <b>CSV</b> se abre con Excel: una fila por receta.</p>
       <p class="suave pequeno">Las fotos no van dentro: siguen guardadas en Bocao.${u.es_propietario ? ' Además, cada copia queda guardada en tu Drive, en la carpeta 08_COPIAS_SEGURIDAD.' : ''}</p>
       <button class="boton boton-ancho" id="b-copia">${icono('guardar')}Hacer copia de mis recetas</button>
     </div></details>
@@ -86,9 +86,12 @@ export async function pintarPerfil($app, params, vigente) {
   document.getElementById('b-copia').onclick = (ev) => ocupado(ev.currentTarget, async () => {
     try {
       const d = (await Api.llamar('copias.crear', {})).datos;
-      if (!d.recetas) { aviso('Todavía no has creado ninguna receta'); return; }
-      ofrecerArchivos(`Copia de ${d.recetas === 1 ? '1 receta' : d.recetas + ' recetas'}`, [
-        { blob: new Blob([d.json], { type: 'application/json' }), nombre: d.nombre + '.json', titulo: 'Para Bocao (JSON)', detalle: 'Se importa en Añadir receta › Archivo JSON' },
+      const partes = [[d.recetas, 'receta', 'recetas'], [d.colecciones, 'colección', 'colecciones'], [d.menus, 'menú', 'menús'],
+        [d.plan, 'comida del plan', 'comidas del plan'], [d.compra, 'cosa de la compra', 'cosas de la compra'], [d.personales, 'receta con notas o marcas', 'recetas con notas o marcas']]
+        .filter(([n]) => n).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`);
+      if (!partes.length) { aviso('Todavía no tienes nada que copiar'); return; }
+      ofrecerArchivos(`Copia: ${partes.join(', ')}`, [
+        { blob: new Blob([d.json], { type: 'application/json' }), nombre: d.nombre + '.json', titulo: 'Para Bocao (JSON)', detalle: 'Todo lo tuyo. Las recetas se importan en Añadir receta › Archivo JSON' },
         { blob: new Blob(['\ufeff' + d.csv], { type: 'text/csv' }), nombre: d.nombre + '.csv', titulo: 'Para Excel (CSV)', detalle: 'Una fila por receta' }
       ], 'Guárdalos en un sitio seguro: Archivos, Drive o tu ordenador.');
     } catch (e) { aviso(textoError(e), 'error'); }
