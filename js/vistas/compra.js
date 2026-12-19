@@ -27,6 +27,20 @@ export function textoCantidad(n, u) {
   return `${cantidad(n, u)} ${unidad(u, n)}`.trim();
 }
 
+/**
+ * Clave para juntar ingredientes, igual que en el servidor (claveCompra_): sin tildes ni paréntesis, en singular y sin
+ * tallas ni tamaños. «Huevos L o XL» → «huevo», «Tomates cherry (maduros)» → «tomate cherry». (0.15.3)
+ */
+const singular = (w) => (w.length > 4 && /ces$/.test(w) ? w.slice(0, -3) + 'z' : w.length > 4 && /[rlndj]es$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : w);
+export function claveCompra(nombre) {
+  let t = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\([^)]*\)/g, ' ')
+    .replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const sinTalla = (' ' + t + ' ').replace(/ (talla )?(xs|s|m|l|xl|xxl)( o (xs|s|m|l|xl|xxl))* /g, ' ')
+    .replace(/ (grandes?|medianos?|medianas?|pequenos?|pequenas?|hermosos?) /g, ' ').trim();
+  if (sinTalla) t = sinTalla;
+  return t.split(' ').filter(Boolean).map(singular).join(' ');
+}
+
 /** Ingredientes de varias recetas con su factor, sumados por nombre y unidad base: [{ nombre, cantidad, unidad, origen }]. */
 export function ingredientesParaCompra(platos) {
   const items = new Map();
@@ -35,7 +49,7 @@ export function ingredientesParaCompra(platos) {
       if (!i.nombre) return;
       const tiene = i.cantidad !== null && i.cantidad !== undefined && i.cantidad !== '';
       const [u, mult] = BASE[i.unidad] || [i.unidad || '', 1];
-      const clave = i.nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/s\b/g, '') + '|' + (tiene ? u : '-');
+      const clave = claveCompra(i.nombre) + '|' + (tiene ? u : '-');
       const it = items.get(clave) || { nombre: i.nombre, unidad: tiene ? u : '', cantidad: tiene ? 0 : null, origen: [] };
       if (tiene) it.cantidad += Number(i.cantidad) * mult * (factor || 1);
       if (!it.origen.includes(r.nombre)) it.origen.push(r.nombre);

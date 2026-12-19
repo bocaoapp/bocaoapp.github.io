@@ -7,7 +7,7 @@ import { esc, vacio, aviso, textoError, abrirHoja, cerrarHoja, ocupado, claseFot
 import { catalogo, nombreApartado, apartadoDe } from '../clasificacion.js';
 import { normalizar, coincide } from './recetario.js';
 import { hacerArrastrable } from '../arrastrar.js';
-import { anadirACompra, avisoAnadido, ingredientesParaCompra } from './compra.js';
+import { anadirACompra, avisoAnadido, ingredientesParaCompra, claveCompra } from './compra.js';
 
 const CLAVE_MENU = (id) => 'bocao_menu_' + id;
 const CLAVE_COMPRA = (id) => 'bocao_compra_' + id; // marcas de antes de la 0.11 (se suben al servidor una vez)
@@ -152,28 +152,41 @@ const POR_UNIDADES = ['', 'unidad', 'diente', 'lata', 'sobre', 'manojo', 'rama',
 const BASE = { kg: ['g', 1000], g: ['g', 1], l: ['ml', 1000], ml: ['ml', 1], cl: ['ml', 10], dl: ['ml', 100] };
 
 /** Une los ingredientes de todos los platos, ajustados a los comensales. */
+/**
+ * Lista de la compra del menú (0.15.3): junta los ingredientes como la lista de la compra (mismo nombre aunque cambie
+ * el plural, la talla o el tamaño; kilos con gramos y litros con mililitros) y, si uno lleva cantidad y otro no, queda
+ * una sola línea con la cantidad. Cada línea lleva «clave» (la nueva) y «antigua» (la de antes, para respetar lo marcado).
+ */
 export function listaCompra(menu) {
-  const items = new Map();
+  const grupos = new Map();
   menu.platos.filter((p) => !p.libre).forEach((p) => { // los platos sin receta no van a la compra
     const r = p.receta;
     const factor = menu.comensales && r.raciones ? menu.comensales / r.raciones : 1;
     r.ingredientes.forEach((i) => {
+      if (!i.nombre) return;
+      const k = claveCompra(i.nombre);
+      const g = grupos.get(k) || { nombre: i.nombre, unidades: new Map(), sinCantidad: false, platos: [], antiguas: new Set() };
+      const tiene = i.cantidad !== null && i.cantidad !== undefined && i.cantidad !== '';
       const [u, mult] = BASE[i.unidad] || [i.unidad || '', 1];
-      const clave = normalizar(i.nombre).replace(/s\b/g, '') + '|' + (i.cantidad !== null ? u : '-');
-      const it = items.get(clave) || { nombre: i.nombre, unidad: u, total: 0, sinCantidad: i.cantidad === null, platos: [] };
-      if (i.cantidad !== null) it.total += i.cantidad * mult * factor;
-      if (!it.platos.includes(r.nombre)) it.platos.push(r.nombre);
-      items.set(clave, it);
+      if (tiene) g.unidades.set(u, (g.unidades.get(u) || 0) + Number(i.cantidad) * mult * factor);
+      else g.sinCantidad = true;
+      g.antiguas.add(normalizar(i.nombre).replace(/s\b/g, '') + '|' + (tiene ? u : '-'));
+      if (!g.platos.includes(r.nombre)) g.platos.push(r.nombre);
+      grupos.set(k, g);
     });
   });
-  return [...items.entries()].map(([clave, it]) => {
-    let n = it.total, u = it.unidad;
-    if (u === 'g' && n >= 1000) { n /= 1000; u = 'kg'; }
-    if (u === 'ml' && n >= 1000) { n /= 1000; u = 'l'; }
-    if (POR_UNIDADES.includes(u)) n = Math.ceil(n - 0.05);
-    const cant = it.sinCantidad ? '' : `${cantidad(n, u)} ${unidad(u, n)}`.trim();
-    return { clave, nombre: it.nombre, cant, platos: it.platos, sinCantidad: it.sinCantidad };
-  }).sort((a, b) => (a.sinCantidad - b.sinCantidad) || a.nombre.localeCompare(b.nombre, 'es'));
+  const lineas = [];
+  grupos.forEach((g, k) => {
+    if (!g.unidades.size) { lineas.push({ clave: k + '|-', antiguas: [...g.antiguas], nombre: g.nombre, cant: '', platos: g.platos, sinCantidad: true }); return; }
+    g.unidades.forEach((total, u0) => {
+      let n = total, u = u0;
+      if (u === 'g' && n >= 1000) { n /= 1000; u = 'kg'; }
+      if (u === 'ml' && n >= 1000) { n /= 1000; u = 'l'; }
+      if (POR_UNIDADES.includes(u)) n = Math.ceil(n - 0.05);
+      lineas.push({ clave: k + '|' + u0, antiguas: [...g.antiguas], nombre: g.nombre, cant: `${cantidad(n, u)} ${unidad(u, n)}`.trim(), platos: g.platos, sinCantidad: false });
+    });
+  });
+  return lineas.sort((a, b) => (a.sinCantidad - b.sinCantidad) || a.nombre.localeCompare(b.nombre, 'es'));
 }
 
 /* ---------- Plan de preparación ---------- */
@@ -216,6 +229,15 @@ export async function pintarMenu($app, params, vigente) {
   const contenido = () => {
     if (pestana === 'compra') {
       const lista = listaCompra(menu);
+      // 0.15.3: lo marcado con la clave de antes pasa a la clave nueva (una vez, también en el servidor)
+      const pasar = lista.filter((it) => !marcados.has(it.clave) && it.antiguas.some((a) => marcados.has(a)));
+      if (pasar.length) {
+        const viejas = [...new Set(pasar.flatMap((it) => it.antiguas.filter((a) => marcados.has(a))))];
+        pasar.forEach((it) => marcados.add(it.clave));
+        viejas.forEach((a) => marcados.delete(a));
+        escribir(CLAVE_COLA_MENU(id), [...leer(CLAVE_COLA_MENU(id), []), { claves: pasar.map((it) => it.clave), comprado: true }, { claves: viejas, comprado: false }]);
+        setTimeout(() => enviarMarcas().catch(() => {}), 0);
+      }
       if (!lista.length) return vacio('cocinar', 'Lista vacía', 'Añade platos al menú y aquí aparecerá todo lo que hay que comprar.');
       return `<p class="suave">${menu.comensales ? `Cantidades para <b>${menu.comensales} comensales</b>.` : 'Cantidades de las recetas tal cual (pon los comensales arriba para ajustarlas).'} Marca lo que ya tienes o has comprado: lo ven también las demás personas del menú.</p>
         <ul class="lista-compra">${lista.map((it) => `<li><button class="ing ${marcados.has(it.clave) ? 'hecho' : ''}" data-compra="${esc(it.clave)}" aria-pressed="${marcados.has(it.clave)}">
