@@ -5,8 +5,9 @@ import { SECCIONES } from './inicio.js';
 import { icono } from '../iconos.js';
 import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma } from '../ui.js';
 import { ofrecerArchivos } from '../archivos.js';
+import { pintarMisEnlaces } from './enlace.js';
 
-const VERSION_WEB = '0.15.3';
+const VERSION_WEB = '0.16.0';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();
@@ -50,6 +51,8 @@ export async function pintarPerfil($app, params, vigente) {
       <button class="boton boton-ancho" id="b-copia">${icono('guardar')}Hacer copia de mis recetas</button>
     </div></details>
 
+    <details class="tarjeta desplegable" id="d-enlaces"><summary class="fila-enlace">${icono('compartir')}<div><b>Enlaces compartidos</b><small>Recetas que has compartido con un enlace</small></div>${icono('siguiente')}</summary>
+    <div class="desplegable-cuerpo" id="mis-enlaces"></div></details>
     <details class="tarjeta desplegable"><summary class="fila-enlace">${icono('movil')}<div><b>Dispositivos con la sesión abierta</b><small>Dónde has entrado y cerrar la sesión en otros</small></div>${icono('siguiente')}</summary>
     <div class="desplegable-cuerpo" id="sesiones"><div class="esqueleto esqueleto-bajo"></div></div></details>
 
@@ -100,6 +103,10 @@ export async function pintarPerfil($app, params, vigente) {
     try { await Api.llamar('acceso.cerrarSesion'); } catch (e) { /* aunque falle, se cierra aquí */ }
     window.dispatchEvent(new CustomEvent('bocao:salir', { detail: 'Sesión cerrada' }));
   });
+
+  // Enlaces compartidos (0.16): se cargan al abrir el apartado
+  const $de = document.getElementById('d-enlaces');
+  if ($de) $de.addEventListener('toggle', () => { if ($de.open) pintarMisEnlaces(document.getElementById('mis-enlaces')); });
 
   const pintarSesiones = async () => {
     const $s = document.getElementById('sesiones');

@@ -1088,3 +1088,15 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 /* 0.15.1 · La fila de filtros del Recetario llega hasta el borde de la pantalla */
 .filtros { margin: 0 calc(-1 * var(--e-4)); padding: 2px var(--e-4) 6px; scroll-padding-inline: var(--e-4); }
 @media (min-width: 600px) { .filtros { margin: 0 calc(-1 * var(--e-6)); padding: 2px var(--e-6) 6px; } }
+
+/* 0.16 · Enlace para compartir una receta */
+.qr-enlace { width: min(240px, 70%); margin: 4px auto 12px; background: #fff; border-radius: 16px; padding: 10px; }
+.qr-enlace svg { display: block; width: 100%; height: auto; }
+.enlace-url { background: var(--c-superficie); border-radius: var(--r-md); padding: 10px 12px; font-size: 13px; color: var(--c-texto-suave); overflow-wrap: anywhere; margin-bottom: 10px; }
+.pildoras-duracion { flex-wrap: wrap; overflow: visible; margin: 0 0 12px; padding: 0; }
+.pildoras-duracion .pildora[aria-pressed=true] { background: var(--c-primario); color: var(--c-sobre-primario); }
+.lista-enlaces { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lista-enlaces li { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--c-linea); }
+.lista-enlaces li:last-child { border-bottom: 0; }
+.lista-enlaces a { color: var(--c-texto); text-decoration: none; min-width: 0; }
+.lista-enlaces small { display: block; color: var(--c-texto-suave); font-size: 13px; }

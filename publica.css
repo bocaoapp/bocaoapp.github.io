@@ -1,0 +1,43 @@
+/* Página pública de una receta compartida (0.16). Usa las variables de tema.css. */
+* { box-sizing: border-box; }
+body.publica { margin: 0; background: var(--c-fondo); color: var(--c-texto); font: 400 var(--t-md)/1.45 var(--f-texto); -webkit-font-smoothing: antialiased; }
+.pub { max-width: 720px; margin: 0 auto; min-height: 100vh; }
+.pub-cargando { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 60vh; color: var(--c-texto-suave); }
+.pub-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--c-accion); animation: pub-latido 1s ease-in-out infinite; }
+@keyframes pub-latido { 50% { opacity: .3; transform: scale(.7); } }
+.pub-foto { aspect-ratio: 4 / 3; max-height: 62vh; overflow: hidden; background: var(--c-superficie); }
+.pub-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pub-banda { height: 10px; background: var(--c-accion); }
+.pub-ficha { position: relative; margin-top: -24px; background: var(--c-fondo); border-radius: 24px 24px 0 0; padding: 24px 20px 40px; }
+.pub-ficha h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.02em; margin: 4px 0 8px; }
+.pub-subtitulo { font-size: 18px; color: var(--c-texto-suave); font-weight: 600; margin: 0 0 12px; }
+.pub-autoria { margin: 0; font-size: 14px; }
+.pub-suave { color: var(--c-texto-suave); }
+.pub-datos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.pub-datos span { background: var(--c-superficie); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+.pub-descripcion, .pub-texto { line-height: 1.6; color: var(--c-texto-suave); white-space: pre-line; }
+.pub-ficha section { margin-top: 24px; }
+.pub-ficha h2 { font-size: 20px; margin: 0 0 10px; color: var(--c-accion); }
+.pub-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.pub-cab h2 { margin: 0; }
+.pub-raciones { display: inline-flex; align-items: center; gap: 10px; background: var(--c-superficie); border-radius: 999px; padding: 4px; }
+.pub-raciones b { font-size: 14px; min-width: 88px; text-align: center; }
+.pub-raciones button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--c-fondo); color: var(--c-texto); font-size: 20px; cursor: pointer; }
+.pub-ings { list-style: none; padding: 0; margin: 0; background: var(--c-superficie); border-radius: 16px; overflow: hidden; }
+.pub-ings li { padding: 12px 16px; border-bottom: 1px solid var(--c-linea); line-height: 1.4; }
+.pub-ings li:last-child { border-bottom: 0; }
+.pub-grupo { font-weight: 700; color: var(--c-texto-suave); font-size: 14px; list-style: none; }
+.pub-pasos { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.pub-paso { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; }
+.pub-paso p { margin: 4px 0 0; line-height: 1.55; }
+.pub-num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--c-accion-suave); color: var(--c-accion); font-weight: 700; font-size: 15px; }
+.pub-consejo { color: var(--c-texto-suave); font-style: italic; }
+.pub-pasos .pub-grupo { margin-top: 6px; }
+.pub-pie { display: flex; align-items: center; gap: 12px; margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--c-linea); }
+.pub-pie small { display: block; color: var(--c-texto-suave); font-size: 13px; margin-top: 2px; }
+.pub-marca { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; background: var(--c-accion); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 20px; }
+.pub-error { min-height: 80vh; display: grid; place-content: center; justify-items: center; text-align: center; padding: 24px; gap: 4px; }
+.pub-error h1 { font-size: 24px; margin: 12px 0 4px; }
+.pub-error p { color: var(--c-texto-suave); max-width: 320px; line-height: 1.5; }
+@media (min-width: 760px) { .pub-ficha { padding: 32px 40px 48px; } .pub-foto { border-radius: 0 0 24px 24px; } }
+@media print { .pub-raciones button { display: none; } .pub-foto { max-height: 40vh; } }

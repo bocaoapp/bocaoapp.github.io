@@ -6,12 +6,14 @@ import { esc, abrirHoja, cerrarHoja, aviso, textoError } from '../ui.js';
 import { textoWhatsApp } from '../receta-texto.js';
 import { base64ABlob, ofrecerArchivos, descargar } from '../archivos.js';
 import { crearTarjetas } from '../tarjeta-imagen.js';
+import { abrirEnlace } from './enlace.js';
 
 export function abrirCompartir(r, raciones) {
   const conRaciones = r.raciones && raciones && raciones !== r.raciones ? ` para ${raciones} raciones` : '';
   const panel = abrirHoja(`<h2>Compartir «${esc(r.nombre)}»</h2>
     ${conRaciones ? `<p class="suave">Con las cantidades${esc(conRaciones)}.</p>` : ''}
     <ul class="opciones">
+      ${r.puede_editar ? `<li><button class="opcion" id="b-enlace"><span class="opcion-ico">${icono('compartir')}</span><div><b>Enlace para compartir</b><small>Un enlace y un código QR para verla sin Bocao. Caduca cuando tú digas</small></div>${icono('siguiente')}</button></li>` : ''}
       <li><button class="opcion" id="b-imagen"><span class="opcion-ico">${icono('camara')}</span><div><b>Imagen para WhatsApp</b><small>Una tarjeta con la foto, los ingredientes y los pasos resumidos, para enviar como foto</small></div>${icono('siguiente')}</button></li>
       <li><button class="opcion" data-pdf="ficha"><span class="opcion-ico">${icono('texto')}</span><div><b>PDF · Ficha rápida</b><small>Una página con ingredientes y pasos, para tenerla a mano en la cocina</small></div>${icono('siguiente')}</button></li>
       <li><button class="opcion" data-pdf="clasica"><span class="opcion-ico">${icono('libro')}</span><div><b>PDF · Receta clásica</b><small>Con la foto grande, consejos y conservación, para guardar o regalar</small></div>${icono('siguiente')}</button></li>
@@ -22,6 +24,8 @@ export function abrirCompartir(r, raciones) {
   panel.querySelectorAll('[data-pdf]').forEach((b) => { b.onclick = () => crearPdf(r, raciones, b.dataset.pdf, b); });
   panel.querySelector('#b-whatsapp').onclick = () => abrirWhatsApp(r, raciones);
   panel.querySelector('#b-imagen').onclick = () => abrirImagen(r, raciones);
+  const $en = panel.querySelector('#b-enlace');
+  if ($en) $en.onclick = () => abrirEnlace(r);
 }
 
 async function crearPdf(r, raciones, formato, boton) {

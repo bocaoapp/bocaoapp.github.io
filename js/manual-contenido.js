@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.15.1';
-export const FECHA = '12 de diciembre de 2026';
+export const VERSION = '0.16.0';
+export const FECHA = '19 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.16', titulo: 'Enlace con QR para compartir', capitulo: 'compartir',
+    texto: 'En una receta tuya, {compartir} **Compartir → Enlace para compartir** crea un enlace y un código QR para verla sin Bocao. Dura 30 días; puedes alargarlo, acortarlo o anularlo.' },
   { version: '0.15', titulo: 'Favoritas con un toque', capitulo: 'receta',
     texto: 'El {corazon} marca o quita la favorita al momento, también desde las tarjetas. Colecciones y menús van ahora en {guardar} **Guardar en…**.' },
   { version: '0.14', titulo: 'Platos que trae otra persona', capitulo: 'menus',
@@ -231,7 +233,12 @@ export const CAPITULOS = [
         '**PDF · Ficha rápida**: una página con ingredientes y pasos.',
         '**PDF · Receta clásica**: con la foto grande, consejos y conservación.',
         '**Texto para WhatsApp**: la receta escrita, que puedes retocar.'
-      ], consejo: 'En el iPhone, **Compartir o guardar** te deja guardarlo en Archivos, imprimirlo o enviarlo.' }
+      ], consejo: 'En el iPhone, **Compartir o guardar** te deja guardarlo en Archivos, imprimirlo o enviarlo.' },
+      { titulo: 'Enlace para quien no usa Bocao', texto: 'Solo en las recetas que has creado tú. Quien abra el enlace ve esa receta (foto, ingredientes con raciones y pasos) y nada más: ni tus notas, ni el resto del recetario.', pasos: [
+        'En la receta, {compartir} **Compartir → Enlace para compartir**.',
+        'Elige cuánto dura (30 días si no tocas nada) y pulsa **Crear enlace**.',
+        'Pulsa **Copiar enlace** o **Compartir**, o enseña el código QR para que lo lean con la cámara.'
+      ], consejo: 'Para alargarlo, acortarlo o cortarlo, vuelve a **Enlace para compartir**: **Cambiar duración** cuenta desde hoy y **Anular enlace** lo deja sin efecto al momento. Todos tus enlaces están en {perfil} **Perfil → Enlaces compartidos**.' }
     ]
   },
   {
