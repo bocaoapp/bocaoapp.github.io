@@ -7,7 +7,7 @@ import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma
 import { ofrecerArchivos } from '../archivos.js';
 import { pintarMisEnlaces } from './enlace.js';
 
-const VERSION_WEB = '0.17.0';
+const VERSION_WEB = '0.18.0';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();

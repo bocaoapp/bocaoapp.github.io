@@ -151,7 +151,28 @@ export function editarMenu(m, alTerminar, recetaInicial) {
 const POR_UNIDADES = ['', 'unidad', 'diente', 'lata', 'sobre', 'manojo', 'rama', 'hoja', 'loncha', 'rebanada', 'vaso', 'puñado'];
 const BASE = { kg: ['g', 1000], g: ['g', 1], l: ['ml', 1000], ml: ['ml', 1], cl: ['ml', 10], dl: ['ml', 100] };
 
-/** Une los ingredientes de todos los platos, ajustados a los comensales. */
+/**
+ * Reparto de raciones (0.18), igual que el servidor: con varios platos en un apartado, cada uno se hace para una parte
+ * de los comensales (total = comensales × (1 + 0,15 por plato de más), sin pasar del doble; hacia arriba). Los platos
+ * sin receta cuentan. Las raciones fijadas a mano mandan. Devuelve las raciones de cada plato (o null sin comensales).
+ */
+export function racionesReparto(comensales, k) {
+  const n = Number(comensales) || 0;
+  if (!n) return null;
+  k = Math.max(1, k || 1);
+  return Math.ceil(Math.min(2 * n, n * (1 + 0.15 * (k - 1))) / k);
+}
+export function racionesPlato(menu, p) {
+  if (p.raciones_fijas) return p.raciones_fijas;
+  if (!menu.comensales) return null;
+  if (menu.reparto === false) return menu.comensales;
+  return racionesReparto(menu.comensales, menu.platos.filter((x) => x.apartado === p.apartado).length);
+}
+export function factorPlato(menu, p) {
+  const rac = racionesPlato(menu, p), base = p.receta && p.receta.raciones;
+  return rac && base ? rac / base : 1;
+}
+
 /**
  * Lista de la compra del menú (0.15.3): junta los ingredientes como la lista de la compra (mismo nombre aunque cambie
  * el plural, la talla o el tamaño; kilos con gramos y litros con mililitros) y, si uno lleva cantidad y otro no, queda
@@ -161,7 +182,7 @@ export function listaCompra(menu) {
   const grupos = new Map();
   menu.platos.filter((p) => !p.libre).forEach((p) => { // los platos sin receta no van a la compra
     const r = p.receta;
-    const factor = menu.comensales && r.raciones ? menu.comensales / r.raciones : 1;
+    const factor = factorPlato(menu, p);
     r.ingredientes.forEach((i) => {
       if (!i.nombre) return;
       const k = claveCompra(i.nombre);
@@ -239,7 +260,7 @@ export async function pintarMenu($app, params, vigente) {
         setTimeout(() => enviarMarcas().catch(() => {}), 0);
       }
       if (!lista.length) return vacio('cocinar', 'Lista vacía', 'Añade platos al menú y aquí aparecerá todo lo que hay que comprar.');
-      return `<p class="suave">${menu.comensales ? `Cantidades para <b>${menu.comensales} comensales</b>.` : 'Cantidades de las recetas tal cual (pon los comensales arriba para ajustarlas).'} Marca lo que ya tienes o has comprado: lo ven también las demás personas del menú.</p>
+      return `<p class="suave">${menu.comensales ? (menu.reparto === false ? `Cantidades para <b>${menu.comensales} comensales</b> en cada plato.` : `Cantidades con las raciones de cada plato (<b>${menu.comensales} comensales</b>).`) : 'Cantidades de las recetas tal cual (pon los comensales arriba para ajustarlas).'} Marca lo que ya tienes o has comprado: lo ven también las demás personas del menú.</p>
         <ul class="lista-compra">${lista.map((it) => `<li><button class="ing ${marcados.has(it.clave) ? 'hecho' : ''}" data-compra="${esc(it.clave)}" aria-pressed="${marcados.has(it.clave)}">
           <div><b>${esc(it.nombre)}</b><small>${esc([it.cant || (it.sinCantidad ? 'al gusto' : ''), it.platos.join(', ')].filter(Boolean).join(' · '))}</small></div>
           <span class="marca">${icono('check')}</span></button></li>`).join('')}</ul>
@@ -255,7 +276,9 @@ export async function pintarMenu($app, params, vigente) {
           <div><h4>${esc(r.nombre)}</h4><small>${esc(motivo)}</small></div></a>`).join('')}</div>`).join('')}`;
     }
     if (!menu.platos.length) return vacio('cocinar', 'Menú sin platos', puedeEditar() ? 'Añade platos con el botón de abajo o desde el botón Guardar de cualquier receta.' : 'Este menú aún no tiene platos que puedas ver.');
-    return (puedeEditar() ? '<p class="suave pequeno">Arrastra el asa para ordenar un plato o soltarlo en otro apartado.</p>' : '') + catalogo().apartados.map(([k, t]) => {
+    const reparto = menu.comensales && menu.platos.length > 1 ? `<label class="fila-reparto"><span><b>Repartir raciones entre los platos</b><small>${menu.reparto === false ? 'Cada plato se hace para los ' + menu.comensales + ' comensales' : 'Con varios platos en un apartado, cada uno se hace para una parte'}</small></span>
+      <input type="checkbox" class="interruptor" id="b-reparto" ${menu.reparto === false ? '' : 'checked'} ${puedeEditar() ? '' : 'disabled'}></label>` : '';
+    return reparto + (puedeEditar() ? '<p class="suave pequeno">Arrastra el asa para ordenar un plato o soltarlo en otro apartado. Toca {aj} para cambiar sus raciones.</p>'.replace('{aj}', icono('ajustes')) : '') + catalogo().apartados.map(([k, t]) => {
       const platos = menu.platos.filter((p) => p.apartado === k);
       if (!platos.length && !puedeEditar()) return '';
       const reordenable = puedeEditar() && !ordenando;
@@ -264,10 +287,11 @@ export async function pintarMenu($app, params, vigente) {
           <div class="foto foto-libre">${icono('bandeja')}</div>
           <div><h4>${esc(p.nombre)}</h4><small>${[p.trae ? 'Lo trae ' + esc(p.trae) : 'Sin receta', p.nota ? esc(p.nota) : ''].filter(Boolean).join('<span class="punto">·</span>')}</small></div></div>
           ${puedeEditar() ? `<button class="boton-icono plano" data-libre="${esc(p.id)}" aria-label="Opciones del plato">${icono('ajustes')}</button>` : ''}</li>`;
-        const r = p.receta, factor = menu.comensales && r.raciones ? menu.comensales / r.raciones : null;
-        return `<li class="fila-plato${reordenable ? ' con-asa' : ''}" data-id-plato="${esc(p.id)}">${reordenable ? asaOrden(i, r.nombre) : ''}<a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}">
+        const r = p.receta, rac = racionesPlato(menu, p), factor = rac && r.raciones ? rac / r.raciones : null;
+        return `<li class="fila-plato${reordenable ? ' con-asa' : ''}" data-id-plato="${esc(p.id)}">${reordenable ? asaOrden(i, r.nombre) : ''}<a class="fila-receta" href="#/receta/${encodeURIComponent(r.id)}${rac ? '/' + rac : ''}">
           <div class="foto ${claseFoto(r.id)}">${r.foto_archivo_id ? `<img data-foto="${esc(r.foto_archivo_id)}" alt="" loading="lazy">` : ''}</div>
-          <div><h4>${esc(r.nombre)}</h4><small>${[r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? icono('raciones') + r.raciones + ' rac.' : '', factor && Math.abs(factor - 1) > 0.01 ? `×${String(Math.round(factor * 10) / 10).replace('.', ',')}` : ''].filter(Boolean).join('<span class="punto">·</span>')}</small></div></a>
+          <div><h4>${esc(r.nombre)}</h4><small>${[r.t_total_min ? icono('reloj') + minutos(r.t_total_min) : '', r.raciones ? 'Receta para ' + r.raciones : ''].filter(Boolean).join('<span class="punto">·</span>')}</small></div>
+          ${rac ? `<div class="rac-plato${p.raciones_fijas ? ' fija' : ''}"><b>${rac} rac.</b><small>${p.raciones_fijas ? 'a mano' : factor && Math.abs(factor - 1) > 0.01 ? '×' + String(Math.round(factor * 10) / 10).replace('.', ',') : '×1'}</small></div>` : ''}</a>
           ${puedeEditar() ? `<button class="boton-icono plano" data-plato="${esc(r.id)}" aria-label="Opciones del plato">${icono('ajustes')}</button>` : ''}</li>`;
       }).join('')}</ul><p class="apartado-vacio pequeno">Suelta un plato aquí</p></section>`;
     }).join('');
@@ -309,6 +333,12 @@ export async function pintarMenu($app, params, vigente) {
     const $a = document.getElementById('b-anadir-plato');
     if ($a) $a.onclick = () => elegirPlato(menu, () => cargar());
     $app.querySelectorAll('[data-plato]').forEach((b) => { b.onclick = () => opcionesPlato(menu, b.dataset.plato, () => cargar()); });
+    const $rep = document.getElementById('b-reparto');
+    if ($rep && puedeEditar()) $rep.onchange = async () => {
+      menu.reparto = $rep.checked; escribir(CLAVE_MENU(id), menu); pintar();
+      try { await Api.llamar('menus.guardar', { id: menu.id, nombre: menu.nombre, fecha: menu.fecha, comensales: menu.comensales, notas: menu.notas, reparto: menu.reparto }); }
+      catch (e) { aviso(textoError(e), 'error'); cargar(); }
+    };
     $app.querySelectorAll('[data-libre]').forEach((b) => { b.onclick = () => editarLibre(menu, menu.platos.find((p) => p.id === b.dataset.libre), null, () => cargar()); });
     const zonas = [...$app.querySelectorAll('[data-apartado]')];
     if (puedeEditar() && !ordenando) zonas.forEach(lista => {
@@ -358,7 +388,7 @@ export async function pintarMenu($app, params, vigente) {
     };
     const $ac = document.getElementById('b-a-compra');
     if ($ac) $ac.onclick = (ev) => ocupado(ev.currentTarget, async () => {
-      const platos = menu.platos.filter((p) => !p.libre).map((p) => ({ receta: p.receta, factor: menu.comensales && p.receta.raciones ? menu.comensales / p.receta.raciones : 1 }));
+      const platos = menu.platos.filter((p) => !p.libre).map((p) => ({ receta: p.receta, factor: factorPlato(menu, p) }));
       const items = ingredientesParaCompra(platos).map((it) => ({ ...it, origen: menu.nombre }));
       try { avisoAnadido(await anadirACompra(items)); } catch (e) { aviso(textoError(e), 'error'); }
     });
@@ -472,8 +502,14 @@ function editarLibre(menu, p, _, alTerminar) {
 
 /** Mover un plato de apartado o quitarlo. */
 function opcionesPlato(menu, recetaId, alTerminar) {
-  const p = menu.platos.find((x) => x.receta.id === recetaId);
+  const p = menu.platos.find((x) => x.receta && x.receta.id === recetaId);
+  const reparto = (() => { const q = { ...p, raciones_fijas: null }; return racionesPlato(menu, q); })();
+  let n = racionesPlato(menu, p) || p.receta.raciones || 1;
   const panel = abrirHoja(`<h2 class="hoja-titulo">${esc(p.receta.nombre)}</h2>
+    ${menu.comensales ? `<label class="etiqueta-campo">Raciones de este plato</label>
+    <div class="raciones"><span>${p.receta.raciones ? 'Receta para ' + p.receta.raciones : 'Raciones'}</span><div class="contador"><button type="button" id="pl-menos" aria-label="Menos">−</button><b id="pl-n">${n}</b><button type="button" id="pl-mas" aria-label="Más">+</button></div></div>
+    <p class="suave pequeno" id="pl-info"></p>
+    <div class="fila-botones"><button class="boton" id="pl-guardar-rac">Usar estas raciones</button>${p.raciones_fijas ? `<button class="boton boton-sec" id="pl-reparto">Volver al reparto (${reparto})</button>` : ''}</div>` : ''}
     <label class="etiqueta-campo">Apartado</label>
     <div class="lista-casillas">${catalogo().apartados.map(([k, t]) => `<label class="casilla"><input type="radio" name="apartado" value="${k}" ${p.apartado === k ? 'checked' : ''}> ${t}</label>`).join('')}</div>
     <button class="boton boton-contorno boton-ancho peligro" id="pl-quitar">${icono('cerrar')}Quitar del menú</button>
@@ -484,6 +520,23 @@ function opcionesPlato(menu, recetaId, alTerminar) {
       catch (e) { aviso(textoError(e), 'error'); }
     };
   });
+  if (menu.comensales) {
+    const info = () => {
+      panel.querySelector('#pl-n').textContent = n;
+      const f = p.receta.raciones ? n / p.receta.raciones : null;
+      panel.querySelector('#pl-info').textContent = `${f && Math.abs(f - 1) > 0.01 ? 'Multiplica la receta ×' + String(Math.round(f * 10) / 10).replace('.', ',') + '. ' : ''}Con el reparto le tocarían ${reparto}.`;
+    };
+    panel.querySelector('#pl-menos').onclick = () => { n = Math.max(1, n - 1); info(); };
+    panel.querySelector('#pl-mas').onclick = () => { n = Math.min(200, n + 1); info(); };
+    const fijar = (raciones, msg) => async (ev) => ocupado(ev.currentTarget, async () => {
+      try { await Api.llamar('menus.platoRaciones', { menu_id: menu.id, id: p.id, raciones }); cerrarHoja(); aviso(msg); alTerminar(); }
+      catch (e) { aviso(textoError(e), 'error'); }
+    });
+    panel.querySelector('#pl-guardar-rac').onclick = (ev) => (n === reparto && !p.raciones_fijas ? (cerrarHoja(), undefined) : fijar(n, `${n} raciones para ${p.receta.nombre}`)(ev));
+    const $vr = panel.querySelector('#pl-reparto');
+    if ($vr) $vr.onclick = fijar(null, 'Vuelve al reparto');
+    info();
+  }
   panel.querySelector('#pl-quitar').onclick = (ev) => ocupado(ev.currentTarget, async () => {
     try { await Api.llamar('menus.plato', { menu_id: menu.id, receta_id: recetaId, quitar: true }); cerrarHoja(); aviso('Plato quitado'); Estado.refrescar(true).catch(() => {}); alTerminar(); }
     catch (e) { aviso(textoError(e), 'error'); }

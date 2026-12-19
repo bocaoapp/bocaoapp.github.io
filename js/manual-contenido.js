@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.17.0';
+export const VERSION = '0.18.0';
 export const FECHA = '19 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.18', titulo: 'Raciones repartidas en los menús', capitulo: 'menus',
+    texto: 'Con varios platos en un apartado, cada uno se hace para una parte de los comensales (con un poco de margen), no para todos. Con {ajustes} cambias las raciones de un plato a mano.' },
   { version: '0.17', titulo: 'Al plan, la compra en el inicio y mejor importación', capitulo: 'semana',
     texto: 'En una receta, {plan} **Plan** la pone en un día de la semana sin salir de ella. En el Inicio ves lo que falta de la compra. Y al importar de una web, las líneas que eran pasos ya no se quedan entre los ingredientes.' },
   { version: '0.16', titulo: 'Enlace con QR para compartir', capitulo: 'compartir',
@@ -156,6 +158,11 @@ export const CAPITULOS = [
         '{check} **Compra**: todo lo que hay que comprar, sumado y calculado para los comensales. Lo que marcas lo ven todas las personas del menú. **Pasar a mi lista de la compra** lo lleva a tu lista.',
         '{reloj} **Plan**: qué conviene preparar antes según los reposos de cada receta.'
       ], consejo: 'Con **+** y **−** de **Comensales** se recalculan las cantidades de la compra.' },
+      { titulo: 'Raciones de cada plato', texto: 'Si en un apartado hay varios platos, no se hace cada uno para todos: los comensales se reparten entre ellos, con un 15 % de margen por cada plato de más (como mucho, el doble de comensales). Por ejemplo, para 20 personas con 4 entrantes, cada entrante se hace para 8; con 2 principales, cada uno para 12. Los platos sin receta cuentan en su apartado.', lista: [
+        'Junto a cada plato ves sus raciones y por cuánto se multiplica la receta («8 rac. · ×1,3»). Al abrir la receta desde el menú ya viene con esas raciones.',
+        'Para cambiarlas, {ajustes} en el plato → **Raciones de este plato** → **Usar estas raciones** (se marcan «a mano» y ya no se recalculan). **Volver al reparto** las deja como antes.',
+        'Si prefieres que cada plato sea para todos, apaga **Repartir raciones entre los platos**, arriba de la lista.'
+      ] },
       { titulo: 'Platos que trae otra persona', pasos: [
         'En el menú pulsa **Añadir plato** y elige {bandeja} **Sin receta**.',
         'Escribe el plato («Tarta de queso»), **¿Quién lo trae?** («Ana», «los compañeros», «la pastelería») y, si quieres, una nota («para 12»). Elige el apartado.',

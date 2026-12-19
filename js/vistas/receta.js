@@ -27,7 +27,7 @@ const DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
 export async function pintarReceta($app, params, vigente) {
   const id = params[0];
   let r = Estado.receta(id);
-  let raciones = null;
+  let raciones = Number(params[1]) > 0 && Number(params[1]) <= 200 ? Math.round(Number(params[1])) : null; // 0.18: desde un menú, con las raciones del plato
   const hechos = new Set();
   let pestana = 'ingredientes';
 

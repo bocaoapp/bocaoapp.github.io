@@ -31,7 +31,6 @@ code { font-size: var(--t-xs); background: var(--c-superficie-2); padding: 2px 6
 /* ---------- Tarjetas ---------- */
 .tarjeta { background: var(--c-superficie); border-radius: var(--r-lg); padding: var(--e-5); box-shadow: var(--sombra-1); }
 .tarjeta h3 { font-size: var(--t-lg); font-weight: 700; letter-spacing: -.2px; }
-.tarjeta-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e-3); margin-bottom: var(--e-2); }
 
 /* Tarjeta protagonista (como la del Inicio de Fitclub, en verde Bocao) */
 .heroe, .portada { background: var(--c-heroe); color: var(--c-sobre-heroe); border-radius: var(--r-heroe); padding: var(--e-5); position: relative; overflow: hidden; }
@@ -60,8 +59,7 @@ code { font-size: var(--t-xs); background: var(--c-superficie-2); padding: 2px 6
 .boton svg { width: 18px; height: 18px; }
 .boton-sec { background: var(--c-superficie-2); color: var(--c-texto); }
 .boton-sec:hover { background: var(--c-linea); }
-.boton-verde { background: var(--c-primario); color: var(--c-sobre-primario); }
-.boton-verde:hover { background: var(--c-primario); filter: brightness(1.08); }
+
 .boton-contorno { background: transparent; color: var(--c-texto); box-shadow: inset 0 0 0 1.5px var(--c-linea); }
 .boton-contorno:hover { background: var(--c-superficie-2); }
 .boton-heroe { background: var(--c-sobre-heroe); color: #2E4A34; }
@@ -82,10 +80,6 @@ input:focus, textarea:focus { outline: none; border-color: var(--c-primario); ba
 /* ---------- Resultados de la prueba ---------- */
 .resultado { margin-top: var(--e-3); padding: var(--e-3); border-radius: var(--r-md); background: var(--c-fondo); font-size: var(--t-sm); white-space: pre-wrap; word-break: break-word; max-height: 380px; overflow: auto; }
 .resultado:empty { display: none; }
-.foto-prueba { width: 100%; border-radius: var(--r-md); margin-top: var(--e-3); aspect-ratio: 4 / 3; object-fit: cover; }
-.receta-previa { white-space: normal; }
-.receta-previa h3 { font-family: var(--f-receta); font-weight: var(--peso-receta); font-size: var(--t-xl); color: var(--c-primario); letter-spacing: -.3px; }
-.receta-previa ul, .receta-previa ol { padding-left: 1.2em; margin: 0 0 var(--e-3); }
 
 /* ---------- Estados ---------- */
 .esqueleto { border-radius: var(--r-lg); background: linear-gradient(90deg, var(--c-superficie-2) 25%, var(--c-superficie) 50%, var(--c-superficie-2) 75%); background-size: 200% 100%; animation: brillo 1.2s infinite linear; }
@@ -96,18 +90,9 @@ input:focus, textarea:focus { outline: none; border-color: var(--c-primario); ba
 @keyframes subir { from { opacity: 0; transform: translate(-50%, 12px); } }
 
 /* ---------- Impresión (PDF en el móvil) ---------- */
-.impresion { display: none; }
+
 @media print {
-  body.imprimiendo > *:not(.impresion) { display: none !important; }
-  body.imprimiendo { background: #fff; padding: 0; }
-  body.imprimiendo .impresion { display: block; color: #1F2A22; font: 11pt/1.45 var(--f-texto); }
-  .impresion h1 { color: #2E4A34; font-size: 28pt; margin: 2px 0; }
-  .impresion h2 { color: #CC6A4D; font-size: 13pt; margin: 14px 0 6px; }
-  .impresion img { width: 100%; max-height: 90mm; object-fit: cover; border-radius: 6px; }
-  .impresion li { margin-bottom: 4px; break-inside: avoid; }
-  .imp-et { color: #CC6A4D; font-size: 8pt; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; margin: 0; }
-  .imp-meta, .imp-pie { color: #6B7268; font-size: 9pt; }
-  .imp-pie { border-top: 1px solid #E5E0D3; padding-top: 6px; margin-top: 24px; }
+
   @page { size: A4; margin: 16mm; }
 }
 
@@ -152,8 +137,7 @@ body.con-sesion .contenido { padding-bottom: calc(var(--seguro-abajo) + 120px); 
 }
 
 /* Inicio */
-.cab-inicio { display: flex; justify-content: space-between; align-items: center; }
-.cab-inicio .logo { height: 28px; width: auto; display: block; }
+
 a.avatar { text-decoration: none; }
 .saludo { font-size: 26px; font-weight: 700; letter-spacing: -.6px; margin: var(--e-2) var(--e-1) 0; }
 .buscador { text-decoration: none; }
@@ -302,19 +286,13 @@ body.con-sesion .aviso { bottom: calc(var(--seguro-abajo) + 92px); }
 .texto-largo { white-space: pre-line; margin: 0; }
 .opcion { display: grid; grid-template-columns: 42px 1fr 20px; gap: 12px; align-items: center; text-decoration: none; color: var(--c-texto); font-weight: 400; }
 .opciones li:has(> .opcion) { display: block; }
-.opcion-futura { opacity: .62; }
 
 body.en-editor .pestanas { display: none !important; }
 .editor-cab { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center;
   padding: calc(var(--seguro-arriba) + 8px) var(--e-4) 8px; background: color-mix(in srgb, var(--c-fondo) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); max-width: 560px; margin: 0 auto; }
 .editor-cab .boton-icono { display: grid; place-items: center; }
 .editor .contenido { padding-top: var(--e-2); padding-bottom: calc(var(--seguro-abajo) + 110px); }
-.editor-foto { width: 100%; aspect-ratio: 4 / 3; border: 0; border-radius: var(--r-lg); padding: 0; cursor: pointer; color: var(--c-texto); }
-.editor-foto:not(.con-foto) { background: repeating-linear-gradient(135deg, var(--c-superficie-2) 0 12px, var(--c-superficie) 12px 24px); border: 2px dashed var(--c-linea); }
-.editor-foto:not(.con-foto)::before { display: none; }
-.editor-foto > img { opacity: 1; }
-.editor-foto-txt { position: absolute; z-index: 1; left: 50%; bottom: 14px; transform: translateX(-50%); display: inline-flex; gap: 8px; align-items: center; background: rgba(255, 255, 255, .92); color: #1F2A22; padding: 8px 14px; border-radius: var(--r-full); font-weight: 700; font-size: var(--t-sm); white-space: nowrap; }
-.editor-foto:not(.con-foto) .editor-foto-txt { bottom: 50%; transform: translate(-50%, 50%); }
+
 .input-titulo { font-family: var(--f-receta) !important; font-weight: var(--peso-receta); font-size: 26px !important; letter-spacing: var(--espaciado-receta); color: var(--c-primario) !important; background: transparent !important; border: 0 !important; border-bottom: 2px solid var(--c-linea) !important; border-radius: 0 !important; padding: 8px 4px !important; }
 .input-titulo:focus { border-bottom-color: var(--c-primario) !important; }
 .input-subtitulo { background: transparent !important; border: 0 !important; padding: 4px !important; min-height: 36px !important; color: var(--c-texto-suave) !important; }
@@ -446,13 +424,7 @@ button.punto-color[aria-pressed=true] { box-shadow: 0 0 0 3px var(--c-superficie
 .selectores { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
 .selectores .select-peq { width: 100%; }
 .select-peq.activo { background: var(--c-primario); color: var(--c-sobre-primario); }
-.carrusel-categorias .tarjeta-categoria { flex: 0 0 auto; scroll-snap-align: start; display: grid; gap: 2px; min-width: 112px; padding: 14px 16px; border-radius: var(--r-lg);
-  background: var(--c-superficie); box-shadow: var(--sombra-1); color: var(--c-texto); text-decoration: none; font-weight: 400; border-left: 5px solid var(--color-cat, var(--c-primario)); }
-.tarjeta-categoria b { font-size: 14px; font-weight: 700; white-space: nowrap; }
-.tarjeta-categoria small { font-size: 12px; color: var(--c-texto-suave); }
-.cat-carnes { --color-cat: #B3412F; } .cat-aves { --color-cat: #C9A23B; } .cat-pescados { --color-cat: #3F7A9A; } .cat-potajes { --color-cat: #8A5A3B; }
-.cat-arroces { --color-cat: #D8A13A; } .cat-pastas { --color-cat: #E0B85C; } .cat-verduras { --color-cat: #5E7D62; } .cat-ensaladas { --color-cat: #93A88E; }
-.cat-sopas { --color-cat: #CC6A4D; } .cat-huevos { --color-cat: #E9C46A; } .cat-panes { --color-cat: #B8A27E; } .cat-dulces { --color-cat: #7D5370; }
+
 .lista-menus { display: grid; gap: var(--e-2); }
 .fila-menu { display: grid; grid-template-columns: 44px 1fr 20px; gap: 12px; align-items: center; padding: 12px; background: var(--c-superficie); border-radius: var(--r-lg);
   box-shadow: var(--sombra-1); color: var(--c-texto); text-decoration: none; font-weight: 400; }
@@ -567,7 +539,7 @@ button.punto-color[aria-pressed=true] { box-shadow: 0 0 0 3px var(--c-superficie
 .enlace-origen small { flex-basis: 100%; text-align: center; font-weight: 400; color: var(--c-texto-suave); }
 
 /* 0.5.2 · Galería de fotos y foto por paso */
-.galeria-editor { margin: var(--e-3) 0 var(--e-4); }
+
 .galeria-cab { display: flex; align-items: baseline; gap: var(--e-2); flex-wrap: wrap; margin-bottom: var(--e-2); }
 .galeria-tiras { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .mini-foto { position: relative; flex: 0 0 auto; width: 88px; height: 88px; border-radius: 12px; overflow: hidden; background: var(--c-superficie-2); }
@@ -578,7 +550,7 @@ button.punto-color[aria-pressed=true] { box-shadow: 0 0 0 3px var(--c-superficie
 .mini-foto.subiendo::after { content: 'Subiendo…'; position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 11px; font-weight: 600; color: var(--c-texto); }
 .galeria-anadir { flex: 0 0 auto; width: 88px; height: 88px; border-radius: 12px; border: 1.5px dashed var(--c-linea); background: transparent; color: var(--c-texto-suave); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; font-size: var(--t-sm); cursor: pointer; }
 .paso-foto-btn { margin-top: var(--e-2); align-self: flex-start; }
-.paso-foto-editor { margin-top: var(--e-2); }
+
 .galeria-ficha { display: flex; gap: 8px; overflow-x: auto; margin: var(--e-3) 0; padding-bottom: 4px; scroll-snap-type: x proximity; }
 .galeria-ficha button, .paso-foto { flex: 0 0 auto; padding: 0; border: 0; border-radius: 12px; overflow: hidden; cursor: zoom-in; background: var(--c-superficie-2); scroll-snap-align: start; }
 .galeria-ficha img { width: 120px; height: 120px; object-fit: cover; display: block; }
@@ -734,12 +706,12 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .elegir-recetas .casilla { margin: 0; padding: 8px 2px; border-bottom: 1px solid var(--c-borde, rgba(0,0,0,.06)); font-weight: 500; }
 
 /* Cronograma de cocina */
-.cronograma .cr-fila{display:grid;grid-template-columns:65px minmax(0,1fr) 55px;gap:8px;align-items:center;margin:8px 0;font-size:var(--t-sm)}
+
 .cronograma progress{width:100%;height:12px;accent-color:var(--c-accion)}
 .cr-lista{padding-inline-start:24px}.cr-lista li{padding:10px 8px;border-bottom:1px solid var(--c-linea)}.cr-lista li p{margin:4px 0}.cr-lista li[aria-current=step]{background:var(--c-accion-suave);border-radius:var(--r-sm)}.cr-lista .cr-hecho{color:var(--c-texto-suave);text-decoration:line-through}
 
 /* Ficha por pestañas y Gantt */
-.ficha-pestanas{display:flex;gap:4px;margin:18px 0}.ficha-pestanas button{flex:1;min-width:0;padding:12px 4px;border:0;border-radius:var(--r-md);background:var(--c-superficie-2);color:var(--c-texto);font-weight:600}.ficha-pestanas button[aria-pressed=true]{background:var(--c-accion);color:var(--c-sobre-accion)}.cr-gantt{width:100%;height:auto;display:block;margin:12px 0}.cr-barra{fill:var(--c-accion)}.cr-b2{fill:var(--c-ok)}.cr-b3{fill:var(--c-aviso)}.cr-editor{border:1px solid var(--c-linea);border-radius:var(--r-md);padding:12px;margin:10px 0}.cr-editor label{display:block;font-size:var(--t-sm)}.cr-editor input:not([type=checkbox]),.cr-editor select{width:100%;min-width:0;padding:8px}.cr-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.ficha-pestanas{display:flex;gap:4px;margin:18px 0}.ficha-pestanas button{flex:1;min-width:0;padding:12px 4px;border:0;border-radius:var(--r-md);background:var(--c-superficie-2);color:var(--c-texto);font-weight:600}.ficha-pestanas button[aria-pressed=true]{background:var(--c-accion);color:var(--c-sobre-accion)}.cr-barra{fill:var(--c-accion)}.cr-b2{fill:var(--c-ok)}.cr-b3{fill:var(--c-aviso)}.cr-editor{border:1px solid var(--c-linea);border-radius:var(--r-md);padding:12px;margin:10px 0}.cr-editor label{display:block;font-size:var(--t-sm)}.cr-editor input:not([type=checkbox]),.cr-editor select{width:100%;min-width:0;padding:8px}.cr-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 
 /* Gantt táctil, escala horizontal independiente y filas compactas */
 .cr-herramientas{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap}.cr-herramientas div{display:flex;align-items:center;gap:5px}.cr-herramientas button{border:1px solid var(--c-linea);border-radius:8px;background:var(--c-superficie);color:var(--c-texto);min-height:36px;padding:5px 10px}.cr-herramientas span{font-size:12px}.cr-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--c-linea);border-radius:10px;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.cr-interactivo{display:block;max-width:none;user-select:none;touch-action:pan-x pan-y}.cr-mover{cursor:grab;touch-action:none}.cr-tirador{cursor:ew-resize;touch-action:none}#cr-detalle{align-items:end}#cr-detalle[hidden]{display:none}#cr-detalle label{font-size:12px;min-width:0}#cr-detalle b{display:block;overflow-wrap:anywhere}#cr-detalle input{width:100%;min-width:0;padding:8px;border:1px solid var(--c-linea);border-radius:8px;background:var(--c-superficie);color:var(--c-texto)}
@@ -1030,7 +1002,7 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .poner-plan .ico { width: 16px; height: 16px; }
 .poner-plan:hover { color: var(--c-accion); border-color: var(--c-accion); }
 .acciones-semana { margin-top: var(--e-4); }
-.fila-semana { margin-bottom: var(--e-3); }
+
 .hoy-plan { display: grid; grid-template-columns: 44px 1fr 20px; gap: 14px; align-items: center; color: var(--c-texto); text-decoration: none; margin-bottom: var(--e-4); }
 .hoy-plan small { display: block; font-size: 13px; color: var(--c-texto-suave); margin-bottom: 2px; }
 .linea-hoy { display: flex; align-items: center; gap: 6px; }
@@ -1140,3 +1112,17 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .barra-progreso .p90 { width: 90%; }
 .barra-progreso .p95 { width: 95%; }
 .barra-progreso .p100 { width: 100%; }
+
+/* 0.18 · Reparto de raciones en los menús */
+.rac-plato { margin-left: auto; text-align: right; white-space: nowrap; padding-left: 8px; }
+.rac-plato b { display: block; color: var(--c-accion); font-size: 15px; }
+.rac-plato small { color: var(--c-texto-suave); font-size: 12px; }
+.rac-plato.fija b::after { content: ' •'; }
+.fila-reparto { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin: 4px 0 10px; background: var(--c-superficie); border-radius: var(--r-md); cursor: pointer; }
+.fila-reparto small { display: block; color: var(--c-texto-suave); font-size: 13px; margin-top: 2px; }
+.interruptor { appearance: none; -webkit-appearance: none; flex: none; width: 48px; height: 28px; border-radius: 999px; background: var(--c-linea); position: relative; cursor: pointer; transition: background .15s; margin: 0; }
+.interruptor::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+.interruptor:checked { background: var(--c-accion); }
+.interruptor:checked::after { transform: translateX(20px); }
+.interruptor:disabled { opacity: .5; }
+.fila-receta:has(.rac-plato) { grid-template-columns: 76px minmax(0, 1fr) auto; }
