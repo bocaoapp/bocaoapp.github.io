@@ -7,7 +7,7 @@ import { esc, aviso, ocupado, textoError, hace, abrirHoja, cerrarHoja, cantidad,
 import { leerIngrediente, textoIngrediente } from '../ingredientes.js';
 import { hacerArrastrable } from '../arrastrar.js';
 import { cargarImagen, recortar, reducir, subir, urlFoto } from '../fotos.js';
-import { recogerImportada, dataUrlABlob } from '../importar.js';
+import { recogerImportada, dataUrlABlob, visibilidadNueva } from '../importar.js';
 
 const CLAVE_BORRADOR = (id) => 'bocao_borrador_' + (id || 'nueva');
 const leerBorrador = (id) => { try { return JSON.parse(localStorage.getItem(CLAVE_BORRADOR(id)) || 'null'); } catch (e) { return null; } };
@@ -23,7 +23,7 @@ function imagenPegada(ev) {
 
 function vacia() {
   return { id: null, version: null, nombre: '', subtitulo: '', descripcion: '', autoria_original: '', raciones: 4, t_preparacion_min: '', t_coccion_min: '', t_reposo_min: '',
-    dificultad: '', es_familiar: false, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '', consejos: '', conservacion: '', fuente_url: '', etiquetas: '', tipos_plato: [], categorias: [], galeria: [],
+    dificultad: '', es_familiar: false, visibilidad: visibilidadNueva(), compartir_con: [], foto_archivo_id: '', consejos: '', conservacion: '', fuente_url: '', etiquetas: '', tipos_plato: [], categorias: [], galeria: [],
     filas: [{ tipo: 'ing', texto: '' }], pasos: [{ texto: '', min: '', temp: '', consejo: '', foto: '' }] };
 }
 

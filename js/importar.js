@@ -1,6 +1,7 @@
 // Convierte una receta importada (bocao.receta.v1, venga de una web, de tu asistente o de un archivo) en el formulario del editor,
 // y adivina tipo de plato y categoría a partir de las categorías y palabras clave de la fuente. Siempre la revisa una persona antes de guardar.
 import { textoIngrediente } from './ingredientes.js';
+import { Estado } from './estado.js';
 
 const CLAVE = 'bocao_importada';
 
@@ -24,6 +25,12 @@ export function adivinarClasificacion(textos) {
     tipos_plato: TIPOS.filter(([, re]) => re.test(t)).map(([k]) => k).slice(0, 2),
     categorias: CATEGORIAS.filter(([, re]) => re.test(t)).map(([k]) => k).slice(0, 3)
   };
+}
+
+/** 0.20: con quién se comparten las recetas nuevas (Perfil → Recetas): «Todos» o «Solo yo». */
+export function visibilidadNueva() {
+  const u = Estado.usuario;
+  return u && u.preferencias && u.preferencias.recetas_nuevas === 'TODOS' ? 'TODOS' : 'PRIVADA';
 }
 
 // 0.17: algunas webs meten pasos dentro de la lista de ingredientes. Se reconocen por empezar con un verbo de cocina
@@ -69,7 +76,7 @@ export function aFormulario(r, origen = {}) {
   return {
     id: null, version: null, nombre: r.nombre || '', subtitulo: r.subtitulo || '', descripcion: r.descripcion || '', autoria_original: origen.autor || r.autor || r.autoria_original || '',
     raciones: r.raciones || '', t_preparacion_min: r.tiempo_preparacion_min || '', t_coccion_min: r.tiempo_coccion_min || '', t_reposo_min: r.tiempo_reposo_min || '',
-    dificultad: r.dificultad || '', es_familiar: !!r.es_familiar, visibilidad: 'PRIVADA', compartir_con: [], foto_archivo_id: '', galeria: [],
+    dificultad: r.dificultad || '', es_familiar: !!r.es_familiar, visibilidad: visibilidadNueva(), compartir_con: [], foto_archivo_id: '', galeria: [],
     consejos: (r.consejos || []).join('\n'), conservacion: r.conservacion || '', fuente_url: origen.url || (r.fuente && r.fuente.url) || r.fuente_url || '',
     fuente_metodo: origen.metodo || 'JSON', fuente_plataforma: origen.plataforma || (origen.url ? 'web' : ''),
     etiquetas: (r.etiquetas || []).slice(0, 8).join(', '), tipos_plato: clasif.tipos_plato, categorias: clasif.categorias,
@@ -83,7 +90,7 @@ export function aGuardar(r, origen = {}) {
   return {
     nombre: r.nombre, subtitulo: r.subtitulo || '', autoria_original: r.autoria_original || '', fuente_url: r.fuente_url || '', es_familiar: !!r.es_familiar, descripcion: r.descripcion || '', raciones: r.raciones || '', dificultad: r.dificultad || '',
     t_preparacion_min: r.tiempo_preparacion_min || '', t_coccion_min: r.tiempo_coccion_min || '', t_reposo_min: r.tiempo_reposo_min || '',
-    consejos: (r.consejos || []).join('\n'), conservacion: r.conservacion || '', visibilidad: 'PRIVADA', fuente_metodo: origen.metodo || 'JSON',
+    consejos: (r.consejos || []).join('\n'), conservacion: r.conservacion || '', visibilidad: visibilidadNueva(), fuente_metodo: origen.metodo || 'JSON',
     etiquetas: (r.etiquetas || []).slice(0, 8), tipos_plato: c.tipos_plato, categorias: c.categorias,
     ingredientes: (r.ingredientes || []).map((i) => ({ grupo: i.grupo || '', cantidad: i.cantidad, unidad: i.unidad || '', nombre: i.nombre, nota: i.nota || '', opcional: !!i.opcional, al_gusto: !!i.al_gusto })),
     pasos: (r.pasos || []).map((p) => ({ texto: p.texto, seccion: p.seccion || '', temporizador_seg: p.temporizador_min ? Math.round(p.temporizador_min * 60) : '', temperatura_c: p.temperatura_c || '', consejo: p.consejo || '' }))

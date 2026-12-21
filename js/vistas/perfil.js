@@ -3,11 +3,11 @@ import { Api } from '../api.js';
 import { Estado } from '../estado.js';
 import { SECCIONES } from './inicio.js';
 import { icono } from '../iconos.js';
-import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma } from '../ui.js';
+import { esc, aviso, ocupado, textoError, hace, iniciales, instalada, plataforma, confirmar } from '../ui.js';
 import { ofrecerArchivos } from '../archivos.js';
 import { pintarMisEnlaces } from './enlace.js';
 
-const VERSION_WEB = '0.19.0';
+const VERSION_WEB = '0.20.0';
 
 export async function pintarPerfil($app, params, vigente) {
   if (!Estado.inicio) await Estado.refrescar();
@@ -15,6 +15,7 @@ export async function pintarPerfil($app, params, vigente) {
   const u = Estado.usuario;
   const tema = (u.preferencias && u.preferencias.tema) || 'auto';
   const ocultas = (u.preferencias && u.preferencias.ocultas) || [];
+  const recetasNuevas = (u.preferencias && u.preferencias.recetas_nuevas) === 'TODOS' ? 'TODOS' : 'PRIVADA'; // 0.20
   $app.innerHTML = `<div class="contenido">
     <h1 class="titulo-pagina">Perfil</h1>
     <section class="tarjeta perfil-cab">
@@ -51,6 +52,14 @@ export async function pintarPerfil($app, params, vigente) {
       <button class="boton boton-ancho" id="b-copia">${icono('guardar')}Hacer copia de mis recetas</button>
     </div></details>
 
+    <details class="tarjeta desplegable"><summary class="fila-enlace">${icono('usuarios')}<div><b>Compartir mis recetas</b><small>${recetasNuevas === 'TODOS' ? 'Las nuevas las ven todos' : 'Las nuevas son solo tuyas'}</small></div>${icono('siguiente')}</summary>
+    <div class="desplegable-cuerpo">
+      <label class="etiqueta-campo">Recetas nuevas</label>
+      <div class="segmentado" role="radiogroup">${[['PRIVADA', 'Solo yo', 'candado'], ['TODOS', 'Todos', 'usuarios']].map(([k, t, i]) => `<button type="button" role="radio" data-recetas-nuevas="${k}" aria-checked="${recetasNuevas === k}">${icono(i)}${t}</button>`).join('')}</div>
+      <p class="suave pequeno">Es lo que sale marcado al crear o importar una receta; en cada una lo puedes cambiar.</p>
+      <button class="boton boton-sec boton-ancho" id="b-compartir-todas">${icono('usuarios')}Compartir todas con todos</button>
+      <p class="suave pequeno">Pasa a «Todos» las recetas que has creado tú. Las de otras personas no cambian.</p>
+    </div></details>
     <details class="tarjeta desplegable" id="d-enlaces"><summary class="fila-enlace">${icono('compartir')}<div><b>Enlaces compartidos</b><small>Recetas que has compartido con un enlace</small></div>${icono('siguiente')}</summary>
     <div class="desplegable-cuerpo" id="mis-enlaces"></div></details>
     <details class="tarjeta desplegable"><summary class="fila-enlace">${icono('movil')}<div><b>Dispositivos con la sesión abierta</b><small>Dónde has entrado y cerrar la sesión en otros</small></div>${icono('siguiente')}</summary>
@@ -79,6 +88,27 @@ export async function pintarPerfil($app, params, vigente) {
       try { await Api.llamar('perfil.actualizar', { preferencias: { tema: b.dataset.tema } }); } catch (e) { aviso('No se ha podido guardar en el servidor; se aplica en este móvil.'); }
     };
   });
+  // 0.20: con quién se comparten las recetas nuevas, y compartir todas de una vez
+  $app.querySelectorAll('[data-recetas-nuevas]').forEach((b) => {
+    b.onclick = async () => {
+      const v = b.dataset.recetasNuevas;
+      $app.querySelectorAll('[data-recetas-nuevas]').forEach((x) => x.setAttribute('aria-checked', x === b));
+      Estado.actualizarUsuario({ ...Estado.usuario, preferencias: { ...(Estado.usuario.preferencias || {}), recetas_nuevas: v } });
+      try { await Api.llamar('perfil.actualizar', { preferencias: { recetas_nuevas: v } }); aviso(v === 'TODOS' ? 'Tus recetas nuevas las verán todos' : 'Tus recetas nuevas serán solo tuyas'); }
+      catch (e) { aviso(textoError(e), 'error'); }
+    };
+  });
+  document.getElementById('b-compartir-todas').onclick = async (ev) => {
+    const $b = ev.currentTarget;
+    if (!(await confirmar({ titulo: '¿Compartir todas tus recetas?', texto: 'Todas las recetas que has creado tú las podrán ver todas las personas de Bocao. Luego puedes volver a hacer privada la que quieras.', si: 'Compartir con todos', peligro: false }))) return;
+    ocupado($b, async () => {
+      try {
+        const d = (await Api.llamar('recetas.compartirTodas', {})).datos;
+        aviso(d.cambiadas ? `${d.cambiadas} receta${d.cambiadas === 1 ? '' : 's'} compartida${d.cambiadas === 1 ? '' : 's'} con todos` : 'Ya estaban todas compartidas con todos');
+        await Estado.refrescar(true);
+      } catch (e) { aviso(textoError(e), 'error'); }
+    });
+  };
   $app.querySelectorAll('[data-seccion]').forEach((c) => {
     c.onchange = async () => {
       const lista = [...$app.querySelectorAll('[data-seccion]')].filter((x) => !x.checked).map((x) => x.dataset.seccion);

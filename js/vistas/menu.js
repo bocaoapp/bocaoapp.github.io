@@ -134,15 +134,41 @@ export function editarMenu(m, alTerminar, recetaInicial) {
     try {
       const res = await Api.llamar('menus.guardar', { id: m ? m.id : undefined, nombre, fecha: panel.querySelector('#m-fecha').value, comensales: panel.querySelector('#m-com').value,
         notas: panel.querySelector('#m-notas').value, receta_id: recetaInicial || undefined });
-      if (compartir) await compartir.guardar(res.datos.menu.id);
+      const comp = compartir ? await compartir.guardar(res.datos.menu.id) : null;
       await Estado.refrescar(true);
       cerrarHoja();
       aviso(m ? 'Menú guardado' : 'Menú creado');
+      if (comp && comp.modo !== 'PRIVADA') await ofrecerCompartirLista(res.datos.menu.id).catch(() => {}); // 0.20: antes de cambiar de pantalla
       if (alTerminar) alTerminar(res.datos.menu.id);
     } catch (e) { aviso(textoError(e), 'error'); }
   });
   const $b = panel.querySelector('#m-borrar');
   if ($b) $b.onclick = () => borrarMenu(m);
+}
+
+/**
+ * 0.20: al compartir un menú, ofrece compartir también tu lista de la compra con esas personas (para que «Pasar a mi lista»
+ * y lo que marquéis vaya a la misma). Solo suma personas (con Editar); no quita a nadie de la lista.
+ */
+async function ofrecerCompartirLista(menuId) {
+  const cm = (await Api.llamar('compartir.ver', { tipo: 'menu', id: menuId })).datos;
+  const lista = (await Api.llamar('compra.ver', {})).datos.lista;
+  if (!lista || !lista.mia) return;
+  const cl = (await Api.llamar('compartir.ver', { tipo: 'lista', id: lista.id })).datos;
+  if (cl.modo === 'TODOS' && (cl.permiso_todos === 'EDITAR' || cm.modo !== 'TODOS' || cm.permiso_todos !== 'EDITAR')) return;
+  let nuevo, quienes, varias = true;
+  if (cm.modo === 'TODOS') { nuevo = { modo: 'TODOS', permiso_todos: 'EDITAR', personas: [] }; quienes = 'todas las personas de Bocao'; }
+  else {
+    const delMenu = new Set(cm.personas.filter((p) => p.permiso).map((p) => p.id));
+    const faltan = cl.personas.filter((p) => delMenu.has(p.id) && p.permiso !== 'EDITAR');
+    if (!faltan.length) return;
+    nuevo = { modo: 'PERSONAS', permiso_todos: '', personas: cl.personas.map((p) => ({ id: p.id, permiso: delMenu.has(p.id) ? 'EDITAR' : p.permiso })).filter((p) => p.permiso) };
+    quienes = faltan.map((p) => p.nombre.split(' ')[0]).join(', ').replace(/, ([^,]*)$/, ' y $1');
+    varias = faltan.length > 1;
+  }
+  if (!(await confirmar({ titulo: '¿Compartir también tu lista de la compra?', texto: `Así ${quienes} ${varias ? 'podrán' : 'podrá'} ver tu lista, añadir y marcar lo comprado, y lo que paséis del menú a la compra irá a la misma lista.`, si: 'Compartir la lista', no: 'Ahora no', peligro: false }))) return;
+  try { await Api.llamar('compartir.guardar', { tipo: 'lista', id: lista.id, ...nuevo }); aviso('Lista de la compra compartida'); }
+  catch (e) { aviso(textoError(e), 'error'); }
 }
 
 /* ---------- Lista de la compra ---------- */

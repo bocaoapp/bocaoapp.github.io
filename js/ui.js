@@ -107,8 +107,10 @@ export const instalada = () => window.matchMedia('(display-mode: standalone)').m
 export const plataforma = () => (/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Ordenador');
 
 /** Hoja inferior reutilizable. Devuelve el elemento para enlazar eventos. */
+let cierreHoja = null; // 0.20: si se abre otra hoja mientras se cierra la anterior, no se borra la nueva
 export function abrirHoja(html) {
   const capa = document.getElementById('hoja');
+  clearTimeout(cierreHoja);
   capa.innerHTML = `<div class="hoja-fondo" data-cerrar></div><div class="hoja-panel" role="dialog" aria-modal="true"><span class="asa"></span>${html}</div>`;
   capa.hidden = false;
   requestAnimationFrame(() => capa.classList.add('abierta'));
@@ -118,7 +120,8 @@ export function abrirHoja(html) {
 export function cerrarHoja() {
   const capa = document.getElementById('hoja');
   capa.classList.remove('abierta');
-  setTimeout(() => { capa.hidden = true; capa.innerHTML = ''; }, 200);
+  clearTimeout(cierreHoja);
+  cierreHoja = setTimeout(() => { capa.hidden = true; capa.innerHTML = ''; }, 200);
 }
 
 /**

@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.19.0';
+export const VERSION = '0.20.0';
 export const FECHA = '19 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.20', titulo: 'Compartir todo de una vez', capitulo: 'compartir',
+    texto: 'En {perfil} **Perfil → Compartir mis recetas** pasas todas tus recetas a «Todos» y eliges cómo salen las nuevas. Al compartir un menú, Bocao te ofrece compartir también tu lista de la compra.' },
   { version: '0.19', titulo: 'Sin recetas repetidas en la compra', capitulo: 'compra',
     texto: 'Bocao recuerda qué recetas has pasado a la lista. En la receta el botón dice **En la lista**, y en un menú cada plato enviado lleva «✓ En la lista»: así no se pasa dos veces.' },
   { version: '0.18', titulo: 'Raciones repartidas en los menús', capitulo: 'menus',
@@ -247,6 +249,11 @@ export const CAPITULOS = [
         '*Editar:* en un menú añade, quita y ordena platos y cambia comensales, fecha y notas; en una colección añade y quita recetas; en la lista añade, marca y quita cosas.',
         'Borrar y decidir quién lo ve, solo quien lo creó.'
       ], consejo: 'Si en un menú o colección compartida hay recetas tuyas privadas, las verán desde ahí, pero no en su recetario.' },
+      { titulo: 'Todas tus recetas a la vez', lista: [
+        '{perfil} **Perfil → Compartir mis recetas → Compartir todas mis recetas con todos** pasa a {usuarios} **Todos** las que has creado tú (las de otras personas no cambian).',
+        'En **Recetas nuevas** eliges si las que crees o importes salen como **Solo yo** o **Todos**. En cada receta lo puedes cambiar.'
+      ] },
+      { titulo: 'El menú y la lista de la compra', texto: 'Compartir un menú no comparte tu lista de la compra: son cosas distintas. Al guardar un menú compartido, Bocao te pregunta si quieres compartir también tu lista con esas personas (con **Editar**), para que lo que paséis a la compra vaya a la misma lista. Si dices que no, cada uno lo pasa a la suya.' },
       { titulo: 'Mandar una receta', lista: [
         '{compartir} **Compartir → Imagen para WhatsApp**: una tarjeta con la foto, los ingredientes y los pasos resumidos, que se envía como una foto y se ve entera en la pantalla. Elige **Con pasos resumidos** o **Solo ingredientes** y pulsa **Compartir** (o **Guardar**). En el Mac, la app de WhatsApp no sale en Compartir: pulsa **Copiar** y pega la imagen en el chat con Cmd + V. La receta completa, con todos los detalles, va mejor en PDF.',
         '**PDF · Ficha rápida**: una página con ingredientes y pasos.',
