@@ -2,10 +2,12 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.20.1';
+export const VERSION = '0.21.0';
 export const FECHA = '19 de diciembre de 2026';
 
 export const NOVEDADES = [
+  { version: '0.21', titulo: 'Recetario más despejado en el móvil', capitulo: 'empezar',
+    texto: 'Los filtros del Recetario están ahora en el botón {filtros} **Filtros**, junto al buscador. Los que tengas puestos se ven debajo y se quitan con su ✕.' },
   { version: '0.20', titulo: 'Compartir todo de una vez', capitulo: 'compartir',
     texto: 'En {perfil} **Perfil → Compartir mis recetas** pasas todas tus recetas a «Todos» y eliges cómo salen las nuevas. Al compartir un menú, Bocao te ofrece compartir también tu lista de la compra.' },
   { version: '0.19', titulo: 'Sin recetas repetidas en la compra', capitulo: 'compra',
@@ -52,7 +54,7 @@ export const CAPITULOS = [
       ] },
       { titulo: 'La barra de abajo', lista: [
         '{inicio} **Inicio**: favoritas, por probar, últimas, colecciones y recetas de la familia.',
-        '{libro} **Recetario**: todas las recetas que puedes ver, tus colecciones y tus libros.',
+        '{libro} **Recetario**: todas las recetas que puedes ver, tus colecciones y tus libros. En el móvil, el botón {filtros} **Filtros**, junto al buscador, reúne favoritas, por probar, tipo de plato, categoría, etiquetas y orden; los que tengas puestos salen debajo con una ✕ para quitarlos.',
         '{calendario} **Menús**: dos pestañas, **Menús** (para comidas y celebraciones; es la que se abre) y **Semana** (el plan de lunes a domingo).',
         '{carrito} **Compra**: la lista de la compra y la despensa.',
         '{personas} **Familia**: lo que otras personas comparten contigo.',

@@ -1135,3 +1135,22 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .todo-en-lista svg { flex: none; width: 22px; height: 22px; }
 .todo-en-lista small { display: block; margin-top: 2px; opacity: .85; }
 .segmentado-2 { grid-template-columns: 1fr 1fr; }
+
+/* 0.21 · Recetario: en el móvil los filtros van en una hoja; en pantallas anchas, como antes */
+.fila-buscador { display: flex; gap: 8px; align-items: center; }
+.fila-buscador .buscador { flex: 1; min-width: 0; }
+.boton-filtros { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 50px; padding: 0 16px; border: 0; border-radius: var(--r-full); background: var(--c-superficie); color: var(--c-texto); font-weight: 700; font-size: var(--t-sm); box-shadow: var(--sombra-1); }
+.boton-filtros .ico { width: 18px; height: 18px; }
+.boton-filtros .num:empty { display: none; }
+.boton-filtros .num { min-width: 20px; height: 20px; border-radius: 10px; background: var(--c-accion); color: #fff; font-size: 12px; display: inline-grid; place-items: center; padding: 0 5px; }
+.boton-filtros.con-filtros { background: var(--c-accion-suave); color: var(--c-accion); }
+.filtros-activos { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; min-height: 36px; }
+.filtros-activos .suave { margin-left: auto; white-space: nowrap; font-size: var(--t-sm); }
+.chips-activos { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.chip-activo { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px 6px 12px; border: 0; border-radius: var(--r-full); background: var(--c-accion-suave); color: var(--c-accion); font-weight: 700; font-size: 13px; }
+.chip-activo .ico { width: 14px; height: 14px; }
+.hoja-pie-filtros { margin-top: 14px; }
+.hoja-pie-filtros .boton { flex: 1; }
+@media (max-width: 759px) { .filtros-ancho { display: none; } }
+@media (min-width: 760px) { .boton-filtros, .filtros-activos { display: none; } }
+#hf .etiqueta-campo { display: block; margin-top: 14px; }

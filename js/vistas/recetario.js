@@ -53,6 +53,7 @@ export async function pintarRecetario($app, params, vigente) {
       ? (vista === 'lista' ? `<div class="lista-recetas">${lista.map((r) => tarjetaReceta(r, 'lista')).join('')}</div>` : `<div class="rejilla">${lista.map((r) => tarjetaReceta(r)).join('')}</div>`)
       : vacio('buscar', filtrando ? 'Sin resultados' : 'Nada por aquí', filtrando ? 'Prueba con otra palabra o quita algún filtro.' : 'Todavía no hay recetas.');
     document.getElementById('cuenta').textContent = `${lista.length} de ${d.recetas.length}`;
+    pintarActivos(lista.length); // 0.21: móvil
     const cuenta = {};
     d.recetas.forEach((r) => (r.etiquetas || []).forEach((t) => { cuenta[t] = (cuenta[t] || 0) + 1; }));
     const top = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]).slice(0, 12);
@@ -61,6 +62,93 @@ export async function pintarRecetario($app, params, vigente) {
     $e.querySelectorAll('[data-etq]').forEach((b) => {
       b.onclick = () => { consulta = normalizar(consulta) === normalizar(b.dataset.etq) ? '' : b.dataset.etq; document.getElementById('q').value = consulta; pintarLista(); };
     });
+  };
+
+  /* 0.21 · En el móvil, los filtros van en una hoja («Filtros») y aquí solo se ven los que están puestos, con su ✕. */
+  const etiquetasTop = () => {
+    const d = Estado.inicio, cuenta = {};
+    if (!d) return [];
+    d.recetas.forEach((r) => (r.etiquetas || []).forEach((t) => { cuenta[t] = (cuenta[t] || 0) + 1; }));
+    return Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]).slice(0, 12);
+  };
+  const puestos = () => [
+    ...[...activos].map((k) => ['f', k, FILTROS.find((f) => f[0] === k)[1]]),
+    ...(tipo ? [['tipo', tipo, nombreTipo(tipo)]] : []),
+    ...(categoria ? [['cat', categoria, nombreCategoria(categoria)]] : []),
+    ...(consulta && etiquetasTop().some((t) => normalizar(t) === normalizar(consulta)) ? [['etq', consulta, '#' + consulta]] : [])
+  ];
+  const quitarFiltro = (clase, valor) => {
+    if (clase === 'f') activos.delete(valor);
+    if (clase === 'tipo') tipo = '';
+    if (clase === 'cat') categoria = '';
+    if (clase === 'etq') { consulta = ''; const $q = document.getElementById('q'); if ($q) $q.value = ''; }
+    sincronizar();
+    pintarLista();
+  };
+  /** Pone los controles del ordenador como el estado (los dos caminos cambian lo mismo). */
+  const sincronizar = () => {
+    $app.querySelectorAll('[data-f]').forEach((b) => b.setAttribute('aria-pressed', activos.has(b.dataset.f)));
+    const $t = document.getElementById('s-tipo'), $c = document.getElementById('s-cat'), $o = document.getElementById('orden');
+    if ($t) { $t.value = tipo; $t.classList.toggle('activo', !!tipo); }
+    if ($c) { $c.value = categoria; $c.classList.toggle('activo', !!categoria); }
+    if ($o) $o.value = orden;
+  };
+  const pintarActivos = (n) => {
+    const $a = document.getElementById('activos'), $n = document.getElementById('n-filtros'), $b = document.getElementById('b-filtros');
+    if (!$a) return;
+    const p = puestos();
+    $n.textContent = p.length ? String(p.length) : '';
+    $b.classList.toggle('con-filtros', p.length > 0);
+    $b.setAttribute('aria-label', p.length ? `Filtros (${p.length} puestos)` : 'Filtros');
+    $a.innerHTML = `<div class="chips-activos">${p.map(([c, v, t]) => `<button class="chip-activo" data-quitar="${c}" data-valor="${esc(v)}" aria-label="Quitar ${esc(t)}">${esc(t)}${icono('cerrar')}</button>`).join('')}</div>
+      <span class="suave">${n === 1 ? '1 receta' : n + ' recetas'}</span>
+      <button class="boton-icono plano" id="b-vista-m" aria-label="Cambiar vista">${icono(vista === 'lista' ? 'cuadricula' : 'texto')}</button>`;
+    $a.querySelectorAll('[data-quitar]').forEach((b) => { b.onclick = () => quitarFiltro(b.dataset.quitar, b.dataset.valor); });
+    document.getElementById('b-vista-m').onclick = cambiarVista;
+  };
+  const abrirFiltros = () => {
+    const d = Estado.inicio, yo = d ? d.usuario.id : '';
+    const etqs = etiquetasTop();
+    const pild = (attr, v, t, on) => `<button type="button" class="pildora" ${attr}="${esc(v)}" aria-pressed="${on}">${esc(t)}</button>`;
+    const cuantas = () => d ? d.recetas.filter((r) => coincide(r, consulta) && [...activos].every((k) => FILTROS.find((f) => f[0] === k)[2](r, yo))
+      && (!categoria || (r.categorias || []).includes(categoria)) && (!tipo || (r.tipos_plato || []).includes(tipo))).length : 0;
+    const panel = abrirHoja(`<h2 class="hoja-titulo">Filtros</h2><div id="hf"></div>`);
+    const pinta = () => {
+      panel.querySelector('#hf').innerHTML = `
+        <label class="etiqueta-campo">Mis recetas</label>
+        <div class="pildoras pildoras-duracion">${FILTROS.map(([k, t]) => pild('data-hf', k, t, activos.has(k))).join('')}</div>
+        <label class="etiqueta-campo">Tipo de plato</label>
+        <div class="pildoras pildoras-duracion">${catalogo().tipos_plato.map(([k, t]) => pild('data-ht', k, t, k === tipo)).join('')}</div>
+        <label class="etiqueta-campo">Categoría</label>
+        <div class="pildoras pildoras-duracion">${catalogo().categorias.map(([k, t]) => pild('data-hc', k, t, k === categoria)).join('')}</div>
+        ${etqs.length ? `<label class="etiqueta-campo">Etiquetas</label>
+        <div class="pildoras pildoras-duracion">${etqs.map((t) => pild('data-he', t, '#' + t, normalizar(consulta) === normalizar(t))).join('')}</div>` : ''}
+        <label class="etiqueta-campo">Ordenar</label>
+        <div class="pildoras pildoras-duracion">${Object.entries(ORDENES).map(([k, t]) => pild('data-ho', k, t, k === orden)).join('')}</div>
+        <div class="fila-botones hoja-pie-filtros"><button class="boton boton-sec" id="hf-quitar" ${puestos().length ? '' : 'disabled'}>Quitar todos</button>
+        <button class="boton" id="hf-ver">Ver ${cuantas() === 1 ? '1 receta' : cuantas() + ' recetas'}</button></div>`;
+      const cambio = () => { sincronizar(); pintarLista(); pinta(); };
+      panel.querySelectorAll('[data-hf]').forEach((b) => { b.onclick = () => { const k = b.dataset.hf; activos.has(k) ? activos.delete(k) : activos.add(k); cambio(); }; });
+      panel.querySelectorAll('[data-ht]').forEach((b) => { b.onclick = () => { tipo = tipo === b.dataset.ht ? '' : b.dataset.ht; cambio(); }; });
+      panel.querySelectorAll('[data-hc]').forEach((b) => { b.onclick = () => { categoria = categoria === b.dataset.hc ? '' : b.dataset.hc; cambio(); }; });
+      panel.querySelectorAll('[data-he]').forEach((b) => { b.onclick = () => { consulta = normalizar(consulta) === normalizar(b.dataset.he) ? '' : b.dataset.he; document.getElementById('q').value = consulta; cambio(); }; });
+      panel.querySelectorAll('[data-ho]').forEach((b) => { b.onclick = () => { orden = b.dataset.ho; cambio(); }; });
+      panel.querySelector('#hf-quitar').onclick = () => {
+        activos.clear(); tipo = ''; categoria = '';
+        if (etqs.some((t) => normalizar(t) === normalizar(consulta))) { consulta = ''; document.getElementById('q').value = ''; }
+        cambio();
+      };
+      panel.querySelector('#hf-ver').onclick = cerrarHoja;
+    };
+    pinta();
+  };
+  const cambiarVista = () => {
+    vista = vista === 'lista' ? 'cuadricula' : 'lista';
+    const $v = document.getElementById('b-vista');
+    if ($v) $v.innerHTML = icono(vista === 'lista' ? 'cuadricula' : 'texto');
+    pintarLista();
+    Estado.actualizarUsuario({ ...Estado.usuario, preferencias: { ...(Estado.usuario.preferencias || {}), vista } });
+    Api.llamar('perfil.actualizar', { preferencias: { vista } }).catch(() => {});
   };
 
   const pintarColecciones = () => {
@@ -82,7 +170,10 @@ export async function pintarRecetario($app, params, vigente) {
       <a role="tab" href="#/recetario/libros" aria-selected="${seccion === 'libros'}">${icono('libro')}Libros</a>
     </div>
     ${seccion === 'recetas' ? `
-      <label class="buscador"><span class="sr">Buscar</span>${icono('buscar')}<input id="q" type="search" placeholder="Plato, ingrediente, etiqueta o persona" autocomplete="off" value="${esc(consulta)}"></label>
+      <div class="fila-buscador"><label class="buscador"><span class="sr">Buscar</span>${icono('buscar')}<input id="q" type="search" placeholder="Plato, ingrediente, etiqueta o persona" autocomplete="off" value="${esc(consulta)}"></label>
+        <button class="boton-filtros" id="b-filtros" aria-label="Filtros">${icono('filtros')}<span class="texto-boton">Filtros</span><span class="num" id="n-filtros"></span></button></div>
+      <div class="filtros-activos" id="activos"></div>
+      <div class="filtros-ancho">
       <div class="filtros" role="group" aria-label="Filtros">${FILTROS.map(([k, t]) => `<button data-f="${k}" aria-pressed="${activos.has(k)}">${t}</button>`).join('')}</div>
       <div class="selectores">
         <label class="sr" for="s-tipo">Tipo de plato</label><select id="s-tipo" class="select-peq ${tipo ? 'activo' : ''}"><option value="">Tipo de plato</option>${catalogo().tipos_plato.map(([k, t]) => `<option value="${k}" ${k === tipo ? 'selected' : ''}>${t}</option>`).join('')}</select>
@@ -91,7 +182,8 @@ export async function pintarRecetario($app, params, vigente) {
       <div class="etiquetas-rapidas" id="etiquetas"></div>
       <div class="barra-lista"><span id="cuenta" class="suave"></span>
         <span class="fila"><label class="sr" for="orden">Orden</label><select id="orden" class="select-peq">${Object.entries(ORDENES).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
-        <button class="boton-icono plano" id="b-vista" aria-label="Cambiar vista">${icono(vista === 'lista' ? 'cuadricula' : 'texto')}</button></span></div>` : ''}
+        <button class="boton-icono plano" id="b-vista" aria-label="Cambiar vista">${icono(vista === 'lista' ? 'cuadricula' : 'texto')}</button></span></div>
+      </div>` : ''}
     <div id="lista"></div>
   </div>`;
 
@@ -110,13 +202,8 @@ export async function pintarRecetario($app, params, vigente) {
       b.onclick = () => { const k = b.dataset.f; activos.has(k) ? activos.delete(k) : activos.add(k); b.setAttribute('aria-pressed', activos.has(k)); pintarLista(); };
     });
     document.getElementById('orden').onchange = (e) => { orden = e.target.value; pintarLista(); };
-    document.getElementById('b-vista').onclick = (e) => {
-      vista = vista === 'lista' ? 'cuadricula' : 'lista';
-      e.currentTarget.innerHTML = icono(vista === 'lista' ? 'cuadricula' : 'texto');
-      pintarLista();
-      Estado.actualizarUsuario({ ...Estado.usuario, preferencias: { ...(Estado.usuario.preferencias || {}), vista } });
-      Api.llamar('perfil.actualizar', { preferencias: { vista } }).catch(() => {});
-    };
+    document.getElementById('b-vista').onclick = cambiarVista;
+    document.getElementById('b-filtros').onclick = abrirFiltros;
     pintarLista();
   }
   const repintar = () => vigente() && seccion !== 'libros' && (seccion === 'colecciones' ? pintarColecciones() : pintarLista());
