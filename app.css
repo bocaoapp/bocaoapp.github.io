@@ -1154,3 +1154,7 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 @media (max-width: 759px) { .filtros-ancho { display: none; } }
 @media (min-width: 760px) { .boton-filtros, .filtros-activos { display: none; } }
 #hf .etiqueta-campo { display: block; margin-top: 14px; }
+
+/* 0.21.1 · La compra en el inicio: solo la barra */
+.compra-inicio-cab svg:last-child { width: 18px; height: 18px; color: var(--c-texto-suave); margin-left: 4px; }
+.compra-inicio .barra-progreso { margin-bottom: 2px; }

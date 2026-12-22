@@ -6,7 +6,6 @@ import { abrirAnadir } from './anadir.js';
 import { tarjetaColeccion } from './recetario.js';
 import { fechaBonita } from './menu.js';
 import { tarjetaHoy } from './semana.js';
-import { textoCantidad } from './compra.js';
 import { catalogo, nombreCorto } from '../clasificacion.js';
 
 /** Secciones del inicio (cada persona puede ocultarlas en Perfil). */
@@ -15,16 +14,13 @@ export const SECCIONES = [['hoy', 'Hoy en el plan de la semana'], ['compra', 'Lo
 const carrusel = (titulo, enlace, lista) => lista.length ? `<h3 class="seccion">${titulo} <a href="${enlace}">Ver todas</a></h3>
   <div class="carrusel">${lista.map((r) => tarjetaReceta(r, 'mini')).join('')}</div>` : '';
 
-/** Tarjeta de la compra (0.17): cuánto falta y lo primero de la lista. Solo si queda algo. */
+/** Tarjeta de la compra (0.17; 0.21.1: solo la barra, sin la lista). Toda la tarjeta abre la compra. Solo si queda algo. */
 function tarjetaCompra(c) {
   if (!c || !c.pendientes) return '';
   const hecho = c.total ? Math.round(100 * (c.total - c.pendientes) / c.total) : 0;
-  const linea = (i) => (i.cantidad ? textoCantidad(i.cantidad, i.unidad) : '');
-  return `<a class="tarjeta compra-inicio" href="#/compra">
-    <div class="compra-inicio-cab">${icono('carrito')}<b>Lista de la compra</b><span>Faltan ${c.pendientes}${c.total > c.pendientes ? ' de ' + c.total : ''}</span></div>
-    ${c.total > c.pendientes ? `<div class="barra-progreso" role="progressbar" aria-valuenow="${hecho}" aria-valuemin="0" aria-valuemax="100"><span class="p${Math.round(hecho / 5) * 5}"></span></div>` : ''}
-    <ul>${c.primeros.map((i) => `<li><span class="casilla"></span>${esc(i.nombre)}${linea(i) ? ` <small>· ${esc(linea(i))}</small>` : ''}</li>`).join('')}</ul>
-    ${c.pendientes > c.primeros.length ? `<small class="suave">y ${c.pendientes - c.primeros.length} más</small>` : ''}
+  return `<a class="tarjeta compra-inicio" href="#/compra" aria-label="Lista de la compra: faltan ${c.pendientes}${c.total > c.pendientes ? ' de ' + c.total : ''}. Abrir la lista">
+    <div class="compra-inicio-cab">${icono('carrito')}<b>Lista de la compra</b><span>Faltan ${c.pendientes}${c.total > c.pendientes ? ' de ' + c.total : ''}</span>${icono('siguiente')}</div>
+    <div class="barra-progreso" role="progressbar" aria-valuenow="${hecho}" aria-valuemin="0" aria-valuemax="100"><span class="p${Math.round(hecho / 5) * 5}"></span></div>
   </a>`;
 }
 

@@ -2,7 +2,7 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.21.0';
+export const VERSION = '0.21.1';
 export const FECHA = '19 de diciembre de 2026';
 
 export const NOVEDADES = [
@@ -210,7 +210,7 @@ export const CAPITULOS = [
         'Si te equivocaste de raciones o al final no la haces: en la receta, {check} **En la lista** → **Quitar de la lista**. Se resta lo suyo y lo de otras recetas se queda.',
         'Cuando compras todo lo de una receta o vacías la lista, se puede volver a pasar (por ejemplo, si repites el plato otra semana).'
       ] },
-      { titulo: 'En el Inicio', texto: 'Mientras quede algo por comprar en tu lista, el Inicio muestra una tarjeta con cuántas cosas faltan y las primeras. Tócala para abrir la lista. Puedes ocultarla en {perfil} **Perfil → Inicio**.' },
+      { titulo: 'En el Inicio', texto: 'Mientras quede algo por comprar en tu lista, el Inicio muestra una tarjeta con cuántas cosas faltan y una barra de lo ya comprado. Tócala para abrir la lista. Puedes ocultarla en {perfil} **Perfil → Inicio**.' },
       { titulo: 'Añadir a la lista', lista: [
         '*Escribiendo:* arriba de {carrito} **Compra**. Puedes poner varias cosas separadas por comas y la cantidad delante o detrás: «2 l de leche, papel de cocina, huevos 12».',
         '*Desde una receta:* {carrito} **Compra**, eliges las raciones y desmarcas lo que no quieras.',
