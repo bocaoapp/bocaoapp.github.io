@@ -1134,3 +1134,4 @@ li.arrastrando { opacity: .97; background: var(--c-fondo); border-radius: 14px; 
 .todo-en-lista { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--r-md); background: var(--c-exito-fondo, #EAF3DE); color: var(--c-exito, #27500A); }
 .todo-en-lista svg { flex: none; width: 22px; height: 22px; }
 .todo-en-lista small { display: block; margin-top: 2px; opacity: .85; }
+.segmentado-2 { grid-template-columns: 1fr 1fr; }

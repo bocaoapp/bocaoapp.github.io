@@ -2,7 +2,7 @@
 // subir VERSION y FECHA, añadir la entrega arriba de NOVEDADES y tocar los capítulos afectados.
 // Formato del texto: **Botón** se pinta como botón, {icono} como icono de la app (los de iconos.js), *cursiva*.
 
-export const VERSION = '0.20.0';
+export const VERSION = '0.20.1';
 export const FECHA = '19 de diciembre de 2026';
 
 export const NOVEDADES = [
@@ -241,7 +241,7 @@ export const CAPITULOS = [
     secciones: [
       { titulo: '¿Quién lo ve?', texto: 'Recetas, menús, colecciones y la lista de la compra tienen la misma opción:', lista: [
         '{candado} **Solo yo**: nadie más lo ve.',
-        '{personas} **Algunas**: eliges personas. En menús, colecciones y la lista, para cada una **Ver** o **Editar**.',
+        '{personas} **Algunas**: eliges personas. En menús y colecciones, para cada una **Ver** o **Editar**. La lista de la compra siempre se comparte para editar: quien la tiene puede marcar lo comprado.',
         '{usuarios} **Todos**: toda la familia, también quien entre más adelante.'
       ] },
       { titulo: 'Ver o editar', lista: [
